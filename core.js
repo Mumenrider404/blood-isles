@@ -3,8 +3,8 @@ const S = 400, LOW = 100, TOP_HIT = 99999, CRIT = 2.5, fmt = n => Math.round(n).
 const W = 30, H = 27, SX = W / 18, SZ = H / 15, SEA = 0, LAND = 1, WALL = 2, VOID = 3; /* SEA is blood, VOID is outside the chamber */
 const RACE = {
   human: { n: 'Humans', one: 'Human', t: 'Knights of the old kingdom', pas: 'Supply Lines', pt: '10 more food every turn' },
-  demon: { n: 'Demons', one: 'Demon', t: 'Shields, poison and raw power', pas: 'Blood Pact', pt: 'Every kill heals your Lord 1,200' },
-  beast: { n: 'Aliens', one: 'Alien', t: 'Strange minds from beyond the stars', pas: 'Regrowth', pt: 'Every unit heals 800 at the start of your turn' },
+  demon: { n: 'Demons', one: 'Demon', t: 'Shields, poison and raw power', pas: 'Blood Pact', pt: 'Every kill heals your Lord 1,200, more in mid and late game' },
+  beast: { n: 'Aliens', one: 'Alien', t: 'Strange minds from beyond the stars', pas: 'Regrowth', pt: 'Every unit heals 800 at the start of your turn, more in mid and late game' },
   mage: { n: 'Mages', one: 'Mage', t: 'Spells that reach across the hall', pas: 'Arcane Font', pt: '10 more energy every turn' },
   dino: { n: 'Dinosaurs', one: 'Dinosaur', t: 'Ancient beasts with hides like stone', pas: 'Thick Hide', pt: 'Every warrior takes 200 less damage from each hit' },
   fish: { n: 'Leviathans', one: 'Leviathan', t: 'Beasts of the ancient seas, from the age of dinosaurs', pas: 'Riptide', pt: 'Every unit walks 1 more tile and swims through blood' },
@@ -33,13 +33,13 @@ const KIND = {
   b_tw_y: { n: 'Thorn Tower', b: 1, tower: 1, rc: 'fairy', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
   b_tw_m: { n: 'Arcane Tower', b: 1, tower: 1, rc: 'mage', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
 
-  h_sup: { n: 'Field Priest', role: 'Support', rc: 'human', p: 100, f: 10, hp: 16, d: 3, r: 1, heal: 2, t: 'Heals allies within 2 tiles for 2,400 at the start of your turn' },
+  h_sup: { n: 'Field Priest', role: 'Support', rc: 'human', p: 100, f: 10, hp: 16, d: 3, r: 1, heal: 2, t: 'Heals allies within 2 tiles for 2,400 at the start of your turn, more in mid and late game' },
   h_mid: { n: 'War Chaplain', role: 'Mid', rc: 'human', p: 220, f: 22, hp: 18, d: 5, r: 3, fx: 'arcane', might: 2, t: 'Allies within 2 tiles deal 30% more damage' },
   h_carry: { n: 'Longbowman', role: 'Carry', rc: 'human', p: 450, f: 45, hp: 13, d: 10, r: 6, cr: 0.2, fx: 'arrow', t: 'The longest reach in the game. 6 tiles' },
   h_tank: { n: 'Shield Champion', role: 'Tank', rc: 'human', p: 320, f: 32, hp: 62, d: 7, r: 1, arm: 1, t: 'A giant in plate. Every hit on him deals 400 less' },
   h_jung: { n: 'Scout Rider', role: 'Jungle', rc: 'human', p: 100, f: 10, hp: 8, d: 3, r: 1, spd: 2, ride: 1, t: 'Walks twice the roll. Can carry one ally, but not the Champion' },
 
-  d_sup: { n: 'Ward Witch', role: 'Support', rc: 'demon', p: 200, f: 20, hp: 16, d: 3, r: 2, fx: 'fire', ward: 2, t: 'Allies within 2 tiles get a 3,200 shield at the start of your turn' },
+  d_sup: { n: 'Ward Witch', role: 'Support', rc: 'demon', p: 200, f: 20, hp: 16, d: 3, r: 2, fx: 'fire', ward: 2, t: 'Allies within 2 tiles get a 3,200 shield at the start of your turn, more in mid and late game' },
   d_mid: { n: 'Plague Bloat', role: 'Mid', rc: 'demon', p: 280, f: 28, hp: 20, d: 3, r: 3, fx: 'scream', venom: 2, t: 'Poisons what it hits. 800 damage a turn for 3 turns' },
   d_carry: { n: 'Spear Fiend', role: 'Carry', rc: 'demon', p: 250, f: 25, hp: 14, d: 7, r: 3, cr: 0.2, fx: 'axe', t: 'Hurls spears 3 tiles' },
   d_tank: { n: 'Pit Colossus', role: 'Tank', rc: 'demon', p: 500, f: 50, hp: 90, d: 14, r: 1, t: 'The most life and the hardest blow of any warrior. Melee only' },
@@ -51,26 +51,26 @@ const KIND = {
   a_tank: { n: 'Carapace Brute', role: 'Tank', rc: 'beast', p: 320, f: 32, hp: 60, d: 4, r: 1, t: 'A mountain of life with soft fists' },
   a_jung: { n: 'Skitterling', role: 'Jungle', rc: 'beast', p: 100, f: 10, hp: 8, d: 4, r: 1, spd: 2, t: 'Runs twice the roll' },
 
-  m_sup: { n: 'Battle Sage', role: 'Support', rc: 'mage', p: 250, f: 25, hp: 20, d: 8, r: 1, heal: 1, sight: 1, t: 'Hits hard. Allies beside him heal 2,400 each turn and reach 1 tile further' },
+  m_sup: { n: 'Battle Sage', role: 'Support', rc: 'mage', p: 250, f: 25, hp: 20, d: 8, r: 1, heal: 1, sight: 1, t: 'Hits hard. Allies beside him heal 2,400 each turn and reach 1 tile further, more in mid and late game' },
   m_mid: { n: 'Archmage', role: 'Mid', rc: 'mage', p: 450, f: 45, hp: 16, d: 8, r: 4, fx: 'fire', splash: 1, t: 'The blast also burns every enemy beside the target' },
   m_carry: { n: 'Apprentice', role: 'Carry', rc: 'mage', p: 180, f: 18, hp: 11, d: 7, r: 3, cr: 0.2, fx: 'arcane', t: 'One sharp bolt at a time, 3 tiles' },
   m_tank: { n: 'Rune Golem', role: 'Tank', rc: 'mage', p: 300, f: 30, hp: 44, d: 6, r: 1, t: 'A walking wall' },
-  z_sup: { n: 'Nest Keeper', role: 'Support', rc: 'dino', p: 180, f: 18, hp: 22, d: 3, r: 1, heal: 1, might: 1, t: 'Allies beside her heal 2,400 each turn and strike 30% harder' },
+  z_sup: { n: 'Nest Keeper', role: 'Support', rc: 'dino', p: 180, f: 18, hp: 22, d: 3, r: 1, heal: 1, might: 1, t: 'Allies beside her heal 2,400 each turn and strike 30% harder, more in mid and late game' },
   z_mid: { n: 'Pteranodon', role: 'Mid', rc: 'dino', p: 280, f: 28, hp: 14, d: 6, r: 2, fly: 1, spd: 2, fx: 'scream', t: 'Flies over blood and walks twice the roll. Strikes from 2 tiles' },
   z_carry: { n: 'Spitter', role: 'Carry', rc: 'dino', p: 300, f: 30, hp: 13, d: 7, r: 3, cr: 0.2, venom: 2, fx: 'fire', t: 'Spits venom 3 tiles. Poison deals 800 a turn for 3 turns' },
   z_tank: { n: 'Ankylo', role: 'Tank', rc: 'dino', p: 450, f: 45, hp: 80, d: 9, r: 1, arm: 2, t: 'Club tail and a hide of stone. Every hit on it deals 800 less' },
   z_jung: { n: 'Raptor', role: 'Jungle', rc: 'dino', p: 120, f: 12, hp: 9, d: 5, r: 1, spd: 2, cr: 0.3, t: 'Runs twice the roll. 30% critical' },
 
-  f_sup: { n: 'Coelacanth Elder', role: 'Support', rc: 'fish', p: 200, f: 20, hp: 16, d: 3, r: 2, heal: 3, fx: 'arcane', t: 'Heals allies within 3 tiles for 2,400 at the start of your turn' },
+  f_sup: { n: 'Coelacanth Elder', role: 'Support', rc: 'fish', p: 200, f: 20, hp: 16, d: 3, r: 2, heal: 3, fx: 'arcane', t: 'Heals allies within 3 tiles for 2,400 at the start of your turn, more in mid and late game' },
   f_mid: { n: 'Ammonite', role: 'Mid', rc: 'fish', p: 300, f: 30, hp: 15, d: 4, r: 2, fly: 1, shock: .35, fx: 'arcane', t: 'Floats over blood. Its sting stuns the target for a turn 35% of the time' },
   f_carry: { n: 'Plesiosaur', role: 'Carry', rc: 'fish', p: 380, f: 38, hp: 13, d: 9, r: 4, cr: 0.2, fx: 'scream', t: 'Its long neck strikes from 4 tiles away' },
   f_tank: { n: 'Dunkleosteus', role: 'Tank', rc: 'fish', p: 360, f: 36, hp: 66, d: 6, r: 1, arm: 1, t: 'An armoured fish with jaws like blades. Every hit on it deals 400 less' },
   f_jung: { n: 'Megalodon', role: 'Jungle', rc: 'fish', p: 140, f: 14, hp: 10, d: 5, r: 1, spd: 2, frenzy: 1, t: 'Runs twice the roll. Double damage to enemies below half life' },
 
-  y_sup: { n: 'Bloom Sprite', role: 'Support', rc: 'fairy', p: 160, f: 16, hp: 12, d: 2, r: 2, fly: 1, heal: 2, fx: 'arcane', t: 'Flies. Heals allies within 2 tiles for 2,400 at the start of your turn' },
+  y_sup: { n: 'Bloom Sprite', role: 'Support', rc: 'fairy', p: 160, f: 16, hp: 12, d: 2, r: 2, fly: 1, heal: 2, fx: 'arcane', t: 'Flies. Heals allies within 2 tiles for 2,400 at the start of your turn, more in mid and late game' },
   y_mid: { n: 'Moon Fairy', role: 'Mid', rc: 'fairy', p: 300, f: 30, hp: 14, d: 6, r: 4, fly: 1, sight: 2, fx: 'arcane', t: 'Flies and casts from 4 tiles. Allies within 2 tiles reach 1 tile further' },
   y_carry: { n: 'Pixie Archer', role: 'Carry', rc: 'fairy', p: 320, f: 32, hp: 11, d: 8, r: 5, fly: 1, cr: 0.25, fx: 'arrow', t: 'Flies and shoots 5 tiles. 25% critical' },
-  y_tank: { n: 'Treant', role: 'Tank', rc: 'fairy', p: 340, f: 34, hp: 58, d: 6, r: 1, regen: 5, t: 'A walking tree. Regrows 2,000 life at the start of your turn' },
+  y_tank: { n: 'Treant', role: 'Tank', rc: 'fairy', p: 340, f: 34, hp: 58, d: 6, r: 1, regen: 5, t: 'A walking tree. Regrows 2,000 life at the start of your turn, more in mid and late game' },
   y_jung: { n: 'Pixie', role: 'Jungle', rc: 'fairy', p: 90, f: 9, hp: 6, d: 3, r: 1, fly: 1, spd: 2, t: 'Tiny and quick. Flies and runs twice the roll' },
 
   c_hound: { n: 'Feral Hound', neu: 1, p: 120, hp: 14, d: 4, r: 1, t: 'A jungle beast. Worth 120 gold. Bites back at whoever stands beside it' },
@@ -202,8 +202,8 @@ const foodIn = i => 20 + (G.P[i].rc === 'human' ? 10 : 0) + built(i, 'b_farm').l
 function auras(me) {
   const L = army(me);
   for (const s of L) { const x = KIND[s.k]; for (const u of L) { if (u === s) continue; const d = dist(s.pos, u.pos);
-    if (x.heal && d <= x.heal && u.hp < u.mx) { const h = Math.min(6 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
-    if (x.ward && d <= x.ward) { u.sh = 8 * S; ev('ward', { u: u.id }) } } }
+    if (x.heal && d <= x.heal && u.hp < u.mx) { const h = Math.min(Math.round(6 * S * tierU(u, 'hp')), u.mx - u.hp); /* heals and shields grow with the phase tier of the one who receives them */ u.hp += h; ev('heal', { u: u.id, d: h }) }
+    if (x.ward && d <= x.ward) { u.sh = Math.round(8 * S * tierU(u, 'hp')); ev('ward', { u: u.id }) } } }
 }
 /* towers and the Nexus fire once a round, as their owner's turn opens, and at once on any enemy that walks into range (tripwire).
    true damage. towers ignore flying units; the Nexus does not. the nearest enemy draws the shot, so a tank in front soaks it */
@@ -246,7 +246,7 @@ function shrines(me) {
 function begin(first) {
   const p = cur(), me = G.turn; if (G.round > 1) { /* nobody is paid in round 1, so every seat starts equal */ p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
-  G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(KIND[u.k].regen * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + 2 * S) }); ev('turn', { p: me });
+  G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
   auras(me); fountains(); raids(me); towers(me); shrines(me);
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
@@ -328,7 +328,7 @@ function kill(v, by) {
   if (!G.U.includes(v)) return; G.U.splice(G.U.indexOf(v), 1); ev('die', { u: v.id }); say(by >= 0 ? `${G.P[by].n} killed ${name(v)}` : `${name(v)} perished`);
   if (isLev(v)) { if (by >= 0) { G.P[by].g += BOUNTY; for (const u of army(by)) { u.x2 = 1; if (u.load) u.load.x2 = 1 } ev('big', { s: `${G.P[by].n} slew Seraphine`, d: '1,000 gold. Every warrior they have on the field now strikes twice as hard' }) } return }
   if (isCreep(v)) { const c = (G.camps || []).find(c => c.k === v.camp); if (c) c.back = G.round + CREEP_BACK }
-  if (by >= 0 && by !== v.o) { G.P[by].kills++; G.P[by].g += reward(v); if (G.P[by].rc === 'demon') { const l = lordOf(by); if (l && l !== v && l.hp < l.mx && l.hp > 0) { const h = Math.min(3 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) } } }
+  if (by >= 0 && by !== v.o) { G.P[by].kills++; G.P[by].g += reward(v); if (G.P[by].rc === 'demon') { const l = lordOf(by); if (l && l !== v && l.hp < l.mx && l.hp > 0) { const h = Math.min(Math.round(3 * S * tierU(l, 'hp')), l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) } } }
   if (v.k === 'b_core') { const p = G.P[v.o]; ev('big', { s: `${p.n}'s Nexus is shattered`, d: 'Their fountain runs dry and they can build no more. Slay their Lord to finish them' }) } /* Patch 3.2: the Nexus no longer ends a player */
   else if (v.k === 'lord') {
     const p = G.P[v.o], c = built(v.o, 'b_core')[0], k = c && nearFree(c);

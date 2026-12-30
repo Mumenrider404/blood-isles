@@ -12,7 +12,7 @@ const RACE = {
 };
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
-  lord: { n: 'Lord', hp: 120, d: 10, r: 1, cr: 0.2, arm: 2 },
+  lord: { n: 'Lord', hp: 100, d: 10, r: 1, cr: 0.2, arm: 2 },
   b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, you lose. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'Nearest enemy, flying ones too. True damage. Last Stand below 40% life. Fountain: your units on the 6 tiles around it heal 600 every turn (800 mid game, 1,000 late), and nothing can be built there' },
   b_barr: { n: 'War Camp', b: 1, p: 150, max: 2, hp: 60, d: 0, t: 'Training ground. Recruits appear beside it' },
   b_farm: { n: 'Granary', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '30 more food every turn' },
@@ -110,7 +110,7 @@ const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, p
 const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
-const ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 15, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
+const ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 16, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -209,9 +209,11 @@ function fountains() {
     for (const u of G.U) if (u.o === c.o && !isB(u) && dist(u.pos, c.pos) === 1 && u.hp < u.mx) { const d = Math.min(h, u.mx - u.hp); u.hp += d; ev('heal', { u: u.id, d }) } } }
 /* how much of a player's blow reaches a tower or Nexus: Last Stand cuts 40%, and a blow from outside its range
    is cut 70% unless one of the attacker's units stands inside the range to tank it */
+/* who can tank a tower or Nexus: a real unit of `by` inside its range that it can shoot. summons (Skitterlings) never count */
+const tanks = (u, v, by) => u.o === by && !isB(u) && !u.wild && dist(u.pos, v.pos) <= KIND[v.k].r && aim(v, u);
 function guardCut(v, by) {
   let m = v.fort ? 1 - FORT_CUT : 1; const r = KIND[v.k].r;
-  if ((!SRC || dist(SRC.pos, v.pos) > r) && !G.U.some(u => u.o === by && !isB(u) && dist(u.pos, v.pos) <= r && aim(v, u))) m *= UNTANKED;
+  if ((!SRC || dist(SRC.pos, v.pos) > r) && !G.U.some(u => tanks(u, v, by))) m *= UNTANKED;
   return m }
 function fortify(v) {
   v.forted = 1; v.fort = { t: FORT_T, sh: Math.round(FORT_SH * v.mx) }; ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Last Stand' }); say(`${name(v)} makes a Last Stand`);
@@ -438,7 +440,7 @@ function seaPhase() {
   if (G.round === CURSE) ev('big', { s: 'The Curse awakens', d: 'Every Lord and Nexus bleeds each round, and it only gets worse' });
   if (G.round >= CURSE) { const n = (G.round - CURSE) * 4 + 4;
     for (const r of G.U.filter(u => u.load?.k === 'lord')) { const k = nearFree(r); if (k !== undefined) { const u = r.load; delete r.load; u.pos = k; G.U.push(u); ev('spawn', { u: u.id }) } }
-    for (const l of G.U.filter(u => u.k === 'lord' || u.k === 'b_core').sort((a, b) => a.hp - b.hp)) if (G.over === null && G.U.includes(l)) hurt(l, n * S + armor(l), -1) }
+    for (const l of G.U.filter(u => u.k === 'lord' || u.k === 'b_core').sort((a, b) => a.hp - b.hp)) if (G.over === null && G.U.includes(l)) hurt(l, n * S * (l.k === 'lord' ? tierU(l, 'hp') : 1) + armor(l), -1) }
   spawnCreeps();
   const free = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k)); for (let i = 0; i < 3 && free.length && G.chest.length < 10; i++) { const k = free.splice(R(free.length), 1)[0]; G.chest.push(k); ev('tile', { k }) }
 }
@@ -484,15 +486,23 @@ function botStep() {
     }
   }
   for (const u of army(me).sort((a, b) => (a.k === 'lord') - (b.k === 'lord'))) {
-    const T = targets(u).sort((a, b) => rank(a) - rank(b));
+    const cut = v => DEF(v) && dist(u.pos, v.pos) > KIND[v.k].r && !G.U.some(a => tanks(a, v, me)) ? 25 * S : 0;
+    const T = targets(u).sort((a, b) => rank(a) + cut(a) - rank(b) - cut(b));
     if (T.length) { attack(u, T[0]); return true }
     if (u.mv) continue; const go = canGo(u), rng = Math.max(1, ...weapons(u).map(w => w.r)), lord = u.k === 'lord', raid = foes.filter(f => !isB(f) && dist(f.pos, core.pos) <= 5);
     const goal = lord ? raid : foes.filter(f => f.k === 'b_core' || f.k === 'lord' || !isB(f));
     const all = lev && awake() && army(me).length > 4 && !lord ? [...goal, lev] : goal;
     const hold = lord && !raid.length && G.round < WAKE, farm = !lord && G.round < WAKE + 2 ? G.U.filter(isCreep) : [];
     const FD = (hold ? [{ pos: MID, k: 'zone' }] : all.length ? [...all, ...farm] : lord ? [core] : foes).map(f => [f, walk(f.pos, swim(u))]);
+    /* towers and Nexus: what standing on k costs (a round shot, plus the tripwire if u walks in from outside) */
+    const low = u.hp < u.mx * (lord ? .45 : .35), tank = KIND[u.k].role === 'Tank' && u.hp > u.mx * .5, inR = (k, b) => dist(k, b.pos) <= KIND[b.k].r;
+    const defs = G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== me && aim(b, u));
+    const danger = k => defs.filter(b => inR(k, b)).reduce((s, b) => s + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * (inR(u.pos, b) ? 1 : 2), 0);
+    const covered = k => defs.filter(b => inR(k, b)).every(b => G.U.some(a => a !== u && tanks(a, b, me)));
     const score = k => {
-      let s = 0; const dn = Math.min(...FD.map(([f, D]) => (D.get(k) ?? 40) - (f.k === 'b_core' ? 1.5 : 0)));
+      let s = 0; const dg = danger(k);
+      if (dg) { if (dg >= u.hp) s -= 60; else if (tank) s += 2; else s -= (covered(k) ? 1 : 4) + 10 * dg / u.hp }
+      if (low) { s -= dist(k, core.pos) * 1.5; if (dist(k, core.pos) === 1) s += 8 } const dn = Math.min(...FD.map(([f, D]) => (D.get(k) ?? 40) - (f.k === 'b_core' ? 1.5 : 0)));
       if (!u.at && !peace() && foes.some(f => dist(k, f.pos) <= rng)) s += lord ? 6 : 12; s -= hold ? Math.max(0, dn - ZONE_R + 1) * 1.2 : lord && !raid.length ? Math.abs(dn - 2) * .7 : dn; if (rng > 1 && dn < 2) s -= 2;
       if (KIND[u.k].heal || KIND[u.k].ward || KIND[u.k].might || KIND[u.k].sight) s += .6 * Math.min(3, army(me).filter(a => a !== u && dist(a.pos, k) <= 2).length);
       if (G.chest.includes(k)) s += 5; if (hold && inZone(k)) s += 4; if (lev && awake() && !isFly(u) && dist(k, lev.pos) <= 2 + BOSS_WALK) s -= lord ? 7 : 1; return s + Math.random() * .5

@@ -227,7 +227,7 @@ I18N.pack = {
     'Dragon Keep (Humans) burns 5 tiles on a roll of 5 or 6. Throne of Night (Demons) weakens nearby enemies by 30%. Brood Hive (Aliens) hatches Skitterlings. Star Spire (Mages) strikes any 3 tiles.': 'ป้อมมังกร (มนุษย์) เผา 5 ช่องเมื่อทอยได้ 5 หรือ 6 บัลลังก์รัตติกาล (ปีศาจ) ทำให้ศัตรูใกล้ๆ อ่อนลง 30% รังอสูร (เอเลียน) ฟักสกิตเตอร์ลิง ยอดหอดารา (จอมเวท) ถล่ม 3 ช่องที่ใดก็ได้',
     'Tap your unit, then a teal tile to move or a red target to attack. With a mouse, drag a box to command several units. Press A or All for the whole warband.': 'แตะยูนิตของคุณ แล้วแตะช่องสีฟ้าเพื่อเดิน หรือเป้าสีแดงเพื่อโจมตี ถ้าใช้เมาส์ ลากกรอบเพื่อสั่งหลายยูนิต กด A หรือ "ทุกตัว" เพื่อเลือกทั้งกองทัพ',
     'Drag with the right button or use the arrow keys to move the camera. On a touch screen, drag with one finger.': 'ลากด้วยปุ่มขวาหรือใช้ปุ่มลูกศรเพื่อเลื่อนกล้อง บนจอสัมผัส ลากด้วยนิ้วเดียว',
-    'From round 15 the Curse makes every Lord and Nexus bleed each round, a little more every time.': 'ตั้งแต่รอบที่ 15 คำสาปทำให้ลอร์ดและเน็กซัสทุกแห่งเสียเลือดทุกรอบ และมากขึ้นทุกครั้ง',
+    'From round 16, when late game begins, the Curse makes every Lord and Nexus bleed each round, a little more every time. Its bite on Lords grows with their late-game life.': 'ตั้งแต่รอบที่ 16 ที่เข้าเลทเกม คำสาปทำให้ลอร์ดและเน็กซัสทุกแห่งเสียเลือดทุกรอบ และแรงขึ้นทุกครั้ง แรงกัดต่อลอร์ดเพิ่มตามเลือดช่วงเลทเกม',
   },
   re: [
     [/^Last Stand: shield ([\d,]+), (\d+) turns? left$/, 'ยืนหยัดครั้งสุดท้าย: โล่ $1 เหลือ $2 เทิร์น'],

@@ -170,12 +170,12 @@ const pickRace = () => { const L = Object.keys(RACE); return L[R(L.length)] };
 function newGame(seats) {
   const t = chamber();
   const spot = seats.length === 2 ? [0, 2] : [0, 1, 2, 3], off = R(4), homes = seats.length === 3 ? [HOME[0], HOME[1], THIRD] : HOME;
-  G = { v: 9, roll: 0, dice: [], t, U: [], camps: camps(t), zone: t.map((x, k) => k).filter(k => inZone(k) && t[k] === LAND), P: [], id: 1, turn: 0, round: 1, chest: [], doom: [], over: null, seed: R(1e6), log: [] };
+  G = { v: 9, roll: 0, dice: [], t, U: [], camps: camps(t), zone: t.map((x, k) => k).filter(k => inZone(k) && t[k] === LAND), P: [], id: 1, turn: 0, round: 1, chest: [], doom: [], over: null, seed: R(1e6), log: [], hist: [] };
   seats.forEach((s, i) => { G.P.push({ n: s.n, bot: s.bot ? 1 : 0, g: START, rc: s.rc || pickRace(), f: 100, e: 0, alive: 1, kills: 0, inv: { die: 0, bomb: 0, potion: 1 } });
     const h = seats.length === 3 ? homes[(i + off) % 3] : HOME[(spot[i] + off) % 4], near = () => [...NB[h]].filter(k => G.t[k] === LAND && !at(k)).sort((a, b) => dist(a, MID) - dist(b, MID));
     add('b_core', i, h); add('lord', i, near()[0]); add('b_barr', i, G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && dist(k, h) === 2).sort((a, b) => dist(a, MID) - dist(b, MID)).slice(-1)[0]) });
   for (const h of seats.length === 3 ? homes : HOME) { const f = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && dist(k, h) === 2 && !at(k)); if (f.length) G.chest.push(f[R(f.length)]) }
-  spawnCreeps(); EV = []; begin(true); return G;
+  spawnCreeps(); EV = []; snap(); begin(true); return G;
 }
 function add(k, o, pos) { const u = { id: G.id++, o, k, hp: KIND[k].hp, mx: KIND[k].hp, pos, mv: 0, at: 0 }; if (k === 'lord') u.rc = G.P[o].rc; if (!KIND[k].b && o >= 0) u.hp = u.mx = Math.round(KIND[k].hp * tierU(u, 'hp')); /* creeps and the angel keep base life */ G.U.push(u); return u }
 const skin = u => u.k === 'lord' ? SKIN[u.rc] : u.k, ultOf = u => u.k === 'lord' ? ULT[SKIN[u.rc]] : null;
@@ -183,6 +183,10 @@ const say = s => { G.log.unshift(s); G.log.length = Math.min(30, G.log.length) }
 /* catch-up pay: rank the living players by total worth (gold + what their army, buildings and items cost).
    the poorest gets the most, the richest the least, STEP apart, averaging PAY. ties share the same pay */
 const STEP = 40;
+/* Stats: one snapshot per player as each round opens (and when the game ends). Each row: r round, w assets, g gold, a army, d damage dealt, k kills, l Lord life % */
+function snap() { const hs = G.hist || (G.hist = []), r = { r: G.round, w: [], g: [], a: [], d: [], k: [], l: [] };
+  G.P.forEach((p, i) => { const l = lordOf(i), on = p.alive; r.w.push(on ? netWorth(i) : 0); r.g.push(on ? p.g : 0); r.a.push(on ? Math.max(0, army(i).length - 1) : 0); r.d.push(Math.round(p.dmg || 0)); r.k.push(p.kills || 0); r.l.push(on && l ? Math.round(l.hp / l.mx * 100) : 0) });
+  if (hs.length && hs[hs.length - 1].r === r.r) hs[hs.length - 1] = r; else hs.push(r) }
 const netWorth = i => { const p = G.P[i]; let w = p.g; for (const u of mine(i)) { if (!u.wild) w += KIND[u.k]?.p || 0; if (u.load) w += KIND[u.load.k]?.p || 0 }
   for (const [k, n] of Object.entries(p.inv || {})) if (GOODS[k]) w += n * GOODS[k].p / (GOODS[k].inv || 1); return w };
 const income = i => { const live = G.P.map((p, j) => j).filter(j => G.P[j].alive), n = live.length; if (n < 2 || !G.P[i].alive) return PAY;
@@ -245,7 +249,7 @@ function begin(first) {
 }
 function endTurn() {
   if (G.over !== null) return; const n = G.P.length; let i = G.turn;
-  do { i++; if (i >= n) { i = 0; G.round++; seaPhase(); if (G.over !== null) return } } while (!G.P[i].alive);
+  do { i++; if (i >= n) { i = 0; G.round++; seaPhase(); if (G.over !== null) return; snap() } } while (!G.P[i].alive);
   G.turn = i; begin();
 }
 /* the die decides everything. each unit walks up to the roll, in as many legs as you like, until it attacks */
@@ -309,6 +313,7 @@ function hurt(v, d, by, par, crit, lbl, tru) {
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
   if (!tru && v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
   if (!tru && v.fort?.sh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
+  if (by >= 0 && by !== v.o && G.P[by]) G.P[by].dmg = (G.P[by].dmg || 0) + Math.min(d, Math.max(0, v.hp)); /* damage dealt, for the Stats graphs */
   v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0) kill(v, by);
   else if (DEF(v) && !v.forted && by >= 0 && by !== v.o && v.hp < FORT_AT * v.mx) fortify(v); /* only an enemy's blow wakes Last Stand, never the Curse */
   return d;
@@ -322,7 +327,7 @@ function kill(v, by) {
   if (v.k === 'lord' || v.k === 'b_core') {
     const p = G.P[v.o]; p.alive = 0; p.out = G.round; p.g = 0; ev('big', { s: `${p.n} has fallen`, d: v.k === 'lord' ? 'The Lord is dead. The whole warband crumbles to ash' : 'The Nexus is shattered. Everything they built dies with it' });
     for (const u of mine(v.o)) { G.U.splice(G.U.indexOf(u), 1); ev('die', { u: u.id }) }
-    const L = G.P.filter(p => p.alive); if (L.length <= 1 && G.over === null) { G.over = L.length ? G.P.indexOf(L[0]) : v.o; ev('over', {}) }
+    const L = G.P.filter(p => p.alive); if (L.length <= 1 && G.over === null) { G.over = L.length ? G.P.indexOf(L[0]) : v.o; snap(); ev('over', {}) }
   } else if (v.load) { const u = v.load; delete v.load; u.pos = v.pos; u.mv = 99; G.U.push(u); ev('spawn', { u: u.id }) }
 }
 /* the rider takes one ally up and sets it down again */

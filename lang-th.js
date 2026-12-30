@@ -185,7 +185,11 @@ I18N.pack = {
     Poisoned: 'ติดพิษ', Stunned: 'มึนงง', Dodged: 'หลบ', Untouchable: 'ไร้เทียมทาน', 'Fae Flight': 'ปีกแฟรี่', Flooded: 'น้ำท่วม',
     Devoured: 'ถูกกลืน', Damnation: 'สาปนิรันดร์', Critical: 'คริติคอล',
     /* shop */
-    Base: 'ฐาน', Warband: 'กองทัพ', Supplies: 'เสบียง', Close: 'ปิด', Ultimate: 'อัลติ',
+    Base: 'ฐาน', Warband: 'กองทัพ', Supplies: 'เสบียง', Close: 'ปิด', Stats: 'สถิติ', Gold: 'ทอง', Damage: 'ดาเมจ', Kills: 'สังหาร', 'Lord life': 'เลือดลอร์ด',
+    'Gold plus the price of every unit and structure': 'ทองรวมกับราคาของยูนิตและสิ่งก่อสร้างทั้งหมด', 'Gold in hand as each round opens': 'ทองในมือตอนเริ่มแต่ละรอบ',
+    'Warriors alive, Lord not counted': 'นักรบที่ยังมีชีวิต ไม่นับลอร์ด', 'Total damage dealt to enemies so far': 'ดาเมจรวมที่ทำใส่ศัตรูจนถึงตอนนี้',
+    'Enemies slain so far': 'ศัตรูที่สังหารได้จนถึงตอนนี้', 'Lord life as a share of its maximum': 'เลือดลอร์ดเป็นเปอร์เซ็นต์ของเลือดสูงสุด',
+    'Dashed lines mark mid and late game': 'เส้นประคือจุดเริ่มกลางเกมและท้ายเกม', Ultimate: 'อัลติ',
     'The Royal Keep': 'ป้อมหลวง', 'The Infernal Court': 'ราชสำนักนรก', 'The Mothership': 'ยานแม่', 'The Arcane Circle': 'วงเวทมนตร์',
     'The Primal Grounds': 'ดินแดนบรรพกาล', 'The Sunken Court': 'ราชสำนักใต้สมุทร', 'The Moonlit Glade': 'ทุ่งแสงจันทร์',
     'Not for sale': 'ไม่ขาย', 'Not of your race': 'ไม่ใช่เผ่าคุณ', 'Not enough gold': 'ทองไม่พอ', 'Not enough food': 'อาหารไม่พอ', 'Not enough energy': 'พลังงานไม่พอ',
@@ -237,6 +241,7 @@ I18N.pack = {
     [/^(Player|Bot) (\d+)$/, (w, a, n) => pn(w)],
     [/^Name of player (\d+)$/, 'ชื่อผู้เล่น $1'],
     /* top bar */
+    [/^Round (\d+) to (\d+)$/, "รอบ $1 ถึง $2"],
     [/^Round \d+( · .+)?$/, w => seg(w, ' · ', s => one(s, TOP))],
     [/^Hold the middle with your Lord: \+(\d+) gold a turn\. Seraphine rises in (\d+)$/, 'ลอร์ดยึดใจกลาง +$1 ทอง/เทิร์น · เซราฟีนตื่นใน $2 รอบ'],
     [/^The Angel roams the hall\. Curse in (\d+)$/, 'เทวทูตออกล่า · คำสาปมาใน $1 รอบ'],

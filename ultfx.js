@@ -54,7 +54,7 @@ const halo = () => M.halo;
 /* a ground rune circle that spins open and fades */
 const sigil = (x, y, z, c, ms = 1500, s = 3, map) => run(new T.Mesh(K.DISC, add(c, .9, map || V3.sigil || tx().rune)), ms, (t, m) => { m.position.set(x, y + .1, z); m.rotation.y = t * 1.5; m.scale.setScalar(s * K.sEase(Math.min(1, t * 4))); m.material.opacity = .9 * Math.min(1, (1 - t) * 2) });
 /* frame a point so the unit standing there sits mid-screen (V3.focus puts the feet high, under the top bar) */
-const look = (at, d, ms = 300) => { const [x, z] = typeof at === 'number' ? K.X(at) : at, V = K.view(), a = { ...V }; return K.tw(ms, t => { t = K.sEase(t); V.x = a.x + (x - a.x) * t; V.z = a.z + (z - 1.1 - a.z) * t; V.d = a.d + (d - a.d) * t }) };
+const look = (at, d, ms = 300) => { if (V3.freeCam) return Promise.resolve(); const [x, z] = typeof at === 'number' ? K.X(at) : at, V = K.view(), a = { ...V }; return K.tw(ms, t => { t = K.sEase(t); V.x = a.x + (x - a.x) * t; V.z = a.z + (z - 1.1 - a.z) * t; V.d = a.d + (d - a.d) * t }) };
 /* the shared opening: frame the shot, darken the edges, gather light at the Lord */
 const open = async (e, v, c, { at = e.from, d = 18, ms = 300, g = 460, dimC = '#000', dimA = .6, grade = .85 } = {}) => {
   K.dim(dimC, dimA, ms + g * .4); gradeTo(grade, ms + g); await look(at, d, ms); v.act = 1; const [x, y, z] = xyz(e.from);
@@ -93,7 +93,7 @@ let SW = null; const sword = () => {
   return SW = { g, steel, gold, shell, run1, gem };
 };
 V3.ultX.hlord = async (e, v) => {
-  const c = '#ffd27a', [x, y, z] = xyz(e.from), line = e.line || [e.to], end = xyz(line[line.length - 1]), dx = end[0] - x, dz = end[2] - z, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, yaw = Math.atan2(dx, dz);
+  const c = '#ffd27a', [x, y, z] = xyz(e.from), full = e.line || [e.to], line = typeof e.reach === 'number' ? full.slice(0, Math.max(e.reach || Math.min(3, full.length), 1)) : full, end = xyz(line[line.length - 1]), dx = end[0] - x, dz = end[2] - z, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, yaw = Math.atan2(dx, dz);
   const mid = line[Math.min(line.length - 1, Math.floor(Math.min(line.length, 9) / 2))], L0 = Math.min(len, 22), fc = [x + ux * L0 * .3, z + uz * L0 * .3 - 1.5], fd = cl(17 + L0 * .45, 22, 30);
   await open(e, v, c, { at: fc, d: fd, g: 380, dimC: '#140a00', dimA: .65, grade: .8 });
   M.pose(v.g, { r: 2.6, l: 2.6, lean: -.25, glow: 2.4 }); sfx('draw', { at: e.from, r: .5, g: 1.6 }); sfx('gong', { at: e.from, r: .55, g: .8 });
@@ -114,7 +114,7 @@ V3.ultX.hlord = async (e, v) => {
   flashKick(1.8); gradeTo(1, 500); K.flash(c, .8, 460); K.quake(1.2, 900); lightTo(8, 60);
   const ix = px + ux * 4 * sc, iz = pz + uz * 4 * sc; K.shock(ix, y, iz, c, 7, 700); K.wall(ix, y, iz, '#fff2c4', 5, 2.2, 520); if (!R) look(fc, fd - 1.5, 160);
   /* the fault line it carves: a crack strip that cools over a few seconds */
-  const L2 = Math.min(len + 1, 60), crack = new T.Mesh(tmp(new T.PlaneGeometry(1, 1).rotateX(-P2)), add('#ffcf6a', 1, tx().crack)); crack.renderOrder = 2;
+  const L2 = Math.min(len + .6, 60), crack = new T.Mesh(tmp(new T.PlaneGeometry(1, 1).rotateX(-P2)), add('#ffcf6a', 1, tx().crack)); crack.renderOrder = 2;
   run(crack, 3800, (t, m) => { m.position.set(x + ux * L2 / 2, y + .07, z + uz * L2 / 2); m.rotation.y = yaw; m.scale.set(1.4, 1, L2 * Math.min(1, t * 12)); m.material.color.copy(lin('#fff4d0')).lerp(lin('#ff5a10'), Math.min(1, t * 1.6)); m.material.opacity = t < .6 ? 1 : (1 - t) / .4 });
   /* wave down the line */
   const wave = line.map((k, i) => later(i * 38, () => { const [a, h, b] = xyz(k); K.pillar(a, h, b, i % 2 ? c : '#fff2c4', 5 + (i % 3), 480); K.shock(a, h, b, c, 1.5, 420); if (i % 2 === 0) K.debris(a, h, b, 3, '#6a5a40', 3.5); K.burst(a, h + .3, b, c, 8, 1.1); if (i % 3 === 0) sfx('steel', { at: k, r: .6 + i * .02, g: .45 }) }));
@@ -122,6 +122,8 @@ V3.ultX.hlord = async (e, v) => {
   /* the sword shivers in the stone, then sinks away as gold ash */
   await K.tw(Math.min(700, 300 + line.length * 32), t => { S.g.rotation.z = Math.sin(t * 60) * .03 * (1 - t); lightAt(c, px + ux * 8 * sc * t, y + 4, pz + uz * 8 * sc * t) });
   embers(px + ux * 4 * sc, y + .5, pz + uz * 4 * sc, c, 90, 4 * sc, 1300, 3.5); finish(700);
+  /* where the cut stops: the blade's reach ends on the last foe it struck */
+  if (line.length < full.length) { const [a, h, b] = end; K.wall(a, h, b, '#fff2c4', 1.6, 1.8, 520); K.shock(a, h, b, c, 2.2, 560); K.debris(a, h, b, 5, '#6a5a40', 3) }
   await K.tw(420, t => { const o = 1 - t; S.steel.opacity = S.gold.opacity = o; S.shell.opacity = .12 * o; S.run1.opacity = .95 * o; S.g.position.y = y + .5 - t * .6 });
   K.scene.remove(S.g); S.run1.opacity = .95; K.release() };
 
@@ -260,7 +262,7 @@ V3.ultX.alord = async (e, v) => {
   sfx('ulthit', { g: 1.2 }); const fade = [ig, ...tg.map(r => r.m)];
   await K.tw(300, t => { outer.scale.set(1.6 * (1 - t), 22, 1.6 * (1 - t)); inner.scale.set(.45 * (1 - t) + .02, 22, .45 * (1 - t) + .02); sl.material.opacity = .9 * (1 - t); boil.material.opacity = .9 * (1 - t); ig.scale.setScalar(1 - t * .9); fade.forEach(o => o.traverse(m => { if (m.material) m.material.opacity *= .82 })) });
   K.scene.remove(beam); beam.children.forEach(o => o.material.dispose()); st.dispose(); K.scene.remove(ig); ig.traverse(o => o.material?.dispose()); tg.forEach(r => { K.scene.remove(r.m); r.m.material.dispose() });
-  finish(500); K.release(); const V = K.view(), a = { ...V }; K.tw(500, t => { const k = K.sEase(t); V.x = a.x + (save.x - a.x) * k; V.z = a.z + (save.z - a.z) * k; V.d = a.d + (save.d - a.d) * k }) };
+  finish(500); K.release(); const V = K.view(), a = { ...V }; if (!V3.freeCam) K.tw(500, t => { const k = K.sEase(t); V.x = a.x + (save.x - a.x) * k; V.z = a.z + (save.z - a.z) * k; V.d = a.d + (save.d - a.d) * k }) };
 
 /* =====================================================================================================
    DEVOUR: crouch, a roar that ripples the floor three tiles out, a spectral T-rex skull bites the zone shut
@@ -338,7 +340,7 @@ V3.ultX.flord = async (e, v) => {
     while (hi < hits.length && hits[hi].d <= R0) { const u = hits[hi++]; K.wall(u.a, u.h, u.b, '#bff8ff', 1.4, 2.4, 520); K.pillar(u.a, u.h, u.b, '#cfefff', 7, 380); K.burst(u.a, u.h + .5, u.b, '#bfe8ff', 14, 1.4); sfx('splash', { at: u.pos, g: .9 }); if (hi < 5) K.bolt(u.a, u.h, u.b, '#8fd8ff', 280) } });
   /* the maelstrom dissolves into the rain */
   finish(800); K.tw(500, t => { cone.material.opacity = .75 * (1 - t); eye.material.opacity = .8 * (1 - t) }).then(async () => { await spin; K.scene.remove(mael); mael.children.forEach(o => o.material.dispose()); cone.geometry.dispose(); mt.dispose() });
-  r.y = ry; K.release(); await V3.wait(160); K.tw(600, t => { const k = K.sEase(t), V = K.view(); V.d = 34 + (Math.max(save.d, 18) - 34) * k }) };
+  r.y = ry; K.release(); await V3.wait(160); if (!V3.freeCam) K.tw(600, t => { const k = K.sEase(t), V = K.view(); V.d = 34 + (Math.max(save.d, 18) - 34) * k }) };
 /* a 3-layer flood: a waterspout erupts from the victim */
 V3.ultX.flood = async (e) => { const [x, y, z] = xyz(e.k), c = '#3fd4e0';
   sfx('splashbig', { at: e.k, r: .6, g: 1.6 }); sfx('boom', { at: e.k, r: .6, g: 1 }); flashKick(2.25); K.bolt(x, y, z, '#cfefff', 320); K.flash('#8fd8ff', .45, 300);
@@ -358,7 +360,7 @@ const mkRig = v => { const W = wingGeo(), g = new T.Group(), mat = add('#c8a8c8'
   for (const s of [1, -1]) { const pv = new T.Group(), f = new T.Mesh(W.f, mat), h = new T.Mesh(W.h, mat), gl = new T.Mesh(W.f, edge); f.scale.x = h.scale.x = gl.scale.x = s; gl.scale.set(s * 1.12, 1.15, 1); gl.position.z = -.02; pv.add(gl, f, h); pv.s = s; g.add(pv); side.push(pv) }
   const fl = new T.Mesh(K.DISC, add('#ff9be8', .55, halo())); fl.renderOrder = 2; g.floor = fl; K.scene.add(fl);
   const pet = new T.InstancedMesh(K.FTH, add('#ffc4f0', .9), 18); pet.frustumCulled = false; pet.P = Array.from({ length: 18 }, (_, i) => [0, -9, 0, Math.random() * 6, i]); K.scene.add(pet); g.pet = pet;
-  g.side = side; g.open = 0; g.flare = 0; g.fold = 0; return g };
+  g.side = side; g.open = 0; g.flare = 0; g.fold = 0; g.landed = 0; g.landing = 0; g.wait = 0; return g };
 const setWings = (g, open, flap) => g.side.forEach(p => p.rotation.set(0, p.s * (1.35 - 1.05 * open), p.s * flap * open));
 const freeRig = (id, g) => { g.parent?.remove(g); K.scene.remove(g.floor); K.scene.remove(g.pet); g.mat.dispose(); g.edge.dispose(); g.floor.material.dispose(); g.pet.material.dispose(); g.pet.dispose?.(); RIGS.delete(id) };
 const dm2 = new T.Object3D();
@@ -381,16 +383,21 @@ V3.ultX.ylord = async (e, v) => {
   K.scene.remove(mb); mb.material.dispose(); K.scene.remove(pet); pet.material.dispose(); pet.dispose?.();
   K.wall(x, y, z, '#ffd6f2', 2.4, 3, 700); finish(600); rig.open = 1; await V3.wait(240); K.release() };
 const yOfLift = v => v.u.wing > 0 ? .75 : 0;
+/* Fae Flight ends (core 'land' event): she drifts down while the wings fold, and a petal ring settles under her */
+V3.ultX.land = async (e, v) => { const g = RIGS.get(v.id), r = v.root.position, fy = K.yOf(v.u.pos), y0 = r.y; sfx('wing', { at: v.u.pos, g: 1.1, r: .8 });
+  if (!g) { r.y = fy; return } g.landing = 1; g.flare = .6; const f0 = g.fold;
+  try { await K.tw(560, t => { const k = K.sEase(t); g.fold = f0 + (.97 - f0) * k; r.y = y0 + (fy - y0) * k }) } finally { g.landing = 0; g.landed = 1 }
+  K.shock(r.x, fy, r.z, '#ff9be8', 1.4, 460); K.burst(r.x, fy + .3, r.z, '#ffd6f2', R ? 3 : 10, .6); r.y = fy };
 /* a hit on her while she flies: the wings flare white and shed a ring of petals instead of the blue dome */
 V3.ultX.ward = async (e, v) => { const g = RIGS.get(v.id), r = v.root.position; if (g) g.flare = 1; K.burst(r.x, r.y + 1.4, r.z, '#ffd6f2', R ? 4 : 14, 1); K.shock(r.x, r.y - .7, r.z, '#ff9be8', 1.6, 420); await V3.wait(e.d ? 140 : 80) };
 
 /* ---------- lingering: fae wings, soak rings, the open gate, exposure grade ---------- */
 const SOAK = new Map(), SOAKG = new T.TorusGeometry(.55, .028, 6, 32); let SOAKM = null;
 V3.fxTick = (dt, t) => {
-  const R3 = K.R3; kick = 1 + (kick - 1) * Math.exp(-dt * 7); const ex = gradeV * kick; if (ex !== 1 || !K.rainOn) R3.toneMappingExposure = (K.rainOn ? R3.toneMappingExposure : 1.25) * ex;
+  const R3 = K.R3; kick = 1 + (kick - 1) * Math.exp(-dt * 7); const ex = gradeV * kick; if (ex !== 1 || !K.rainOn) R3.toneMappingExposure = (K.rainOn ? R3.toneMappingExposure : (V3.exp0 || 1.25)) * ex;
   if (!G || K.view().demo) { if (RIGS.size || SOAK.size) V3.fxReset(); return }
   /* fae wings while u.wing lasts, then they fold away */
-  for (const [id, g] of RIGS) { const v = V3.VU.get(id), on = v && v.u.wing > 0 && G.U.includes(v.u);
+  for (const [id, g] of RIGS) { const v = V3.VU.get(id), live = v && G.U.includes(v.u); if (live && v.u.wing > 0) g.wait = 0; else if (live && !g.landed) g.wait = (g.wait || 0) + dt; const on = live && (v.u.wing > 0 || g.landing || (!g.landed && g.wait < 6));
     if (v && g.parent !== v.root) { v.root.add(g); g.position.set(0, v.tall * .62, -.12); g.scale.setScalar(v.tall / 2.4) }
     if (!on) g.fold += dt * 2.2; if (g.fold >= 1 || !v) { freeRig(id, g); continue }
     g.rotation.y = v.g.rotation.y; g.flare = Math.max(0, g.flare - dt * 2.5); const fk = 1 - g.fold, fl = R ? .12 : .2 + Math.sin(t * 3.4 + id) * .32;

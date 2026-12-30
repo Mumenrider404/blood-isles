@@ -136,7 +136,7 @@ I18N.pack = {
     Lord: 'ลอร์ด', Nexus: 'เน็กซัส', Fallen: 'ล่มสลาย', Army: 'กองทัพ', Assets: 'ทรัพย์สิน',
     'Gold plus the price of every unit and structure': 'ทองรวมกับมูลค่ายูนิตและสิ่งก่อสร้างทั้งหมด',
     Truce: 'พักรบ', 'The Curse feeds on every Lord and Nexus': 'คำสาปกัดกินลอร์ดและเน็กซัสทุกแห่ง',
-    Map: 'แผนที่', Mute: 'ปิดเสียง', Unmute: 'เปิดเสียง', Quit: 'ออก',
+    Map: 'แผนที่', Overview: 'มุมกว้าง', 'Overview: see the whole map. The camera stops following turns (V)': 'มุมกว้าง: ดูทั้งแผนที่ กล้องจะไม่หันตามเทิร์น (V)', Mute: 'ปิดเสียง', Unmute: 'เปิดเสียง', Quit: 'ออก',
     'Walks up to 4 tiles after each round, hunting the nearest warrior, and burns everything within 2 tiles of her. Slay her for 1,000 gold and double damage': 'หลังจบแต่ละรอบ เดินได้ถึง 4 ช่อง ไล่ล่านักรบที่ใกล้ที่สุด และเผาทุกสิ่งใน 2 ช่องรอบตัว ฆ่าเธอได้ 1,000 ทองและดาเมจ 2 เท่า',
     'Star Strike': 'ดาราถล่ม', FIRE: 'ยิง', RIDE: 'ขี่', DROP: 'ลง', ULT: 'อัลติ', 'ON 6': 'รอ 6',
     'Set your passenger down': 'วางผู้โดยสารลง', 'Carry an ally standing beside you': 'พาพันธมิตรที่ยืนข้างๆ',

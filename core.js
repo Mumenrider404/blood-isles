@@ -12,7 +12,7 @@ const RACE = {
 };
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
-  lord: { n: 'Lord', hp: 60, d: 10, r: 1, cr: 0.2, arm: 2 },
+  lord: { n: 'Lord', hp: 120, d: 10, r: 1, cr: 0.2, arm: 2 },
   b_core: { n: 'Nexus', b: 1, p: 0, hp: 120, d: 0, t: 'If it falls, you lose' },
   b_barr: { n: 'War Camp', b: 1, p: 150, max: 2, hp: 60, d: 0, t: 'Training ground. Recruits appear beside it' },
   b_farm: { n: 'Granary', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '30 more food every turn' },
@@ -78,7 +78,7 @@ const KIND = {
   m_jung: { n: 'Wisp', role: 'Jungle', rc: 'mage', p: 80, f: 8, hp: 6, d: 0, r: 0, fly: 1, walk: 3, t: 'No attack. Always drifts 3 tiles. Bait and block with it' },
 };
 const GOODS = {
-  die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll and gives every unit one more attack. Up to 3 dice a turn and 15 extra dice a game' },
+  die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
   bomb: { n: 'Powder Keg', cat: 'tools', p: 300, inv: 1, t: 'Throw 3 tiles. 9,000 damage in a blast. Four of them fell the toughest warrior. Hits your own side too, but never a Lord or Seraphine' },
   potion: { n: 'Blood Potion', cat: 'tools', p: 80, inv: 1, t: 'Your Lord heals 8,000' },
 };
@@ -86,8 +86,8 @@ for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= 
 const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' }, LORDS = Object.values(SKIN);
 /* ultimates belong to the Lords alone and wake only on a roll of 6 */
 const ULT = {
-  hlord: { n: 'Kingsfall', t: 'Cleaves every tile of the line in front of you for 6,000' },
-  dlord: { n: 'Damnation', t: 'One enemy within 3 tiles. A warrior dies at once. A Lord loses half the life it has left. Not on structures or the Angel' },
+  hlord: { n: 'Kingsfall', t: 'Cleaves every tile of the line in front of you for 6,000 plus 15% of the life each enemy has left' },
+  dlord: { n: 'Damnation', t: 'One enemy within 3 tiles. A warrior dies at once. A Lord loses a quarter of the life it has left. Not on structures or the Angel' },
   mlord: { n: 'Star Gate', t: 'Your Lord and allies within 3 tiles step through a gate anywhere. Then the stars fall: every enemy within 2 tiles of the gate takes 8,000 and is stunned' },
   alord: { n: 'Orbital Ray', t: 'A cannon beam rakes the whole map. Every enemy takes 1,200' },
   zlord: { n: 'Devour', t: 'A world-shaking roar. Every enemy warrior within 2 tiles is eaten and its life heals your Lord. Enemy Lords within 2 take 6,000. Every enemy within 3 tiles is stunned' },
@@ -200,7 +200,8 @@ function endTurn() {
   G.turn = i; begin();
 }
 /* the die decides everything. each unit walks up to the roll, in as many legs as you like, until it attacks */
-/* dice stack: every extra die adds to the walk, gives every unit one more attack, and each full 6 of the total is one ultimate */
+/* dice stack: every extra die adds to the walk, and each full 6 of the total is one ultimate. Every unit still attacks once a turn */
+const HITS = 1, diceLeft = p => Math.max(0, DICE_GAME - (p.dice || 0) - (p.inv.die || 0));
 const swings = () => (G.dice || []).length, lastDie = () => (G.dice || [])[swings() - 1] || 0, ultLeft = () => Math.floor(G.roll / 6) - (G.ults || 0);
 const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.roll += n; ev('roll', { p: G.turn, n, total: G.roll, k: swings() }); wake(); return n };
 const roll = () => { if (G.roll || G.over !== null) return false; G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
@@ -250,7 +251,7 @@ const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d
 const armor = u => isLev(u) ? 0 : (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0);
 const peace = () => G.round === 1;
 const foe = (u, v) => v.o !== u.o && (!isLev(v) || awake());
-const targets = u => (u.at || 0) >= swings() || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && best(u, dist(u.pos, v.pos)));
+const targets = u => (u.at || 0) >= HITS || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && best(u, dist(u.pos, v.pos)));
 function hurt(v, d, by, par, crit, lbl) {
   if (isLev(v) && !awake()) return 0;
   if (v.wing > 0) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Untouchable' }); return 0 }
@@ -294,7 +295,7 @@ function attack(u, v) {
   if (x.shock && G.U.includes(v) && !isB(v) && !isLev(v) && Math.random() < x.shock) { v.st = 1; ev('stun', { u: v.id, s: 'Stunned' }); say(`${name(v)} is stunned`) }
   return true;
 }
-const ultReady = u => !!u && u.k === 'lord' && u.o === G.turn && ultLeft() > 0 && (u.at || 0) < swings() && !peace() && G.U.includes(u);
+const ultReady = u => !!u && u.k === 'lord' && u.o === G.turn && ultLeft() > 0 && !peace() && G.U.includes(u);
 /* every tile of the six straight lines from p, out to the wall */
 const rays = p => [0, 1, 2, 3, 4, 5].map(d => { const L = []; let k = p; for (let i = 0; i < W; i++) { const [c, r] = C(k), o = r & 1 ? [[1, 0], [1, -1], [0, -1], [-1, 0], [0, 1], [1, 1]] : [[1, 0], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]], x = c + o[d][0], y = r + o[d][1]; if (x < 0 || y < 0 || x >= W || y >= H || G.t[K(x, y)] === VOID) break; L.push(k = K(x, y)) } return L });
 const gang = u => army(u.o).filter(a => dist(a.pos, u.pos) <= 3);
@@ -333,8 +334,8 @@ function ult(u, k) {
     ev('fx', { k: 'starfall', at: k, pts: fall.map(f => f[1]) });
     for (const [vid] of fall) { const v = G.U.find(x => x.id === vid); if (!v || G.over !== null) continue; hurt(v, 20 * S * (u.x2 ? 2 : 1) * weak(u), me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } return true }
   for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue;
-    if (id === 'dlord') { if (v.k === 'lord') hurt(v, Math.ceil(v.hp / 2) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom') }
-    else hurt(v, (id === 'hlord' ? 15 : 3) * S * (u.x2 ? 2 : 1) * weak(u), me, 1) }
+    if (id === 'dlord') { if (v.k === 'lord') hurt(v, Math.ceil(v.hp / 4) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom') }
+    else hurt(v, ((id === 'hlord' ? 15 : 3) * S + (id === 'hlord' ? .15 * Math.max(0, v.hp) : 0)) * (u.x2 ? 2 : 1) * weak(u), me, 1) }
   return true;
 }
 const nearFree = l => { const a = NB[l.pos], b = a.flatMap(k => NB[k]); return [...a, ...b].find(k => G.t[k] === LAND && !at(k)) };
@@ -357,7 +358,7 @@ function buy(k, pos) {
   say(`${p.n} ${x.b ? 'built' : 'bought'} ${x.n}`); return true;
 }
 function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(20 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }); return true }
-const bombSpots = () => { const l = lordOf(G.turn); return cur().inv.bomb && G.U.includes(l) && (l.at || 0) < swings() && !peace() && G.roll ? G.t.map((x, k) => k).filter(k => k !== l.pos && G.t[k] !== VOID && dist(k, l.pos) <= 3) : [] };
+const bombSpots = () => { const l = lordOf(G.turn); return cur().inv.bomb && G.U.includes(l) && (l.at || 0) < HITS && !peace() && G.roll ? G.t.map((x, k) => k).filter(k => k !== l.pos && G.t[k] !== VOID && dist(k, l.pos) <= 3) : [] };
 /* a flooded unit is burned and washed to the nearest dry floor */
 function splash(u) {
   if (!G.U.includes(u) || G.t[u.pos] !== SEA || isLev(u) || swim(u)) return; const a = u.pos, b = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k)).sort((p, q) => dist(p, a) - dist(q, a))[0];
@@ -450,4 +451,4 @@ function botStep() {
   }
   return false;
 }
-if (typeof module !== 'undefined') module.exports = { buy, why, autoFight, roll, ULT, RACE, get G() { return G }, clr() { EV = [] }, newGame, endTurn, botStep, KIND, GOODS, HOME, pickUp, setDown, canRide, add, attack, ult, ultSpots, move, lordOf, get EV() { return EV }, RACE, SKIN, swings, ultLeft, reroll, bombSpots, bomb, MID, W, H, isCreep, inZone, zonePay, netWorth, income };
+if (typeof module !== 'undefined') module.exports = { HITS, diceLeft, buy, why, autoFight, roll, ULT, RACE, get G() { return G }, clr() { EV = [] }, newGame, endTurn, botStep, KIND, GOODS, HOME, pickUp, setDown, canRide, add, attack, ult, ultSpots, move, lordOf, get EV() { return EV }, RACE, SKIN, swings, ultLeft, reroll, bombSpots, bomb, MID, W, H, isCreep, inZone, zonePay, netWorth, income };

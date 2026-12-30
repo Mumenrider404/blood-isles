@@ -43,7 +43,7 @@ I18N.pack = {
     },
     KIND: {
       lord: { n: 'ลอร์ด' },
-      b_core: { n: 'เน็กซัส', t: 'ถ้าพัง คุณแพ้ ตี 3,000 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 3,000 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ยิงตัวที่บินได้ด้วย ดาเมจจริง ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
+      b_core: { n: 'เน็กซัส', t: 'ถ้าพัง คุณแพ้ ตี 3,000 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 3,000 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ยิงตัวที่บินได้ด้วย ดาเมจจริง ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40% บ่อน้ำ: ยูนิตเราที่ยืน 6 ช่องรอบเน็กซัสฮีล 600 ทุกเทิร์น (กลางเกม 800 เลทเกม 1,000) และสร้างสิ่งก่อสร้างตรงนั้นไม่ได้' },
       b_barr: { n: 'ค่ายทหาร', t: 'ลานฝึก ทหารใหม่จะโผล่ข้างค่าย' },
       b_farm: { n: 'ยุ้งฉาง', t: 'อาหารเพิ่ม 30 ทุกเทิร์น' },
       b_power: { n: 'เตาหลอมวิญญาณ', t: 'พลังงานเพิ่ม 15 ทุกเทิร์น' },
@@ -176,6 +176,7 @@ I18N.pack = {
     /* floating texts and tags */
     Seraphine: 'เซราฟีน', 'The Two-Faced Angel': 'เทวทูตสองหน้า', 'Tap to skip': 'แตะเพื่อข้าม',
     'Three phases. Early game is rounds 1 to 7, mid game rounds 8 to 15, late game round 16 on. When a phase turns, every Lord and warrior gains life and attack (life keeps its percentage), and ultimates, towers and the Nexus hit harder.': 'เกมมี 3 ช่วง ต้นเกมคือรอบ 1 ถึง 7 กลางเกมคือรอบ 8 ถึง 15 เลทเกมคือตั้งแต่รอบ 16 เมื่อเข้าช่วงใหม่ ลอร์ดและนักรบทุกตัวได้เลือดและพลังโจมตีเพิ่ม (เลือดคงเปอร์เซ็นต์เดิม) และอัลติ หอ กับเน็กซัสตีแรงขึ้น',
+    'Fountain. The 6 tiles around your Nexus heal your Lord and warriors standing there by 600 at the start of every player’s turn (800 in mid game, 1,000 in late game). Nothing can be built on them.': 'บ่อน้ำ 6 ช่องรอบเน็กซัสฮีลลอร์ดและนักรบของคุณที่ยืนอยู่ 600 ตอนเริ่มเทิร์นของผู้เล่นทุกคน (กลางเกม 800 เลทเกม 1,000) และสร้างสิ่งก่อสร้างตรงนั้นไม่ได้',
     'Early game': 'ต้นเกม', 'Mid game': 'กลางเกม', 'Late game': 'เลทเกม',
     'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too': 'ลอร์ดและนักรบทุกตัวอึดขึ้นและตีแรงขึ้น อัลติ หอ และเน็กซัสก็แรงขึ้นด้วย',
     'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power': 'ยุคสุดท้าย ลอร์ด นักรบ อัลติ หอ และเน็กซัส แรงเต็มพิกัด',

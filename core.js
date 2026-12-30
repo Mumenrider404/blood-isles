@@ -98,10 +98,19 @@ const ULT = {
    lookup order: TIER.k[kind] > TIER.role[role] > TIER.all. hp scales Lords and warriors (life keeps its percentage when the phase turns),
    d scales their attacks, ult the Lord ultimates, tw the tower and Nexus shots */
 const PHASE_AT = [8, 16], PHASE_N = ['Early game', 'Mid game', 'Late game'];
-const TIER = {
-  all: { hp: [1, 1.35, 1.7], d: [1, 1.35, 1.7], ult: [1, 1.4, 1.8], tw: [1, 1.4, 1.8] },
-  role: {},
-  k: {},
+const TIER = { /* Patch 3.2 tuning: recommended by Gemini (gemini-4-neon-xhigh) from 350 four-bot sims (7 configs x 50), reviewed by Claude */
+  all: { hp: [1, 1.4, 1.8], d: [1, 1.4, 1.8], ult: [1, 1.45, 1.9], tw: [1, 1.5, 2.0] },
+  role: {
+    Carry: { d: [0.9, 1.45, 2.0] },              /* thin early, carries late */
+    Tank: { hp: [1.0, 1.5, 1.95] },              /* life keeps up with late carries */
+    Jungle: { hp: [1.1, 1.3, 1.5], d: [1.1, 1.3, 1.5] }, /* early tempo, falls off late */
+    Support: { hp: [1.0, 1.3, 1.6] },
+  },
+  k: {
+    mlord: { ult: [0.85, 1.15, 1.45] },          /* Mages won 36.8% of seats (p<0.001): Star Gate trimmed */
+    dlord: { hp: [1.1, 1.5, 1.9], d: [1.1, 1.5, 1.9] }, /* Demons 13.5%: tougher Lord (Damnation is % based, ult tier unused) */
+    zlord: { hp: [1.1, 1.5, 1.9], ult: [1.1, 1.6, 2.1] }, /* Dinosaurs 16.4%: tougher Lord, harder roar */
+  },
 };
 const phaseOf = r => r >= PHASE_AT[1] ? 2 : r >= PHASE_AT[0] ? 1 : 0;
 /* k is a KIND key, or a Lord's skin (hlord, dlord ...) which falls back to TIER.k.lord */
@@ -226,7 +235,7 @@ function shrines(me) {
       for (const u of army(me)) if (u !== l && dist(u.pos, b.pos) <= x.well && u.hp < u.mx) { const h = Math.min(4 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } } }
 }
 function begin(first) {
-  const p = cur(), me = G.turn; if (!first || G.round > 1) { p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
+  const p = cur(), me = G.turn; if (G.round > 1) { /* nobody is paid in round 1, so every seat starts equal */ p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
   G.roll = 0; G.dice = []; G.ults = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(KIND[u.k].regen * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + 2 * S) }); ev('turn', { p: me });
   auras(me); fountains(); towers(me); shrines(me);
@@ -294,7 +303,7 @@ const foe = (u, v) => v.o !== u.o && (!isLev(v) || awake());
 const targets = u => (u.at || 0) >= HITS || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && best(u, dist(u.pos, v.pos)));
 function hurt(v, d, by, par, crit, lbl, tru) {
   if (isLev(v) && !awake()) return 0;
-  if (v.wing > 0) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Untouchable' }); return 0 }
+  if (v.wing > 0 && lbl !== 'Curse') { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Untouchable' }); return 0 } /* Fae Flight does not stop the Curse */
   if (!tru && rcOf(v) === 'fairy' && !isB(v) && v.k !== 'lord' && crit !== 'doom' && by !== v.o && Math.random() < .25) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 }
   if (!tru && DEF(v) && by >= 0 && crit !== 'doom') d *= guardCut(v, by);
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
@@ -441,7 +450,7 @@ function seaPhase() {
   if (G.round === CURSE) ev('big', { s: 'The Curse awakens', d: 'Every Lord and Nexus bleeds each round, and it only gets worse' });
   if (G.round >= CURSE) { const n = (G.round - CURSE) * 4 + 4;
     for (const r of G.U.filter(u => u.load?.k === 'lord')) { const k = nearFree(r); if (k !== undefined) { const u = r.load; delete r.load; u.pos = k; G.U.push(u); ev('spawn', { u: u.id }) } }
-    for (const l of G.U.filter(u => u.k === 'lord' || u.k === 'b_core').sort((a, b) => a.hp - b.hp)) if (G.over === null && G.U.includes(l)) hurt(l, n * S * (l.k === 'lord' ? tierU(l, 'hp') : 1) + armor(l), -1) }
+    for (const l of G.U.filter(u => u.k === 'lord' || u.k === 'b_core').map(u => [u, Math.random()]).sort((a, b) => a[0].hp - b[0].hp || a[1] - b[1]).map(x => x[0])) if (G.over === null && G.U.includes(l)) hurt(l, n * S * (l.k === 'lord' ? tierU(l, 'hp') : 1) + armor(l), -1, 0, 0, 'Curse') } /* ties break at random, not by seat */
   spawnCreeps();
   const free = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k)); for (let i = 0; i < 3 && free.length && G.chest.length < 10; i++) { const k = free.splice(R(free.length), 1)[0]; G.chest.push(k); ev('tile', { k }) }
 }

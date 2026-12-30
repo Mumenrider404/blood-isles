@@ -181,7 +181,7 @@ I18N.pack = {
     'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too': 'ลอร์ดและนักรบทุกตัวอึดขึ้นและตีแรงขึ้น อัลติ หอ และเน็กซัสก็แรงขึ้นด้วย',
     'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power': 'ยุคสุดท้าย ลอร์ด นักรบ อัลติ หอ และเน็กซัส แรงเต็มพิกัด',
     'Cannot be soaked yet': 'ยังเปียกฝนไม่ได้',
-    'Last Stand': 'ยืนหยัดครั้งสุดท้าย', 'A structure below 40% life raises a shield of 20% of its life. For 3 turns it takes 40% less damage and strikes twice as hard': 'สิ่งก่อสร้างที่เลือดต่ำกว่า 40% ยกโล่ 20% ของเลือดสูงสุด 3 เทิร์นรับดาเมจน้อยลง 40% และตีแรงขึ้นเท่าตัว',
+    'Last Stand': 'ยืนหยัดครั้งสุดท้าย', Curse: 'คำสาป', 'A structure below 40% life raises a shield of 20% of its life. For 3 turns it takes 40% less damage and strikes twice as hard': 'สิ่งก่อสร้างที่เลือดต่ำกว่า 40% ยกโล่ 20% ของเลือดสูงสุด 3 เทิร์นรับดาเมจน้อยลง 40% และตีแรงขึ้นเท่าตัว',
     Poisoned: 'ติดพิษ', Stunned: 'มึนงง', Dodged: 'หลบ', Untouchable: 'ไร้เทียมทาน', 'Fae Flight': 'ปีกแฟรี่', Flooded: 'น้ำท่วม',
     Devoured: 'ถูกกลืน', Damnation: 'สาปนิรันดร์', Critical: 'คริติคอล',
     /* shop */

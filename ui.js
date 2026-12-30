@@ -1,0 +1,150 @@
+{
+const $ = q => document.querySelector(q), KEY = 'blood-isles-1', esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const U = { seats: [1, 2, 3, 4].map(i => ({ n: 'Player ' + i, bot: 0 })), sel: null, mode: null, busy: false, tab: 'base', build: null, gen: 0 };
+let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.v !== 6 || saved.over !== null) saved = null } catch { }
+const save = () => { try { G && G.over === null && !V3.view.demo ? localStorage.setItem(KEY, JSON.stringify(G)) : localStorage.removeItem(KEY) } catch { } };
+const human = () => G && !V3.view.demo && G.over === null && !cur().bot && !U.busy;
+
+const dieSvg = (n, c = 'df') => { const P = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n]; return `<svg class="${c}" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="9" fill="#24120f" stroke="#a8803f" stroke-width="2.5"/>${P.map(i => `<circle cx="${12 + i % 3 * 12}" cy="${12 + (i / 3 | 0) * 12}" r="4" fill="${n === 6 ? '#ff7a3a' : '#f3d9a0'}"/>`).join('')}</svg>` };
+function start() {
+  $('#seats').innerHTML = U.seats.map((s, i) => `<div class="seat fr" style="margin-bottom:14px"><div class="crest" style="--c:${PCOL[i]}" role="img" aria-label="${PNAME[i]}"></div><input id="n${i}" data-n="${i}" maxlength="12" value="${esc(s.n)}" aria-label="Name of player ${i + 1}"><button class="bt s" data-a="bot:${i}" aria-pressed="${!!s.bot}">${s.bot ? 'Bot' : 'Human'}</button></div>`).join('');
+  $('#opts').innerHTML = `<div class="op"><span>Players</span>${[2, 3, 4].map(n => `<button class="bt s" data-a="num:${n}" aria-pressed="${U.seats.length === n}">${n}</button>`).join('')}</div><div class="op"><button class="bt" style="font-size:20px;padding:10px 38px" data-a="play">Begin the War</button>${saved ? '<button class="bt s" data-a="resume">Continue</button>' : ''}<button class="bt s" data-a="help">Rules</button><button class="bt s" data-a="music">Settings</button></div>`;
+}
+function hud() {
+  const P = cur(), l = lordOf(G.turn), s = unit(U.sel) || l, me = !P.bot;
+  $('#pls').style.setProperty('--n', G.P.length);
+  $('#pls').innerHTML = G.P.map((p, i) => { const q = lordOf(i), c = built(i, 'b_core')[0]; return `<button class="fr ${i === G.turn ? 'on' : ''} ${p.alive ? '' : 'rip'}" style="--c:${PCOL[i]}" data-a="see:${i}" title="${RACE[p.rc].n}"><img src="${V3.img[SKIN[p.rc] + i]}" alt="${RACE[p.rc].one}"><span><b>${esc(p.n)}</b><i title="Lord"><s style="width:${q ? q.hp / q.mx * 100 : 0}%"></s></i><i class="nx" title="Nexus"><s style="width:${c ? c.hp / c.mx * 100 : 0}%"></s></i><small><span>${p.alive ? p.g + '<u> gold</u>' : 'Fallen'}</span><span>${p.alive ? '<u>Army </u>' + (army(i).length - 1) : ''}</span></small></span></button>` }).join('');
+  const w = G.round < WAKE ? `Hold the middle with your Lord: +${ZONE_PAY} gold a turn. Seraphine rises in ${WAKE - G.round}` : G.round < CURSE ? `The Angel is awake. Curse in ${CURSE - G.round}` : 'The Curse feeds on every Lord and Nexus';
+  $('#top').innerHTML = `<div class="rd fr${G.roll ? ' has' : ''}">${G.roll ? dieSvg(G.roll) : ''}<b>Round ${G.round}</b>${G.round === 1 ? 'Truce' : w}</div><button class="bt s" data-a="map">Map</button><button class="bt s" data-a="mute">${V3.mute ? 'Unmute' : 'Mute'}</button><button class="bt s" data-a="music">Settings</button><button class="bt s" data-a="help">Rules</button><button class="bt s" data-a="quit">Quit</button>`;
+  if (!s) return;
+  const W1 = isLev(s) ? [] : weapons(s), K1 = KIND[s.k];
+  const st = isB(s) ? K1.t : isLev(s) ? awake() ? 'Burns anyone near the pool after each round. Slay her for 1,000 gold and double damage' : `She rises in round ${WAKE}` : `${W1.length ? `Damage ${W1.map(w => `${fmt(w.d)}${w.r > 1 ? ` at ${w.r} tiles` : ''}`).join('')}` : 'No attack'}${K1.cr ? `, Critical ${K1.cr * 100}%` : ''}${armor(s) ? `, Armor ${fmt(armor(s))}` : ''}${me && s.o === G.turn && G.roll && !s.at ? `, ${left(s)} steps left` : ''}${s.sh ? `, Shield ${fmt(s.sh)}` : ''}${s.psn ? ', Poisoned' : ''}${s.st ? ', Haunted' : ''}${s.x2 ? ', Angel blessed x2' : ''}${s.load ? `, Carrying ${KIND[s.load.k].n}` : ''}${K1.role && K1.t ? `<small class="ab">${K1.t}</small>` : ''}`;
+  const gear = isLev(s) ? '' : `<div class="sl"><img src="${V3.img[s.k === 'lord' ? SKIN[s.rc] + s.o : s.k] || ''}" alt=""></div>`;
+  const inv = ['potion', 'die', 'bomb'].map((k, i) => `<button class="sl ${i ? '' : 'gap'} ${P.inv[k] ? '' : 'no'} ${U.mode === k ? 'act' : ''}" data-a="use:${k}" title="${GOODS[k].n}. ${GOODS[k].t}" aria-label="${GOODS[k].n}, ${P.inv[k]} left" ${me ? '' : 'disabled'}><img src="${V3.img[k]}" alt=""><kbd>${i + 1}</kbd><em>${P.inv[k]}</em></button>`).join('');
+  const idle = me && G.roll ? army(G.turn).filter(u => !u.mv).length : 0;
+  const fire = s.k === 'b_spire' && s.o === G.turn ? `<button class="ub ${spireReady(s) ? 'rdy' : ''} ${U.mode === 'spire' ? 'act' : ''}" data-a="spire" style="--e:${spireReady(s) ? 100 : 0}" title="Star Strike. ${KIND.b_spire.t}" aria-label="Star Strike" ${me ? '' : 'disabled'}><span>FIRE</span></button>` : '';
+  const ride = K1?.ride && s.o === G.turn ? `<button class="ub ${s.load || army(G.turn).some(a => canRide(s, a)) ? 'rdy' : ''} ${U.mode === 'ride' || U.mode === 'drop' ? 'act' : ''}" data-a="ride" style="--e:100" title="${s.load ? 'Set your passenger down' : 'Carry an ally standing beside you'}" ${me ? '' : 'disabled'}><span>${s.load ? 'DROP' : 'RIDE'}</span></button>` : '';
+  const ub = ultOf(s) && s.o === G.turn ? `<button class="ub ${ultReady(s) ? 'rdy' : ''} ${U.mode === 'ult' ? 'act' : ''}" data-a="ult" style="--e:${ultReady(s) ? 100 : 0}" title="${ultOf(s).n}. ${ultOf(s).t}" aria-label="Ultimate ${ultOf(s).n}" ${me ? '' : 'disabled'}><span>${ultReady(s) ? 'ULT' : 'ON 6'}</span></button>` : '';
+  $('#bar').innerHTML = `<div class="orb" role="img" aria-label="Life ${fmt(s.hp)} of ${fmt(s.mx)}"><i style="height:${Math.max(0, s.hp / s.mx * 100)}%"></i><b>${fmt(Math.max(0, s.hp))}<small>of ${fmt(s.mx)}</small></b></div><div class="inf">${ub}${fire}${ride}<h3>${esc(name(s))}</h3>${st}<div class="slots">${gear}${inv}</div></div><div class="go"><div class="g">${P.g} Gold<small>${P.f} Food - ${P.e} Energy</small></div><div style="display:flex;gap:6px;justify-content:center"><button class="bt s" style="flex:1;white-space:nowrap" data-a="shop" ${me ? '' : 'disabled'}>Shop</button>${army(G.turn).length > 1 ? `<button class="bt s" style="flex:1;white-space:nowrap;padding-left:8px;padding-right:8px" data-a="all" ${me ? '' : 'disabled'}>All</button>` : ''}</div>${G.roll ? `<button class="bt" data-a="end" ${me ? '' : 'disabled'}>End Turn${idle ? `<small style="font-weight:400"> ${idle} idle</small>` : ''}</button>` : `<button class="bt roll" data-a="roll" ${me && !U.busy ? '' : 'disabled'}>${dieSvg(5)}Roll</button>`}</div><div class="orb mp" role="img" aria-label="Energy ${P.e}"><i style="height:${Math.min(100, P.e / 60 * 100)}%"></i><b>${P.e}<small>energy</small></b></div>`;
+}
+/* warband control: the chosen units, the tiles from which one of them could hit v, and the two group orders */
+const squad = () => { const L = (U.group || []).map(unit).filter(u => u && u.o === G.turn && !isB(u)); if (L.length > 1) return L; const s = unit(U.sel); return s && s.o === G.turn && !isB(s) ? [s] : [] };
+const stepsTo = (f, k) => { let n = 0; for (let x = k; f.get(x) !== null && f.get(x) !== undefined; x = f.get(x)) n++; return n };
+const spot = (u, v) => { if (u.at || peace() || !G.roll || !foe(u, v)) return null; if (targets(u).includes(v)) return u.pos; const f = reach(u); return canGo(u).filter(k => best(u, dist(k, v.pos))).sort((a, b) => stepsTo(f, a) - stepsTo(f, b))[0] ?? null };
+function charge_(L, v) {
+  let hit = 0; const order = [...L].sort((a, b) => targets(b).includes(v) - targets(a).includes(v) || dist(a.pos, v.pos) - dist(b.pos, v.pos));
+  for (const u of order) { if (G.over !== null || !G.U.includes(v)) break; if (!G.U.includes(u)) continue; const k = spot(u, v); if (k === null) continue; if (k !== u.pos && !move(u, k)) continue; if (attack(u, v)) hit++ }
+  return hit;
+}
+function march(L, k) {
+  let n = 0; for (const u of [...L].sort((a, b) => dist(a.pos, k) - dist(b.pos, k))) { const to = canGo(u).sort((a, b) => dist(a, k) - dist(b, k))[0]; if (to !== undefined && dist(to, k) < dist(u.pos, k) && move(u, to)) n++ } return n;
+}
+const selectAll = () => { if (!human()) return; const L = army(G.turn); U.group = L.map(u => u.id); U.sel = lordOf(G.turn)?.id ?? null; U.mode = null; ui() };
+function marks() {
+  const h = $('#hint'); h.hidden = true; if (!human()) return V3.marks(null, [], []); const s = unit(U.sel);
+  const tell = t => { h.textContent = t; h.hidden = false };
+  if (U.mode === 'bomb') { const B = bombSpots(); tell(B.length ? 'Tap where to throw. The blast hits your own side too' : !G.roll ? 'Roll the die first' : peace() ? 'No attacks during the truce' : 'Your Lord already attacked this turn'); return V3.marks(lordOf(G.turn).pos, B, [], '#ff9a3c') }
+  if (U.mode === 'build') { tell(`Tap a lit tile near your Nexus to build the ${KIND[U.build].n}`); return V3.marks(built(G.turn, 'b_core')[0].pos, buildSpots(), []) }
+  if (U.mode === 'spire') { if (s && spireReady(s)) { tell('Star Strike. Tap any tile. It hits that tile and two beside it'); return V3.marks(s.pos, [], G.U.filter(v => v.o !== G.turn).map(v => v.pos)) } U.mode = null }
+  if (U.mode === 'ult') { const B = s ? ultSpots(s) : []; if (B.length) { tell({ hlord: 'Kingsfall. Tap a red line to cleave it', dlord: 'Damnation. Tap a red warrior', mlord: 'Star Gate. Tap where your company should appear', alord: 'Orbital Ray. Tap any red enemy to fire' }[skin(s)]); return skin(s) === 'mlord' ? V3.marks(s.pos, B, [], '#7fd8ff') : V3.marks(s.pos, [], B) } U.mode = null }
+  if (U.mode === 'ride') { const B = s ? army(G.turn).filter(a => canRide(s, a)) : []; if (B.length) { tell('Tap the ally to carry'); return V3.marks(s.pos, B.map(a => a.pos), [], '#8dffb0') } U.mode = null }
+  if (U.mode === 'drop') { const B = s ? dropSpots(s) : []; if (B.length) { tell('Tap where to set your passenger down'); return V3.marks(s.pos, B, [], '#8dffb0') } U.mode = null }
+  if (!G.roll) tell('Roll the die. Every unit may walk that many tiles. A 6 wakes your Lord');
+  if (!s) return V3.marks(null, [], []); if (s.o !== G.turn) return V3.marks(s.pos, [], []);
+  const L = squad(), go = [...new Set(L.flatMap(canGo))], tg = G.U.filter(v => L.some(u => v.o !== u.o && spot(u, v) !== null)).map(v => v.pos);
+  if (L.length > 1 && G.roll) tell(`${L.length} units chosen. Tap a red enemy to attack together, or a tile to march`);
+  V3.marks(s.pos, go, tg, null, L.map(u => u.pos));
+}
+const ui = () => { hud(); marks() };
+const ban = async (a, b, ms, col) => { const e = $('#ban'); e.innerHTML = `<h2>${esc(a)}</h2>${b ? `<p>${esc(b)}</p>` : ''}`; e.firstChild.style.color = col || ''; e.hidden = false; await V3.wait(ms); e.hidden = true };
+async function flush() {
+  const g = U.gen; U.busy = true; marks(); const Q = EV; EV = [];
+  for (let i = 0; i < Q.length; i++) {
+    if (g !== U.gen) return false; const e = Q[i];
+    if (e.t === 'turn') { V3.sync(); const l = lordOf(e.p), p = G.P[e.p]; U.sel = l?.id ?? null; U.mode = null; U.group = []; hud(); if (!p.bot) V3.sfx('gong', { g: .35 }); if (l) await V3.focus(l.pos, 0, 450); await ban(`${p.n}`, p.bot ? '' : G.round === 1 ? 'Truce. Arm yourself and roll' : `Your turn. ${G.P[e.p].inc ?? income(e.p)} gold gained${G.P[e.p].zone ? ` (${G.P[e.p].zone} from the middle)` : ''}`, p.bot ? 450 : 1000, ['#ff6a5e', '#8dbcff', '#ffcf5a', '#bd9bff'][e.p]) }
+    else if (e.t === 'roll') { await V3.play(e); hud(); const l = lordOf(e.p), six = e.n === 6 && l && !peace(); await ban(e.n === 6 ? 'Six' : ['', 'One', 'Two', 'Three', 'Four', 'Five'][e.n], six ? `Your Lord may unleash ${ULT[SKIN[G.P[e.p].rc]].n}` : `Each unit walks up to ${e.n} tile${e.n > 1 ? 's' : ''}`, six ? 1500 : cur().bot ? 450 : 950, e.n === 6 ? '#ff6a2e' : ''); await V3.rollEnd() }
+    else if (e.t === 'sea') { V3.calm(); if (e.r === WAKE) V3.terrain(); if (e.r > 2) await V3.wait(150) } else if (e.t === 'big') { V3.sfx('gong'); if (/Seraphine|Curse/.test(e.s)) V3.sfx('lev_atk', { d: .5, g: .6 }); await ban(e.s, e.d, 2100) } else if (e.par) { V3.play(e); await V3.wait(e.par && Q[i + 1]?.par ? 40 : 330) } else if (e.t !== 'over') await V3.play(e, Q[i + 1]);
+  }
+  if (g !== U.gen) return false; V3.sync(); U.busy = false; if (!unit(U.sel)) U.sel = lordOf(G.turn)?.id ?? null; ui(); save(); if (G.over !== null) { over(); return false } return true;
+}
+async function run() { const g = U.gen; if (!await flush()) return; while (g === U.gen && G.over === null && cur().bot) { V3.speed = G.P.some(p => p.alive && !p.bot) ? 1.5 : 3; U.busy = true; if (!botStep()) endTurn(); if (!await flush()) break } V3.speed = 1; if (g === U.gen && G.over === null) ui() }
+function over() {
+  const R = G.P.map((p, i) => ({ p, i })).sort((a, b) => (b.i === G.over) - (a.i === G.over) || (b.p.out || 0) - (a.p.out || 0));
+  $('#end').innerHTML = `<h2>${esc(G.P[G.over].n)} rules the Temple</h2><p>The war ended in round ${G.round}</p><div class="rk">${R.map(({ p, i }, n) => `<div><img src="${V3.img[SKIN[p.rc] + i]}" alt=""><span><b>${n + 1}. ${esc(p.n)}</b><br>${RACE[p.rc].n}. ${n ? `Fell in round ${p.out}` : 'The last one standing'}</span><span>${p.kills} kills</span></div>`).join('')}</div><button class="bt" data-a="again">Play Again</button> <button class="bt s" data-a="home">Main Menu</button>`; if (!$('#end').open) $('#end').showModal(); V3.sfx('gong'); V3.sfx('baron_call', { d: .9, g: .8 });
+}
+const musicUI = () => { $('#mname').textContent = V3.track ? V3.track : 'Ashes of the Isles, the original score'; $('#mvol').value = V3.mvol; $('#mon').textContent = V3.mvol > 0 ? 'Turn off' : 'Turn on'; $('#mdef').hidden = !V3.track; $('#mcine').textContent = V3.cine ? 'Turn off' : 'Turn on' };
+const TABS = { base: 'Base', army: 'Warband', tools: 'Supplies' };
+const price = x => [x.p && `${x.p} gold`, x.f && `${x.f} food`, x.e && `${x.e} energy`].filter(Boolean).join(', ');
+function shop() {
+  const p = cur(), L = U.tab === 'tools' ? Object.entries(GOODS).filter(([, x]) => x.cat === 'tools') : Object.entries(KIND).filter(([k, x]) => k !== 'lord' && !x.neu && x.p && !!x.b === (U.tab === 'base') && (!x.rc || x.rc === p.rc)).sort((a, b) => !!b[1].sig - !!a[1].sig);
+  $('#shop').innerHTML = `<div class="hd"><div><h2>${{ human: 'The Royal Keep', demon: 'The Infernal Court', beast: 'The Mothership', mage: 'The Arcane Circle' }[p.rc]}</h2><p>${RACE[p.rc].pas}. ${RACE[p.rc].pt}</p><p>Next turn brings about ${income(G.turn)} gold (poorest gets most), ${foodIn(G.turn)} food and ${powerIn(G.turn)} energy</p></div><span class="g">${p.g} Gold<small>${p.f} Food - ${p.e} Energy</small></span><button class="bt s" data-a="close">Close</button></div><div class="tabs">${Object.entries(TABS).map(([k, n]) => `<button class="bt s" data-a="tab:${k}" aria-pressed="${U.tab === k}">${n}</button>`).join('')}</div><div class="gr">${L.map(([k, x]) => { const y = why(k), own = x.inv ? `Owned ${p.inv[k]}` : x.b ? `Life ${fmt(x.hp)}, Built ${built(G.turn, k).length} of ${x.max}` : `Life ${fmt(x.hp)}, Damage ${fmt(x.d)}${x.cr ? `, Critical ${x.cr * 100}%` : ''}`; return `<div class="it${x.sig ? ' sig' : ''}"><img src="${V3.img[k]}" alt=""><b>${x.n}</b><span class="q">${x.sig ? 'Signature structure. ' : ''}${x.role ? x.role + '. ' : ''}${own}</span><span>${x.t}${ULT[k] ? `<br><span class="q">Ultimate</span> ${ULT[k].n}` : ''}</span><button class="bt" data-a="buy:${k}" ${y ? 'disabled' : ''}>${y && !y.startsWith('Not enough') ? y : `${price(x)}${x.rc === 'demon' && !x.b ? ' and 400 life' : ''}`}</button></div>` }).join('')}</div>`;
+}
+/* race selection, one human after another */
+const pick = () => {
+  const i = U.seats.findIndex(s => !s.rc && !s.bot); if (i < 0) { $('#race').hidden = true; for (const s of U.seats) if (s.bot) { const L = Object.keys(RACE), f = L.filter(r => !U.seats.some(x => x.rc === r)); s.rc = (f.length ? f : L)[Math.floor(Math.random() * (f.length || 4))] } newGame(U.seats.map((s, i) => ({ n: s.n.trim() || 'Player ' + (i + 1), bot: s.bot, rc: s.rc }))); const e = EV; enter(); EV = e; U.busy = true; const g = U.gen; return V3.intro().then(() => { if (g === U.gen) { U.busy = false; run() } }) }
+  $('#race').hidden = false; $('#start').hidden = true; U.look ||= 'human'; V3.stage.look(U.look);
+  const k = U.look, r = RACE[k], by = U.seats.filter(s => s.rc === k).map(s => esc(s.n));
+  $('#race').innerHTML = `<header><h2 style="color:${['#ff6a5e', '#8dbcff', '#ffcf5a', '#bd9bff'][i]}">${esc(U.seats[i].n.trim() || 'Player ' + (i + 1))}</h2><p>Choose your race. Tap a Lord.</p></header><div class="pick"><nav>${Object.entries(RACE).map(([x, q]) => `<button class="bt s ${x === k ? 'on' : ''}" data-a="look:${x}">${q.n}</button>`).join('')}</nav><section class="fr"><div class="who"><b>${r.n}</b><span>${r.t}</span>${by.length ? `<em>Also chosen by ${by.join(', ')}</em>` : ''}</div><p><span class="q">${r.pas}.</span> ${r.pt}. <span class="q">${ULT[SKIN[k]].n} on a 6.</span> ${ULT[SKIN[k]].t}</p><span class="mini">${Object.keys(KIND).filter(x => KIND[x].rc === k).map(x => `<img src="${V3.img[x]}" alt="${KIND[x].n}" title="${KIND[x].n}. ${KIND[x].t || ''}">`).join('')}</span><div class="act"><button class="bt s" data-a="rback">Back</button><button class="bt go1" data-a="race:${k}">Choose ${r.n}</button></div></section></div>`;
+};
+$('#race').addEventListener('click', e => { if (e.target.closest('button,section,header')) return; const k = V3.stage.pick(e.clientX, e.clientY); if (k) DO.look(k) });
+const enter = () => { U.gen++; U.busy = false; V3.view.demo = false; V3.view.d = innerWidth < 820 ? 22 : 18; V3.speed = 1; $('#start').hidden = true; $('#hud').hidden = false; $('#ban').hidden = true; V3.skipCut(); V3.reset() };
+const demo = () => { U.gen++; V3.view.demo = true; newGame(Object.keys(RACE).map((rc, i) => ({ n: 'd' + i, bot: 1, rc }))); for (let i = 0; i < 4; i++) { const h = lordOf(i).pos; Object.keys(KIND).filter(k => KIND[k].rc === G.P[i].rc && !KIND[k].b).sort(() => Math.random() - .5).slice(0, 3).forEach(k => { const f = nearFree({ pos: h }); if (f !== undefined) add(k, i, f) }); const f = nearFree({ pos: h }); if (f !== undefined) add(Object.keys(KIND).find(k => KIND[k].sig && KIND[k].rc === G.P[i].rc), i, f) } EV = []; V3.reset(); $('#start').hidden = false; $('#race').hidden = true; $('#hud').hidden = true; $('#ban').hidden = true; start() };
+const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.close());
+const DO = {
+  num: n => { while (U.seats.length > n) U.seats.pop(); while (U.seats.length < n) U.seats.push({ n: 'Player ' + (U.seats.length + 1), bot: 0 }); start() }, bot: i => { const s = U.seats[i]; s.bot = s.bot ? 0 : 1; if (/^(Player|Bot) \d$/.test(s.n)) s.n = (s.bot ? 'Bot ' : 'Player ') + (+i + 1); start() },
+  look: k => { U.look = k; V3.sfx('click', { g: .5 }); pick() },
+  race: k => { const i = U.seats.findIndex(s => !s.rc && !s.bot); U.seats[i].rc = k; V3.sfx('gong', { g: .6 }); const [n, r] = V3.vname(SKIN[k], 'call'); V3.sfx(n, { r }); pick() }, rback: () => { const L = U.seats.filter(s => s.rc && !s.bot); if (L.length) { L.pop().rc = null; pick() } else { $('#race').hidden = true; $('#start').hidden = false } },
+  play: () => { U.seats.forEach(s => { s.rc = null }); pick() }, again: () => { closeAll(); demo(); DO.play() },
+  resume: () => { G = saved; saved = null; EV = []; enter(); ev('turn', { p: G.turn }); run() }, home: () => { closeAll(); saved = null; demo(); save() }, quit: () => $('#ask').showModal(), help: () => $('#help').showModal(), close: closeAll,
+  music: () => { musicUI(); if (!$('#music').open) $('#music').showModal() }, mdef: () => { V3.song(null); musicUI() }, mon: () => { V3.setMusic(V3.mvol > 0 ? 0 : .5); musicUI() },
+  mute: () => { V3.setMute(!V3.mute); hud() }, map: () => { V3.focus(MID, V3.view.d > 32 * SX ? 21 : Math.max(34 * SX, 28 * SX / (.573 * innerWidth / innerHeight))) }, see: i => { const l = lordOf(+i); if (l) { V3.focus(l.pos); if (human()) { U.sel = l.id; U.mode = null; ui() } } },
+  spire: () => { const b = unit(U.sel); if (!human() || !b || b.k !== 'b_spire') return; if (spireReady(b)) { U.mode = U.mode === 'spire' ? null : 'spire'; return ui() } U.mode = null; ui(); const h = $('#hint'); h.textContent = !G.roll ? 'Roll the die first' : peace() ? 'No attacks during the truce' : cur().e < SHOT ? `The Spire needs ${SHOT} energy` : 'The Spire is still gathering starlight'; h.hidden = false },
+  ult: () => { const s = unit(U.sel); if (!human() || !s || s.o !== G.turn || !ultOf(s)) return; const u = ultOf(s); if (ultSpots(s).length) { U.mode = U.mode === 'ult' ? null : 'ult'; return ui() } U.mode = null; ui(); const h = $('#hint'); h.textContent = !G.roll ? `${u.n}. ${u.t}. Roll a 6` : G.roll !== 6 ? `${u.n}. ${u.t}. Needs a roll of 6` : peace() ? 'No attacks during the truce' : s.at ? 'Your Lord already attacked this turn' : 'Nothing in reach'; h.hidden = false },
+  ride: () => { const s = unit(U.sel); if (!human() || !s || !KIND[s.k]?.ride) return; const m = s.load ? 'drop' : 'ride', ok = s.load ? dropSpots(s).length : army(G.turn).some(a => canRide(s, a)); if (ok) { U.mode = U.mode === m ? null : m; U.group = []; return ui() } U.mode = null; ui(); const h = $('#hint'); h.textContent = !G.roll ? 'Roll the die first' : s.load ? 'No free floor beside the Rider' : 'Stand beside an ally first. The Champion is too heavy'; h.hidden = false },
+  cine: () => { V3.cine = !V3.cine; try { localStorage.setItem('isles-cine', V3.cine ? '1' : '0') } catch { } musicUI() },
+  shop: () => { if (human()) { shop(); if (!$('#shop').open) $('#shop').showModal() } }, tab: k => { U.tab = k; shop() }, buy: k => { if (!human()) return; if (KIND[k]?.b) { if (why(k)) return; closeAll(); U.mode = 'build'; U.build = k; U.group = []; return ui() } if (buy(k)) { V3.sfx('coin'); if (GOODS[k]?.slot) V3.sfx('draw', { d: .2 }); flush().then(() => { if ($('#shop').open) shop() }); shop() } },
+  use: k => { if (!human()) return; if (k === 'potion') { if (drink()) flush(); return } if (!cur().inv[k]) { U.tab = 'tools'; return DO.shop() } if (k === 'die') { if (reroll()) return flush(); const h = $('#hint'); U.mode = null; ui(); h.textContent = 'Roll first, then throw the Cursed Die to roll again'; h.hidden = false; return } U.mode = U.mode === k ? null : k; ui() },
+  roll: () => { if (human() && !G.roll) { closeAll(); U.mode = null; roll(); run() } },
+  all: () => selectAll(),
+  end: () => { if (human() && G.roll) { closeAll(); endTurn(); run() } },
+};
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => V3.unlock(), true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, r] = b.dataset.a.split(':'); DO[a](r) });
+document.addEventListener('input', e => { if (e.target.dataset.n) U.seats[e.target.dataset.n].n = e.target.value });
+$('#mfile').addEventListener('change', e => { const f = e.target.files[0]; if (f) V3.song(f).then(musicUI); e.target.value = '' }); $('#mvol').addEventListener('input', e => { V3.setMusic(+e.target.value); $('#mon').textContent = V3.mvol > 0 ? 'Turn off' : 'Turn on' });
+$('#cine').addEventListener('pointerdown', () => V3.skipCut()); addEventListener('keydown', e => { if (!$('#cine').hidden) { e.stopImmediatePropagation(); e.preventDefault(); V3.skipCut() } }, true);
+document.addEventListener('keydown', e => { if (e.target.matches('input') || document.querySelector('dialog[open]') || !G || V3.view.demo || (e.repeat && !/^Arrow/.test(e.code))) return; const k = e.key.toLowerCase(); if (k === 'b' || e.code === 'KeyB') DO.shop(); if (e.code === 'KeyM') DO.map(); if (e.code === 'KeyQ' || k === '5') DO.ult(); if (/^[1-3]$/.test(k)) DO.use(['potion', 'die', 'bomb'][k - 1]); if (e.code === 'KeyR') DO.roll(); if (e.code === 'KeyA') { e.preventDefault(); selectAll() } if (/^Arrow/.test(e.code)) { e.preventDefault(); const d = vw.d * .08; vw.x += e.code === 'ArrowLeft' ? -d : e.code === 'ArrowRight' ? d : 0; vw.z += e.code === 'ArrowUp' ? -d : e.code === 'ArrowDown' ? d : 0; clamp() } if ((k === 'enter' || k === ' ') && !e.target.matches('button')) G.roll ? k === 'enter' && DO.end() : DO.roll(); if (k === 'escape' && human()) { U.mode = null; U.group = []; ui() } });
+function tap(x, y, plus) {
+  if (!human()) return; const k = V3.pick(x, y); if (k === null) return; const s = unit(U.sel), v = at(k);
+  if (U.mode === 'bomb') { const ok = bomb(k); U.mode = null; ok ? flush() : ui(); return }
+  if (U.mode === 'build') { const ok = buildSpots().includes(k) && buy(U.build, k); U.mode = null; if (ok) { V3.sfx('coin'); return flush() } return ui() }
+  if (U.mode === 'spire') { U.mode = null; if (s && shoot(s, k)) return flush(); return ui() }
+  if (U.mode === 'ult') { U.mode = null; if (s && ult(s, k)) return flush(); return ui() }
+  if (U.mode === 'ride') { U.mode = null; if (s && v && pickUp(s, v)) { V3.sfx('draw'); return flush() } return ui() }
+  if (U.mode === 'drop') { U.mode = null; if (s && setDown(s, k)) return flush(); return ui() }
+  const L = squad();
+  if (v && v.o !== G.turn) { if (L.length && charge_(L, v)) return flush(); U.sel = v.id; U.group = []; return ui() }
+  if (v) { if (plus) { const ids = new Set(L.map(u => u.id)); ids.has(v.id) ? ids.delete(v.id) : ids.add(v.id); U.group = [...ids]; U.sel = ids.has(v.id) ? v.id : U.group[0] ?? null } else { U.sel = v.id; U.group = [] } return ui() }
+  if (L.length > 1) { if (march(L, k)) return flush(); return }
+  if (s && s.o === G.turn && move(s, k)) return flush();
+}
+const cv = $('#gl'), pt = new Map(); let moved = 0, pinch = 0; const vw = V3.view, clamp = () => { vw.x = Math.max(-16 * SX, Math.min(16 * SX, vw.x)); vw.z = Math.max(-11 * SZ, Math.min(13 * SZ, vw.z)); vw.d = Math.max(11, Math.min(115 * SX, vw.d)) };
+let box = null; const bx = document.createElement('div'); bx.id = 'box'; bx.hidden = true; document.body.append(bx);
+const boxEnd = () => { box = null; bx.hidden = true };
+const pickBox = (x0, y0, x1, y1, plus) => {
+  const l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1);
+  const inside = army(G.turn).filter(u => [.1, .8, 1.5].some(h => { const [x, y] = V3.screen(u.pos, h); return x >= l && x <= r && y >= t && y <= b }));
+  if (!inside.length) { if (!plus) { U.group = []; ui() } return }
+  const ids = new Set(plus ? squad().map(u => u.id) : []); inside.forEach(u => ids.add(u.id)); U.group = [...ids]; U.sel = U.group[0]; U.mode = null; ui();
+};
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!pt.size) moved = 0; pt.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; if (e.pointerType === 'mouse' && e.button === 0 && human() && !U.mode) box = [e.clientX, e.clientY]; else boxEnd() });
+cv.addEventListener('pointermove', e => {
+  const p = pt.get(e.pointerId); if (!p || vw.demo) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); pt.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pt.size === 2) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) vw.d *= pinch / d; pinch = d; moved = 99 } else if (moved > 8 && box) { bx.hidden = false; Object.assign(bx.style, { left: Math.min(box[0], e.clientX) + 'px', top: Math.min(box[1], e.clientY) + 'px', width: Math.abs(e.clientX - box[0]) + 'px', height: Math.abs(e.clientY - box[1]) + 'px' }) } else if (moved > 8) { const f = vw.d * .575 / innerHeight; vw.x -= dx * f; vw.z -= dy * f * 1.3 } clamp()
+});
+const up = e => { if (!pt.delete(e.pointerId) || pt.size) return; const q = box; boxEnd(); if (e.type !== 'pointerup') return; const plus = e.shiftKey || e.ctrlKey || e.metaKey;
+  if (moved <= 8) { if (e.button === 2) { if (human()) { U.group = []; U.mode = null; ui() } return } tap(e.clientX, e.clientY, plus) } else if (q && human()) pickBox(q[0], q[1], e.clientX, e.clientY, plus) }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); if (!vw.demo) { vw.d *= 1 + Math.sign(e.deltaY) * .09; clamp() } }, { passive: false });
+setTimeout(() => { try { V3.init(); demo() } catch (e) { console.error(e); $('#seats').innerHTML = '<p>This browser cannot show 3D. Turn on hardware acceleration or try a recent Chrome</p>' } }, 60)
+}

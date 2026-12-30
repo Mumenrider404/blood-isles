@@ -1,7 +1,7 @@
 /* race selection as a place: the four Lords wait on a wooden deck at night around a brazier. Original set, built from primitives */
 (() => {
   const T = THREE;
-  const RC = ['human', 'demon', 'beast', 'mage'], XS = [-3.9, -1.55, 1.55, 3.9], ZS = [-.35, .15, .15, -.35];
+  const RC = Object.keys(SKIN), XS = RC.map((r, i) => (i - (RC.length - 1) / 2) * 1.9), ZS = RC.map((r, i) => -.55 + .12 * Math.min(i, RC.length - 1 - i) - (i === (RC.length - 1) / 2 ? .45 : 0));
   let s, c, fire, sparks, rain, flames = [], hero = {}, sel = 'human', cx = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const tex = (w, h, draw) => { const e = document.createElement('canvas'); e.width = w; e.height = h; draw(e.getContext('2d')); const t = new T.CanvasTexture(e); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; return t };
@@ -29,7 +29,7 @@
     const pts = (n, col, size, op, f) => { const g = new T.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set(f(), i * 3); g.setAttribute('position', new T.BufferAttribute(p, 3)); const o = new T.Points(g, new T.PointsMaterial({ color: col, size, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending })); s.add(o); return o };
     sparks = pts(70, '#ffb050', .045, .95, () => [rnd(-.4, .4), rnd(.6, 4), 1.45 + rnd(-.3, .3)]);
     const g = new T.BufferGeometry(), p = new Float32Array(650 * 6); for (let i = 0; i < 650; i++) { const x = rnd(-9, 9), y = rnd(-1, 8), z = rnd(-5, 4); p.set([x, y, z, x - .03, y - .34, z], i * 6) } g.setAttribute('position', new T.BufferAttribute(p, 3)); rain = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#9fbcee', transparent: true, opacity: .22 })); s.add(rain);
-    RC.forEach((rc, i) => { const m = M.make(SKIN[rc], i), b = new T.Box3().setFromObject(m), w = new T.Group(); const k = Math.min(2.5 / b.max.y, 2.5 / (b.max.x - b.min.x)); m.scale.multiplyScalar(k); w.add(m); w.position.set(XS[i], 0, ZS[i]); w.rotation.y = -XS[i] * .07; m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.rc = rc } }); s.add(w); hero[rc] = w });
+    RC.forEach((rc, i) => { const m = M.make(SKIN[rc], i), b = new T.Box3().setFromObject(m), w = new T.Group(); const k = Math.min(2.4 / b.max.y, 1.75 / (b.max.x - b.min.x)); m.scale.multiplyScalar(k); w.add(m); w.position.set(XS[i], 0, ZS[i]); w.rotation.y = -XS[i] * .07; m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.rc = rc } }); s.add(w); hero[rc] = w });
   }
   const ray = new T.Raycaster(), v2 = new T.Vector2();
   V3.stage = {
@@ -37,8 +37,8 @@
     pick: (x, y) => { if (!c) return null; v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(v2, c); const h = ray.intersectObjects(RC.map(r => hero[r]), true)[0]; return h ? h.object.userData.rc : null },
     tick: (R, env, dt, t, calm) => {
       if (!s) build(env); const i = RC.indexOf(sel), a = innerWidth / innerHeight, narrow = a < 1.15;
-      /* wide screens see all four. Tall ones follow the chosen Lord and keep the neighbours at the edges */
-      const half = narrow ? 1.75 : 5.5, d = Math.max(half / (Math.tan(.2618) * a), 9); cx += ((narrow ? XS[i] : 0) - cx) * (calm ? 1 : Math.min(1, dt * 5));
+      /* wide screens see every Lord. Tall ones follow the chosen Lord and keep the neighbours at the edges */
+      const half = narrow ? 1.75 : 7, d = Math.max(half / (Math.tan(.2618) * a), 9); cx += ((narrow ? XS[i] : 0) - cx) * (calm ? 1 : Math.min(1, dt * 5));
       c.aspect = a; c.position.set(cx, 2.35, d + .5); c.lookAt(cx, 1.2, 0); c.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (narrow ? .14 : .11), innerWidth, innerHeight); c.updateProjectionMatrix();
       RC.forEach((rc, j) => { const h = hero[rc], on = rc === sel, k = Math.min(1, dt * 6); h.position.z += (ZS[j] + (on ? .75 : 0) - h.position.z) * k; h.position.y = calm ? 0 : Math.abs(Math.sin(t * 1.3 + j)) * .025 });
       if (!calm) {

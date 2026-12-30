@@ -13,7 +13,7 @@ const RACE = {
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
   lord: { n: 'Lord', hp: 120, d: 10, r: 1, cr: 0.2, arm: 2 },
-  b_core: { n: 'Nexus', b: 1, p: 0, hp: 120, d: 0, t: 'If it falls, you lose' },
+  b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, you lose. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'Nearest enemy, flying ones too. True damage. Last Stand below 40% life' },
   b_barr: { n: 'War Camp', b: 1, p: 150, max: 2, hp: 60, d: 0, t: 'Training ground. Recruits appear beside it' },
   b_farm: { n: 'Granary', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '30 more food every turn' },
   b_power: { n: 'Soul Furnace', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '15 more energy every turn' },
@@ -22,16 +22,16 @@ const KIND = {
   b_den: { n: 'Brood Hive', b: 1, sig: 1, rc: 'beast', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Every roll hatches that many Skitterlings, up to 6 alive' },
   b_spire: { n: 'Star Spire', b: 1, sig: 1, rc: 'mage', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Strikes any 3 tiles on the map for 2,000. Costs 20 energy and rests one round' },
 
-  b_tw_h: { n: 'Archer Tower', b: 1, tower: 1, rc: 'human', p: 250, max: 2, hp: 60, d: 6, r: 5, fx: 'arrow', t: 'Shoots the weakest enemy within 5 tiles for 2,400 at the start of your turn' },
-  b_tw_d: { n: 'Hellfire Tower', b: 1, tower: 1, rc: 'demon', p: 250, max: 2, hp: 70, d: 7, r: 4, fx: 'fire', t: 'Burns the weakest enemy within 4 tiles for 2,800 at the start of your turn' },
-  b_tw_a: { n: 'Plasma Turret', b: 1, tower: 1, rc: 'beast', p: 250, max: 2, hp: 60, d: 6, r: 5, fx: 'gun', t: 'Fires at the weakest enemy within 5 tiles for 2,400 at the start of your turn' },
+  b_tw_h: { n: 'Archer Tower', b: 1, tower: 1, rc: 'human', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_d: { n: 'Hellfire Tower', b: 1, tower: 1, rc: 'demon', p: 250, max: 2, hp: 70, d: 4.5, r: 3, fx: 'fire', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_a: { n: 'Plasma Turret', b: 1, tower: 1, rc: 'beast', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'gun', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
   b_nest: { n: 'Primal Nest', b: 1, sig: 1, rc: 'dino', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, might: 4, t: 'Your warriors within 4 tiles of it strike 30% harder' },
   b_reef: { n: 'Fossil Reef', b: 1, sig: 1, rc: 'fish', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, wave: 4, t: 'At the start of your turn a wave hits every enemy within 4 tiles for 1,600' },
   b_well: { n: 'Moon Well', b: 1, sig: 1, rc: 'fairy', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, well: 3, t: 'At the start of your turn your Lord heals 4,000 and warriors within 3 tiles heal 1,600' },
-  b_tw_z: { n: 'Bone Tower', b: 1, tower: 1, rc: 'dino', p: 250, max: 2, hp: 75, d: 6, r: 4, fx: 'scream', t: 'Hurls bones at the weakest enemy within 4 tiles for 2,400 at the start of your turn' },
-  b_tw_f: { n: 'Ammonite Spire', b: 1, tower: 1, rc: 'fish', p: 250, max: 2, hp: 60, d: 6, r: 5, fx: 'arcane', t: 'Shoots the weakest enemy within 5 tiles for 2,400 at the start of your turn' },
-  b_tw_y: { n: 'Thorn Tower', b: 1, tower: 1, rc: 'fairy', p: 250, max: 2, hp: 55, d: 6, r: 5, fx: 'arrow', t: 'Shoots thorns at the weakest enemy within 5 tiles for 2,400 at the start of your turn' },
-  b_tw_m: { n: 'Arcane Tower', b: 1, tower: 1, rc: 'mage', p: 250, max: 2, hp: 55, d: 7, r: 4, fx: 'arcane', t: 'Blasts the weakest enemy within 4 tiles for 2,800 at the start of your turn' },
+  b_tw_z: { n: 'Bone Tower', b: 1, tower: 1, rc: 'dino', p: 250, max: 2, hp: 75, d: 4.5, r: 3, fx: 'scream', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_f: { n: 'Ammonite Spire', b: 1, tower: 1, rc: 'fish', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_y: { n: 'Thorn Tower', b: 1, tower: 1, rc: 'fairy', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_m: { n: 'Arcane Tower', b: 1, tower: 1, rc: 'mage', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
 
   h_sup: { n: 'Field Priest', role: 'Support', rc: 'human', p: 100, f: 10, hp: 16, d: 3, r: 1, heal: 2, t: 'Heals allies within 2 tiles for 2,400 at the start of your turn' },
   h_mid: { n: 'War Chaplain', role: 'Mid', rc: 'human', p: 220, f: 22, hp: 18, d: 5, r: 3, fx: 'arcane', might: 2, t: 'Allies within 2 tiles deal 30% more damage' },
@@ -94,8 +94,24 @@ const ULT = {
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 5,000' },
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and takes no damage at all' },
 };
+/* Patch 3.2 game phases. Early: rounds 1-7, Mid: 8-15, Late: 16+. Each stat is [early, mid, late] multipliers on the base numbers.
+   lookup order: TIER.k[kind] > TIER.role[role] > TIER.all. hp scales Lords and warriors (life keeps its percentage when the phase turns),
+   d scales their attacks, ult the Lord ultimates, tw the tower and Nexus shots */
+const PHASE_AT = [8, 16], PHASE_N = ['Early game', 'Mid game', 'Late game'];
+const TIER = {
+  all: { hp: [1, 1.35, 1.7], d: [1, 1.35, 1.7], ult: [1, 1.4, 1.8], tw: [1, 1.4, 1.8] },
+  role: {},
+  k: {},
+};
+const phaseOf = r => r >= PHASE_AT[1] ? 2 : r >= PHASE_AT[0] ? 1 : 0;
+/* k is a KIND key, or a Lord's skin (hlord, dlord ...) which falls back to TIER.k.lord */
+const tierOf = (k, stat, ph) => (TIER.k[k]?.[stat] || (k in ULT ? TIER.k.lord?.[stat] : 0) || TIER.role[KIND[k]?.role]?.[stat] || TIER.all[stat])[ph ?? phaseOf(G.round)];
+const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, ph);
+const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
+/* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
+const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
 const ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 15, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
-let G = null, EV = [];
+let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
 const K = (c, r) => r * W + c, C = k => [k % W, (k / W) | 0];
@@ -152,7 +168,7 @@ function newGame(seats) {
   for (const h of seats.length === 3 ? homes : HOME) { const f = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && dist(k, h) === 2 && !at(k)); if (f.length) G.chest.push(f[R(f.length)]) }
   spawnCreeps(); EV = []; begin(true); return G;
 }
-function add(k, o, pos) { const u = { id: G.id++, o, k, hp: KIND[k].hp, mx: KIND[k].hp, pos, mv: 0, at: 0 }; if (k === 'lord') u.rc = G.P[o].rc; G.U.push(u); return u }
+function add(k, o, pos) { const u = { id: G.id++, o, k, hp: KIND[k].hp, mx: KIND[k].hp, pos, mv: 0, at: 0 }; if (k === 'lord') u.rc = G.P[o].rc; if (!KIND[k].b) u.hp = u.mx = Math.round(KIND[k].hp * tierU(u, 'hp')); G.U.push(u); return u }
 const skin = u => u.k === 'lord' ? SKIN[u.rc] : u.k, ultOf = u => u.k === 'lord' ? ULT[SKIN[u.rc]] : null;
 const say = s => { G.log.unshift(s); G.log.length = Math.min(30, G.log.length) };
 /* catch-up pay: rank the living players by total worth (gold + what their army, buildings and items cost).
@@ -171,26 +187,43 @@ function auras(me) {
     if (x.heal && d <= x.heal && u.hp < u.mx) { const h = Math.min(6 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
     if (x.ward && d <= x.ward) { u.sh = 8 * S; ev('ward', { u: u.id }) } } }
 }
-/* towers fire on their own as their side's turn opens */
+/* towers and the Nexus fire on their own at the start of EVERY turn, not only their owner's.
+   true damage. towers ignore flying units; the Nexus does not. the nearest enemy draws the shot, so a tank in front soaks it */
+const DEF = u => !!u && (u.k === 'b_core' || !!KIND[u.k]?.tower);
+const aim = (b, u) => !(u.wing > 0) && (KIND[b.k].guard || !isFly(u));
+function shot(b, v) { const x = KIND[b.k];
+  ev('atk', { u: b.id, v: v.id, far: true, fx: x.fx, big: !!b.fort, from: b.pos, to: v.pos, crit: 0 }); SRC = b; hurt(v, x.d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1), b.o, 0, 0, b.fort ? 'Last Stand' : 0, 1); SRC = null }
 function towers(me) {
   if (peace()) return;
-  for (const b of mine(me).filter(b => KIND[b.k].tower)) { if (G.over !== null || !G.U.includes(b)) continue; const x = KIND[b.k];
-    const v = G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, b.pos) <= x.r).sort((a, c) => isB(a) - isB(c) || a.hp - c.hp)[0]; if (!v) continue;
-    ev('atk', { u: b.id, v: v.id, far: true, fx: x.fx, big: false, from: b.pos, to: v.pos, crit: 0 }); hurt(v, x.d * weak(b) * (.85 + Math.random() * .3), me) }
+  for (const b of mine(me).filter(DEF)) { if (G.over !== null || !G.U.includes(b)) continue; const x = KIND[b.k];
+    const v = G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, b.pos) <= x.r && aim(b, u)).sort((a, c) => isB(a) - isB(c) || dist(a.pos, b.pos) - dist(c.pos, b.pos) || a.hp - c.hp)[0]; if (v) shot(b, v) }
 }
+/* the moment an enemy walks into a tower's or Nexus's range it is struck once */
+function tripwire(u, path) { if (peace() || u.o < 0 || isB(u)) return;
+  for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o)) { if (G.over !== null || !G.U.includes(u)) return; const r = KIND[b.k].r;
+    if (dist(path[0], b.pos) > r && path.slice(1).some(k => dist(k, b.pos) <= r) && aim(b, u)) shot(b, u) } }
+/* how much of a player's blow reaches a tower or Nexus: Last Stand cuts 40%, and a blow from outside its range
+   is cut 70% unless one of the attacker's units stands inside the range to tank it */
+function guardCut(v, by) {
+  let m = v.fort ? 1 - FORT_CUT : 1; const r = KIND[v.k].r;
+  if ((!SRC || dist(SRC.pos, v.pos) > r) && !G.U.some(u => u.o === by && !isB(u) && dist(u.pos, v.pos) <= r && aim(v, u))) m *= UNTANKED;
+  return m }
+function fortify(v) {
+  v.forted = 1; v.fort = { t: FORT_T, sh: Math.round(FORT_SH * v.mx) }; ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Last Stand' }); say(`${name(v)} makes a Last Stand`);
+  ev('big', { s: 'Last Stand', d: 'A structure below 40% life raises a shield of 20% of its life. For 3 turns it takes 40% less damage and strikes twice as hard' }) }
 /* the signature structures that act on their own as the turn opens */
 function shrines(me) {
   for (const b of mine(me)) { const x = KIND[b.k]; if (G.over !== null || !G.U.includes(b)) continue;
-    if (x.wave && !peace()) { const L = G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, b.pos) <= x.wave); if (L.length) { ev('boom', { k: b.pos, from: b.pos }); for (const u of L) if (G.over === null && G.U.includes(u)) hurt(u, 4 * S, me, 1) } }
+    if (x.wave && !peace()) { const L = G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, b.pos) <= x.wave); if (L.length) { ev('boom', { k: b.pos, from: b.pos }); SRC = b; for (const u of L) if (G.over === null && G.U.includes(u)) hurt(u, 4 * S, me, 1); SRC = null } }
     if (x.well) { const l = lordOf(me); if (l && G.U.includes(l) && l.hp < l.mx) { const h = Math.min(10 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) }
       for (const u of army(me)) if (u !== l && dist(u.pos, b.pos) <= x.well && u.hp < u.mx) { const h = Math.min(4 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } } }
 }
 function begin(first) {
   const p = cur(), me = G.turn; if (!first || G.round > 1) { p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
-  G.roll = 0; G.dice = []; G.ults = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) say(`${name(u)} lands again`); u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(KIND[u.k].regen * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + 2 * S) }); ev('turn', { p: me });
+  G.roll = 0; G.dice = []; G.ults = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) say(`${name(u)} lands again`); if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(KIND[u.k].regen * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + 2 * S) }); ev('turn', { p: me });
   auras(me); towers(me); shrines(me);
-  for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n + armor(u), by) }
+  for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
   if (!p.alive && G.over === null) endTurn();
 }
@@ -215,7 +248,7 @@ const weak = u => G.U.some(b => b.k === 'b_dark' && b.o !== u.o && darkTiles(b.p
 /* five tiles in one of six directions, the one that catches the most enemies */
 const lines = p => [0, 1, 2, 3, 4, 5].map(d => { const L = []; let k = p; for (let i = 0; i < 5; i++) { const [c, r] = C(k), o = r & 1 ? [[1, 0], [1, -1], [0, -1], [-1, 0], [0, 1], [1, 1]] : [[1, 0], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]], x = c + o[d][0], y = r + o[d][1]; if (x < 0 || y < 0 || x >= W || y >= H || G.t[K(x, y)] === VOID) break; L.push(k = K(x, y)) } return L });
 const worth = (L, me) => G.U.filter(u => u.o !== me && L.includes(u.pos)).reduce((s, u) => s + (u.k === 'b_core' || u.k === 'lord' ? 3 : 1), 0);
-function blast(from, L, d, me) { L = [...L]; for (const k of L) ev('boom', { k, from, par: 1, fx: 1 }); for (const u of G.U.filter(u => u.o !== me && L.includes(u.pos))) if (G.over === null && G.U.includes(u)) hurt(u, d * S, me, 1) }
+function blast(from, L, d, me) { L = [...L]; SRC = { pos: from }; for (const k of L) ev('boom', { k, from, par: 1, fx: 1 }); for (const u of G.U.filter(u => u.o !== me && L.includes(u.pos))) if (G.over === null && G.U.includes(u)) hurt(u, d * S, me, 1); SRC = null }
 function wake() {
   const me = G.turn, p = cur();
   for (const b of mine(me)) {
@@ -236,7 +269,7 @@ function reach(u) {
 const canGo = u => { if (!left(u)) return []; const f = reach(u); return [...f.keys()].filter(k => k !== u.pos && !at(k)) };
 function move(u, k) {
   if (!left(u) || !canGo(u).includes(k)) return false; const f = reach(u), path = []; for (let x = k; x !== null; x = f.get(x)) path.unshift(x);
-  ev('move', { u: u.id, path }); u.pos = k; u.mv += path.length - 1; if (u.load) u.load.pos = k;
+  ev('move', { u: u.id, path }); u.pos = k; u.mv += path.length - 1; if (u.load) u.load.pos = k; tripwire(u, path); if (!G.U.includes(u)) return true;
   const i = G.chest.indexOf(k);
   if (i >= 0) { G.chest.splice(i, 1); const p = G.P[u.o], x = R(10); let s; if (x < 6) { const g = 60 + R(5) * 20; p.g += g; s = `${g} gold` } else { const it = ['die', 'potion', 'potion', 'die'][x - 6]; p.inv[it] += GOODS[it].inv; s = GOODS[it].n } ev('chest', { k, s }); say(`${p.n} found ${s}`) }
   return true;
@@ -245,20 +278,24 @@ function move(u, k) {
 const near = (u, key) => G.U.some(s => s !== u && s.o === u.o && !isLev(s) && KIND[s.k][key] && dist(s.pos, u.pos) <= KIND[s.k][key]);
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0), fx: KIND[u.k].fx }];
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0), fx: KIND[u.k].fx }];
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
 const armor = u => isLev(u) ? 0 : (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0);
 const peace = () => G.round === 1;
 const foe = (u, v) => v.o !== u.o && (!isLev(v) || awake());
 const targets = u => (u.at || 0) >= HITS || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && best(u, dist(u.pos, v.pos)));
-function hurt(v, d, by, par, crit, lbl) {
+function hurt(v, d, by, par, crit, lbl, tru) {
   if (isLev(v) && !awake()) return 0;
   if (v.wing > 0) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Untouchable' }); return 0 }
-  if (rcOf(v) === 'fairy' && !isB(v) && v.k !== 'lord' && crit !== 'doom' && by !== v.o && Math.random() < .25) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 }
-  d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - armor(v)));
-  if (v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
-  v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0) kill(v, by); return d;
+  if (!tru && rcOf(v) === 'fairy' && !isB(v) && v.k !== 'lord' && crit !== 'doom' && by !== v.o && Math.random() < .25) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 }
+  if (!tru && DEF(v) && by >= 0 && crit !== 'doom') d *= guardCut(v, by);
+  d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
+  if (!tru && v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
+  if (!tru && v.fort?.sh && crit !== 'doom') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
+  v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0) kill(v, by);
+  else if (DEF(v) && !v.forted && v.hp < FORT_AT * v.mx) fortify(v);
+  return d;
 }
 const reward = v => v.k === 'lord' || v.k === 'b_core' ? HEAD : v.wild ? 50 : KIND[v.k].p;
 function kill(v, by) {
@@ -289,8 +326,9 @@ function attack(u, v) {
   const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : [];
   ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash, from: u.pos, to: v.pos, crit });
   const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * m;
-  hurt(v, dmg(1), u.o, 0, crit);
+  SRC = u; hurt(v, dmg(1), u.o, 0, crit);
   for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(.6), u.o, 1);
+  SRC = null;
   if (x.venom && G.U.includes(v) && !isB(v) && !isLev(v)) { v.psn = { n: 3, by: u.o }; ev('venom', { u: v.id }) }
   if (x.shock && G.U.includes(v) && !isB(v) && !isLev(v) && Math.random() < x.shock) { v.st = 1; ev('stun', { u: v.id, s: 'Stunned' }); say(`${name(v)} is stunned`) }
   return true;
@@ -314,7 +352,8 @@ function ultSpots(u) {
 }
 function ult(u, k) {
   if (!ultSpots(u).includes(k)) return false; const id = SKIN[u.rc], me = u.o, U = ULT[id];
-  u.at = (u.at || 0) + 1; u.mv = 99; G.ults = (G.ults || 0) + 1; say(`${name(u)} unleashed ${U.n}`);
+  u.at = (u.at || 0) + 1; u.mv = 99; G.ults = (G.ults || 0) + 1; say(`${name(u)} unleashed ${U.n}`); SRC = u; try { return ultGo(u, k, id, me) } finally { SRC = null } }
+function ultGo(u, k, id, me) {
   let hits = [], line = null;
   if (id === 'hlord') { line = rays(u.pos).find(L => L.includes(k)); hits = G.U.filter(v => foe(u, v) && line.includes(v.pos)) }
   else if (id === 'dlord') hits = [at(k)];
@@ -326,16 +365,16 @@ function ult(u, k) {
   ev('ult', { u: u.id, k: id, from: u.pos, to: k, line, hits: hits.map(x => [x.id, x.pos]), fall });
   if (id === 'ylord') { u.wing = 3; ev('ward', { u: u.id }); ev('stun', { u: u.id, s: 'Fae Flight' }); return true }
   if (id === 'zlord') { let gain = 0; for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; gain += Math.max(0, v.hp); hurt(v, TOP_HIT, me, 0, 'doom', 'Devoured') }
-    for (const v of roarAt(u)) { if (G.over !== null || !G.U.includes(v)) continue; if (v.k === 'lord' && dist(u.pos, v.pos) <= 2) hurt(v, 15 * S * (u.x2 ? 2 : 1) * weak(u), me, 1); if (G.U.includes(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } }
+    for (const v of roarAt(u)) { if (G.over !== null || !G.U.includes(v)) continue; if (v.k === 'lord' && dist(u.pos, v.pos) <= 2) hurt(v, 15 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } }
     const h = Math.min(gain, u.mx - u.hp); if (h > 0 && G.U.includes(u)) { u.hp += h; ev('heal', { u: u.id, d: h }) } return true }
   if (id === 'flord') { G.rain = { o: me, t: 3 }; ev('rain', { on: 1 }); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
-      if (n >= 3) { delete v.soak; G.rain.flood = 1; ev('boom', { k: v.pos, from: v.pos, par: 1 }); ev('stun', { u: v.id, s: 'Flooded' }); hurt(v, 12.5 * S, me, 1) } } return true }
+      if (n >= 3) { delete v.soak; G.rain.flood = 1; ev('boom', { k: v.pos, from: v.pos, par: 1 }); ev('stun', { u: v.id, s: 'Flooded' }); hurt(v, 12.5 * S * tierOf(id, 'ult'), me, 1) } } return true }
   if (id === 'mlord') { const spots = [k, ...NB[k], ...NB[k].flatMap(i => NB[i])].filter((i, n, a) => a.indexOf(i) === n && G.t[i] === LAND && !at(i)); for (const a of hits.sort((a, b) => (b === u) - (a === u))) { const to = spots.shift(); if (to === undefined) break; a.pos = to; ev('warp', { u: a.id, k: to }) }
     ev('fx', { k: 'starfall', at: k, pts: fall.map(f => f[1]) });
-    for (const [vid] of fall) { const v = G.U.find(x => x.id === vid); if (!v || G.over !== null) continue; hurt(v, 20 * S * (u.x2 ? 2 : 1) * weak(u), me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } return true }
+    for (const [vid] of fall) { const v = G.U.find(x => x.id === vid); if (!v || G.over !== null) continue; hurt(v, 20 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } return true }
   for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue;
     if (id === 'dlord') { if (v.k === 'lord') hurt(v, Math.ceil(v.hp / 4) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom') }
-    else hurt(v, ((id === 'hlord' ? 15 : 3) * S + (id === 'hlord' ? .15 * Math.max(0, v.hp) : 0)) * (u.x2 ? 2 : 1) * weak(u), me, 1) }
+    else hurt(v, ((id === 'hlord' ? 15 : 3) * S + (id === 'hlord' ? .15 * Math.max(0, v.hp) : 0)) * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1) }
   return true;
 }
 const nearFree = l => { const a = NB[l.pos], b = a.flatMap(k => NB[k]); return [...a, ...b].find(k => G.t[k] === LAND && !at(k)) };
@@ -379,7 +418,7 @@ function bossWalk(L) {
   if (path.length > 1) { ev('move', { u: L.id, path }); L.pos = path[path.length - 1] }
 }
 function seaPhase() {
-  ev('sea', { r: G.round }); creepPhase(); if (G.over !== null) return; let L = G.U.find(isLev);
+  ev('sea', { r: G.round }); phaseTurn(); creepPhase(); if (G.over !== null) return; let L = G.U.find(isLev);
   if (!L && G.round === WAKE) {
     const o = at(MID); if (o) { const k = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && k !== MID).sort((a, b) => dist(a, MID) - dist(b, MID))[0]; if (o.load) o.load.pos = k; ev('move', { u: o.id, path: [MID, k] }); o.pos = k }
     const n = G.P.length; L = { id: G.id++, o: -1, k: 'lev', hp: (60 + 20 * n) * S, mx: (60 + 20 * n) * S, pos: MID }; G.U.push(L); ev('spawn', { u: L.id });
@@ -396,6 +435,10 @@ function seaPhase() {
   spawnCreeps();
   const free = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k)); for (let i = 0; i < 3 && free.length && G.chest.length < 10; i++) { const k = free.splice(R(free.length), 1)[0]; G.chest.push(k); ev('tile', { k }) }
 }
+/* when the phase turns, every Lord and warrior grows: max life rescales and current life keeps its percentage */
+function phaseTurn() { const ph = phaseOf(G.round); if (ph === phaseOf(G.round - 1)) return;
+  for (const u of G.U.flatMap(u => u.load ? [u, u.load] : [u])) { if (isB(u) || isLev(u) || isCreep(u)) continue; const mx = Math.round(KIND[u.k].hp * tierU(u, 'hp', ph)); u.hp = Math.max(1, Math.round(u.hp * mx / u.mx)); u.mx = mx }
+  ev('big', { s: PHASE_N[ph], d: ph === 1 ? 'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too' : 'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power' }) }
 const walk = (from, fly) => { const D = new Map([[from, 0]]); let q = [from]; for (let d = 1; q.length; d++) { const n = []; for (const k of q) for (const m of NB[k]) if (!D.has(m) && (G.t[m] === LAND || (fly && G.t[m] === SEA))) { D.set(m, d); n.push(m) } q = n } return D };
 function botStep() {
   const me = G.turn, p = cur(), l = lordOf(me), core = built(me, 'b_core')[0]; if (!l || !core) return false;

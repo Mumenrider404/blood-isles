@@ -25,7 +25,7 @@ const REACH = [
   [/^Walk (\d+)× the roll( \+1)?$/, 'เดิน $1× แต้มทอย$2'], [/^Walk the roll( \+1)?$/, 'เดินตามแต้มทอย$1'],
   [/^Range (\d+) tiles?$/, 'ระยะ $1 ช่อง'], [/^Range none$/, 'ไม่มีระยะ'], [/^Attacks (\d+) of (\d+)$/, 'โจมตี $1/$2'],
 ];
-const TOP = [[/^Round (\d+)$/, 'รอบ $1'], [/^Rain (\d+)$/, 'ฝน $1'], [/^Total (\d+)$/, 'รวม $1'], [/^ULT (\d+)$/, 'อัลติ $1']];
+const TOP = [[/^Round (\d+)$/, 'รอบ $1'], [/^Rain (\d+)$/, 'ฝน $1'], [/^Total (\d+)$/, 'รวม $1'], [/^ULT (\d+)$/, 'อัลติ $1'], [/^Early game$/, 'ต้นเกม'], [/^Mid game$/, 'กลางเกม'], [/^Late game$/, 'เลทเกม']];
 const PRICE = [[/^(\d+) gold$/, '$1 ทอง'], [/^(\d+) food$/, '$1 อาหาร'], [/^(\d+) energy$/, '$1 พลังงาน'], [/^(\d+) energy and 400 life$/, '$1 พลังงาน และ 400 พลังชีวิต'], [/^(\d+) (gold|food) and 400 life$/, (w, n, k) => `${n} ${k === 'gold' ? 'ทอง' : 'อาหาร'} และ 400 พลังชีวิต`]];
 
 I18N.pack = {
@@ -42,7 +42,7 @@ I18N.pack = {
     },
     KIND: {
       lord: { n: 'ลอร์ด' },
-      b_core: { n: 'เน็กซัส', t: 'ถ้าพัง คุณแพ้' },
+      b_core: { n: 'เน็กซัส', t: 'ถ้าพัง คุณแพ้ ตี 3,000 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 3,000 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ยิงตัวที่บินได้ด้วย ดาเมจจริง ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
       b_barr: { n: 'ค่ายทหาร', t: 'ลานฝึก ทหารใหม่จะโผล่ข้างค่าย' },
       b_farm: { n: 'ยุ้งฉาง', t: 'อาหารเพิ่ม 30 ทุกเทิร์น' },
       b_power: { n: 'เตาหลอมวิญญาณ', t: 'พลังงานเพิ่ม 15 ทุกเทิร์น' },
@@ -50,16 +50,16 @@ I18N.pack = {
       b_dark: { n: 'บัลลังก์รัตติกาล', t: 'ศัตรูใน 15 ช่องรอบๆ ทำดาเมจน้อยลง 30%' },
       b_den: { n: 'รังอสูร', t: 'ทอยได้เท่าไร ฟักสกิตเตอร์ลิงเท่านั้น มีได้สูงสุด 6 ตัว' },
       b_spire: { n: 'ยอดหอดารา', t: 'ถล่ม 3 ช่องที่ใดก็ได้บนแผนที่ 2,000 ใช้พลังงาน 20 และพัก 1 รอบ' },
-      b_tw_h: { n: 'หอธนู', t: 'ยิงศัตรูที่อ่อนแอที่สุดในระยะ 5 ช่อง 2,400 ตอนเริ่มเทิร์น' },
-      b_tw_d: { n: 'หอไฟนรก', t: 'เผาศัตรูที่อ่อนแอที่สุดในระยะ 4 ช่อง 2,800 ตอนเริ่มเทิร์น' },
-      b_tw_a: { n: 'ป้อมปืนพลาสมา', t: 'ยิงศัตรูที่อ่อนแอที่สุดในระยะ 5 ช่อง 2,400 ตอนเริ่มเทิร์น' },
+      b_tw_h: { n: 'หอธนู', t: 'ตี 1,800 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 1,800 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ดาเมจจริง ยิงยูนิตที่บินไม่ได้ ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
+      b_tw_d: { n: 'หอไฟนรก', t: 'ตี 1,800 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 1,800 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ดาเมจจริง ยิงยูนิตที่บินไม่ได้ ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
+      b_tw_a: { n: 'ป้อมปืนพลาสมา', t: 'ตี 1,800 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 1,800 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ดาเมจจริง ยิงยูนิตที่บินไม่ได้ ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
       b_nest: { n: 'รังบรรพกาล', t: 'นักรบของคุณใน 4 ช่องรอบรัง ตีแรงขึ้น 30%' },
       b_reef: { n: 'แนวปะการังฟอสซิล', t: 'ตอนเริ่มเทิร์น คลื่นซัดศัตรูทุกตัวใน 4 ช่อง 1,600' },
       b_well: { n: 'บ่อจันทรา', t: 'ตอนเริ่มเทิร์น ลอร์ดฮีล 4,000 และนักรบใน 3 ช่องฮีล 1,600' },
-      b_tw_z: { n: 'หอกระดูก', t: 'ขว้างกระดูกใส่ศัตรูที่อ่อนแอที่สุดในระยะ 4 ช่อง 2,400 ตอนเริ่มเทิร์น' },
-      b_tw_f: { n: 'หอแอมโมไนต์', t: 'ยิงศัตรูที่อ่อนแอที่สุดในระยะ 5 ช่อง 2,400 ตอนเริ่มเทิร์น' },
-      b_tw_y: { n: 'หอหนาม', t: 'ยิงหนามใส่ศัตรูที่อ่อนแอที่สุดในระยะ 5 ช่อง 2,400 ตอนเริ่มเทิร์น' },
-      b_tw_m: { n: 'หอเวทมนตร์', t: 'ระเบิดเวทใส่ศัตรูที่อ่อนแอที่สุดในระยะ 4 ช่อง 2,800 ตอนเริ่มเทิร์น' },
+      b_tw_z: { n: 'หอกระดูก', t: 'ตี 1,800 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 1,800 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ดาเมจจริง ยิงยูนิตที่บินไม่ได้ ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
+      b_tw_f: { n: 'หอแอมโมไนต์', t: 'ตี 1,800 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 1,800 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ดาเมจจริง ยิงยูนิตที่บินไม่ได้ ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
+      b_tw_y: { n: 'หอหนาม', t: 'ตี 1,800 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 1,800 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ดาเมจจริง ยิงยูนิตที่บินไม่ได้ ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
+      b_tw_m: { n: 'หอเวทมนตร์', t: 'ตี 1,800 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 1,800 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ดาเมจจริง ยิงยูนิตที่บินไม่ได้ ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%' },
 
       h_sup: { n: 'นักบวชสนาม', t: 'ฮีลพันธมิตรใน 2 ช่อง 2,400 ตอนเริ่มเทิร์น' },
       h_mid: { n: 'บาทหลวงสงคราม', t: 'พันธมิตรใน 2 ช่องทำดาเมจเพิ่ม 30%' },
@@ -174,6 +174,11 @@ I18N.pack = {
     'The Nexus is shattered. Everything they built dies with it': 'เน็กซัสแตกสลาย ทุกสิ่งที่สร้างไว้พังไปด้วย',
     /* floating texts and tags */
     Seraphine: 'เซราฟีน', 'The Two-Faced Angel': 'เทวทูตสองหน้า', 'Tap to skip': 'แตะเพื่อข้าม',
+    'Three phases. Early game is rounds 1 to 7, mid game rounds 8 to 15, late game round 16 on. When a phase turns, every Lord and warrior gains life and attack (life keeps its percentage), and ultimates, towers and the Nexus hit harder.': 'เกมมี 3 ช่วง ต้นเกมคือรอบ 1 ถึง 7 กลางเกมคือรอบ 8 ถึง 15 เลทเกมคือตั้งแต่รอบ 16 เมื่อเข้าช่วงใหม่ ลอร์ดและนักรบทุกตัวได้เลือดและพลังโจมตีเพิ่ม (เลือดคงเปอร์เซ็นต์เดิม) และอัลติ หอ กับเน็กซัสตีแรงขึ้น',
+    'Early game': 'ต้นเกม', 'Mid game': 'กลางเกม', 'Late game': 'เลทเกม',
+    'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too': 'ลอร์ดและนักรบทุกตัวอึดขึ้นและตีแรงขึ้น อัลติ หอ และเน็กซัสก็แรงขึ้นด้วย',
+    'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power': 'ยุคสุดท้าย ลอร์ด นักรบ อัลติ หอ และเน็กซัส แรงเต็มพิกัด',
+    'Last Stand': 'ยืนหยัดครั้งสุดท้าย', 'A structure below 40% life raises a shield of 20% of its life. For 3 turns it takes 40% less damage and strikes twice as hard': 'สิ่งก่อสร้างที่เลือดต่ำกว่า 40% ยกโล่ 20% ของเลือดสูงสุด 3 เทิร์นรับดาเมจน้อยลง 40% และตีแรงขึ้นเท่าตัว',
     Poisoned: 'ติดพิษ', Stunned: 'มึนงง', Dodged: 'หลบ', Untouchable: 'ไร้เทียมทาน', 'Fae Flight': 'ปีกแฟรี่', Flooded: 'น้ำท่วม',
     Devoured: 'ถูกกลืน', Damnation: 'สาปนิรันดร์', Critical: 'คริติคอล',
     /* shop */
@@ -215,13 +220,15 @@ I18N.pack = {
     'The glowing middle pays 150 gold at the start of your turn while your Lord stands inside it, for the first 5 rounds.': 'ใจกลางที่เรืองแสงจ่าย 150 ทองตอนเริ่มเทิร์น ถ้าลอร์ดยืนอยู่ข้างใน ตลอด 5 รอบแรก',
     'Feral Hounds (120 gold) and Moss Golems (300 gold) live in camps around the map. Kill them for gold. They bite back at anything that ends a round beside them, and return 3 rounds after they die.': 'สุนัขป่าดุร้าย (120 ทอง) และโกเลมตะไคร่ (300 ทอง) อยู่ตามแคมป์รอบแผนที่ ฆ่าเพื่อรับทอง มันจะกัดสวนทุกตัวที่จบรอบข้างมัน และเกิดใหม่ 3 รอบหลังตาย',
     'In round 6 Seraphine, the Two-Faced, rises in the middle and the middle stops paying. After every round she walks up to 4 tiles toward the nearest warrior, or wanders the hall, and burns everything within 2 tiles of her. Slay her for 1,000 gold. Every warrior you have on the field then deals double damage.': 'รอบที่ 6 เซราฟีน เทวทูตสองหน้า ตื่นขึ้นกลางโถง และใจกลางเลิกจ่ายทอง หลังจบทุกรอบ เธอเดินได้ถึง 4 ช่องเข้าหานักรบที่ใกล้ที่สุด หรือเดินวนในโถง และเผาทุกสิ่งใน 2 ช่องรอบตัว ฆ่าเธอได้ 1,000 ทอง และนักรบทุกตัวของคุณในสนามจะทำดาเมจ 2 เท่า',
-    'Every race can build up to 2 towers near its Nexus for 250 gold: Archer Tower, Hellfire Tower, Plasma Turret or Arcane Tower. At the start of your turn each tower shoots the weakest enemy in range on its own (not in round 1).': 'ทุกเผ่าสร้างหอได้สูงสุด 2 หอใกล้เน็กซัส ราคา 250 ทอง: หอธนู หอไฟนรก ป้อมปืนพลาสมา หรือหอเวทมนตร์ ฯลฯ ตอนเริ่มเทิร์น หอจะยิงศัตรูที่อ่อนแอที่สุดในระยะเอง (ยกเว้นรอบที่ 1)',
+    'Every race can build up to 2 towers near its Nexus for 250 gold. A tower hits 1,800 and the Nexus hits 3,000 the moment an enemy walks within 3 tiles, then again every round (not in round 1). Both grow stronger in mid and late game. Extra rules: they aim at the nearest enemy within 3 tiles, and the damage is true damage, which ignores armor and shields. Towers cannot hit flying units; the Nexus can. A blow on a tower or Nexus from outside its 3-tile range deals 70% less unless one of your units stands inside the range to tank it. Below 40% life a tower or Nexus makes a Last Stand, once a game: a shield of 20% of its life, and for 3 turns it takes 40% less damage and hits twice as hard.': 'ทุกเผ่าสร้างหอได้สูงสุด 2 หอใกล้เน็กซัส ราคา 250 ทอง หอตี 1,800 และเน็กซัสตี 3,000 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตีซ้ำทุกรอบ (ยกเว้นรอบที่ 1) และแรงขึ้นในช่วงกลางเกมและเลทเกม กฎเสริม: ยิงศัตรูที่ใกล้ที่สุดในระยะ 3 ช่อง เป็นดาเมจจริง ไม่สนเกราะและโล่ หอยิงยูนิตที่บินอยู่ไม่ได้ แต่เน็กซัสยิงได้ การโจมตีหอหรือเน็กซัสจากนอกระยะ 3 ช่องจะลดลง 70% เว้นแต่มียูนิตฝั่งคุณยืนแท้งค์อยู่ในระยะ เมื่อเลือดต่ำกว่า 40% หอหรือเน็กซัสจะยืนหยัดครั้งสุดท้าย ได้ครั้งเดียวต่อเกม: โล่ 20% ของเลือดสูงสุด และ 3 เทิร์นรับดาเมจน้อยลง 40% และตีแรงขึ้นเท่าตัว',
     'Dragon Keep (Humans) burns 5 tiles on a roll of 5 or 6. Throne of Night (Demons) weakens nearby enemies by 30%. Brood Hive (Aliens) hatches Skitterlings. Star Spire (Mages) strikes any 3 tiles.': 'ป้อมมังกร (มนุษย์) เผา 5 ช่องเมื่อทอยได้ 5 หรือ 6 บัลลังก์รัตติกาล (ปีศาจ) ทำให้ศัตรูใกล้ๆ อ่อนลง 30% รังอสูร (เอเลียน) ฟักสกิตเตอร์ลิง ยอดหอดารา (จอมเวท) ถล่ม 3 ช่องที่ใดก็ได้',
     'Tap your unit, then a teal tile to move or a red target to attack. With a mouse, drag a box to command several units. Press A or All for the whole warband.': 'แตะยูนิตของคุณ แล้วแตะช่องสีฟ้าเพื่อเดิน หรือเป้าสีแดงเพื่อโจมตี ถ้าใช้เมาส์ ลากกรอบเพื่อสั่งหลายยูนิต กด A หรือ "ทุกตัว" เพื่อเลือกทั้งกองทัพ',
     'Drag with the right button or use the arrow keys to move the camera. On a touch screen, drag with one finger.': 'ลากด้วยปุ่มขวาหรือใช้ปุ่มลูกศรเพื่อเลื่อนกล้อง บนจอสัมผัส ลากด้วยนิ้วเดียว',
     'From round 15 the Curse makes every Lord and Nexus bleed each round, a little more every time.': 'ตั้งแต่รอบที่ 15 คำสาปทำให้ลอร์ดและเน็กซัสทุกแห่งเสียเลือดทุกรอบ และมากขึ้นทุกครั้ง',
   },
   re: [
+    [/^Last Stand: shield ([\d,]+), (\d+) turns? left$/, 'ยืนหยัดครั้งสุดท้าย: โล่ $1 เหลือ $2 เทิร์น'],
+    [/^(.+) makes a Last Stand$/, (w, a) => `${who(a)} ยืนหยัดครั้งสุดท้าย`], [/^(.+)'s Last Stand fades$/, (w, a) => `การยืนหยัดของ${who(a)}หมดลง`],
     [/^(\d+) sec$/, '$1 วิ'],
     /* player names alone: tags, banners, panels */
     [/^(Player|Bot) (\d+)$/, (w, a, n) => pn(w)],

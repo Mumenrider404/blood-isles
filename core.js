@@ -80,7 +80,7 @@ const KIND = {
 const GOODS = {
   die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
   bomb: { n: 'Powder Keg', cat: 'tools', p: 300, inv: 1, t: 'Throw 3 tiles. 9,000 damage in a blast. Four of them fell the toughest warrior. Hits your own side too, but never a Lord or Seraphine' },
-  potion: { n: 'Blood Potion', cat: 'tools', p: 80, inv: 1, t: 'Your Lord heals 8,000' },
+  potion: { n: 'Blood Potion', cat: 'tools', p: 150, inv: 1, t: 'Your Lord heals 6,000' },
 };
 for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= S }
 const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' }, LORDS = Object.values(SKIN);
@@ -415,7 +415,7 @@ function buy(k, pos) {
   else p.inv[k] += x.inv;
   say(`${p.n} ${x.b ? 'built' : 'bought'} ${x.n}`); return true;
 }
-function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(20 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }); return true }
+function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(15 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }); return true }
 const bombSpots = () => { const l = lordOf(G.turn); return cur().inv.bomb && G.U.includes(l) && (l.at || 0) < HITS && !peace() && G.roll ? G.t.map((x, k) => k).filter(k => k !== l.pos && G.t[k] !== VOID && dist(k, l.pos) <= 3) : [] };
 /* a flooded unit is burned and washed to the nearest dry floor */
 function splash(u) {
@@ -462,7 +462,7 @@ const walk = (from, fly) => { const D = new Map([[from, 0]]); let q = [from]; fo
 function botStep() {
   const me = G.turn, p = cur(), l = lordOf(me), core = built(me, 'b_core')[0]; if (!l || !core) return false;
   if (!G.roll) return roll(); if (G.round > 1 && !moreWhy() && !army(me).some(u => u.mv && u.mv < 90) && (G.roll < 4 || G.roll % 6 >= 3)) return reroll();
-  if (l.hp <= l.mx - 22 * S && drink()) return true;
+  if (l.hp <= l.mx - 17 * S && drink()) return true;
   const foes = G.U.filter(u => u.o >= 0 && u.o !== me), lev = G.U.find(isLev);
   p.w = p.w && p.wr === G.round ? p.w : (p.wr = G.round, 1);
   if (p.w < 10) {

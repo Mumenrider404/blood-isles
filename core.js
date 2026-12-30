@@ -13,7 +13,7 @@ const RACE = {
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
   lord: { n: 'Lord', hp: 100, d: 10, r: 1, cr: 0.2, arm: 2 },
-  b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, you lose. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'Nearest enemy, flying ones too. True damage. Last Stand below 40% life. Fountain: your units on the 6 tiles around it heal 600 every turn (800 mid game, 1,000 late), and nothing can be built there' },
+  b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, your fountain runs dry and you can build no more, but you fight on until your Lord dies. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'Nearest enemy, flying ones too. True damage. Last Stand below 40% life. Fountain: your units on the 6 tiles around it heal 400 every turn (600 mid game, 800 late), and nothing can be built there' },
   b_barr: { n: 'War Camp', b: 1, p: 150, max: 2, hp: 60, d: 0, t: 'Training ground. Recruits appear beside it' },
   b_farm: { n: 'Granary', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '30 more food every turn' },
   b_power: { n: 'Soul Furnace', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '15 more energy every turn' },
@@ -81,6 +81,11 @@ const GOODS = {
   die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
   bomb: { n: 'Powder Keg', cat: 'tools', p: 300, inv: 1, t: 'Throw 3 tiles. 9,000 damage in a blast. Four of them fell the toughest warrior. Hits your own side too, but never a Lord or Seraphine' },
   potion: { n: 'Blood Potion', cat: 'tools', p: 150, inv: 1, t: 'Your Lord heals 6,000' },
+  /* relics: dear, game-changing tools (Patch 3.2) */
+  gate: { n: 'Blood Gate Scroll', cat: 'relics', p: 600, inv: 1, t: 'Your Lord steps through a blood gate to any free tile beside one of your buildings. Ends her walk for the turn, she can still attack. Once every 3 rounds' },
+  raid: { n: 'Sky Raid', cat: 'relics', p: 500, inv: 1, t: 'Mark any tile on the map. At the start of your next turn bombs fall on every enemy within 2 tiles: 6,000, stronger in mid and late game. Lords and structures take half. Everyone sees the mark coming' },
+  feather: { n: 'Phoenix Feather', cat: 'relics', p: 700, inv: 1, t: 'If your Lord dies, she rises again beside your Nexus with 30% life. Burns up when used. Useless once your Nexus has fallen. One per game' },
+  dawn: { n: 'Second Dawn', cat: 'relics', p: 900, inv: 1, t: 'Your Lord gains one more ultimate this turn, whatever the roll. Late game only. One per game' },
 };
 for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= S }
 const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' }, LORDS = Object.values(SKIN);
@@ -88,7 +93,7 @@ const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', di
 const ULT = {
   hlord: { n: 'Kingsfall', t: 'Cleaves every tile of the line in front of you for 6,000 plus 15% of the life each enemy has left' },
   dlord: { n: 'Damnation', t: 'One enemy within 3 tiles. A warrior dies at once. A Lord loses a quarter of the life it has left. Not on structures or the Angel' },
-  mlord: { n: 'Star Gate', t: 'Your Lord and allies within 3 tiles step through a gate anywhere. Then the stars fall: every enemy within 2 tiles of the gate takes 8,000 and is stunned' },
+  mlord: { n: 'Star Gate', t: 'Your Lord and allies within 3 tiles step through a gate anywhere. Then the stars fall: every enemy within 2 tiles of the gate takes 6,800 (more in mid and late game) and is stunned' },
   alord: { n: 'Orbital Ray', t: 'A cannon beam rakes the whole map. Every enemy takes 1,200' },
   zlord: { n: 'Devour', t: 'A world-shaking roar. Every enemy warrior within 2 tiles is eaten and its life heals your Lord. Enemy Lords within 2 take 6,000. Every enemy within 3 tiles is stunned' },
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
@@ -119,7 +124,7 @@ const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, p
 const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
-const ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
+const RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -171,9 +176,9 @@ function newGame(seats) {
   const t = chamber();
   const spot = seats.length === 2 ? [0, 2] : [0, 1, 2, 3], off = R(4), homes = seats.length === 3 ? [HOME[0], HOME[1], THIRD] : HOME;
   G = { v: 9, roll: 0, dice: [], t, U: [], camps: camps(t), zone: t.map((x, k) => k).filter(k => inZone(k) && t[k] === LAND), P: [], id: 1, turn: 0, round: 1, chest: [], doom: [], over: null, seed: R(1e6), log: [], hist: [] };
-  seats.forEach((s, i) => { G.P.push({ n: s.n, bot: s.bot ? 1 : 0, g: START, rc: s.rc || pickRace(), f: 100, e: 0, alive: 1, kills: 0, inv: { die: 0, bomb: 0, potion: 1 } });
+  seats.forEach((s, i) => { G.P.push({ n: s.n, bot: s.bot ? 1 : 0, g: START, rc: s.rc || pickRace(), f: 100, e: 0, alive: 1, kills: 0, inv: { die: 0, bomb: 0, potion: 1, gate: 0, raid: 0, feather: 0, dawn: 0 } });
     const h = seats.length === 3 ? homes[(i + off) % 3] : HOME[(spot[i] + off) % 4], near = () => [...NB[h]].filter(k => G.t[k] === LAND && !at(k)).sort((a, b) => dist(a, MID) - dist(b, MID));
-    add('b_core', i, h); add('lord', i, near()[0]); add('b_barr', i, G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && dist(k, h) === 2).sort((a, b) => dist(a, MID) - dist(b, MID)).slice(-1)[0]) });
+    G.P[i].home = h; add('b_core', i, h); add('lord', i, near()[0]); add('b_barr', i, G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && dist(k, h) === 2).sort((a, b) => dist(a, MID) - dist(b, MID)).slice(-1)[0]) });
   for (const h of seats.length === 3 ? homes : HOME) { const f = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && dist(k, h) === 2 && !at(k)); if (f.length) G.chest.push(f[R(f.length)]) }
   spawnCreeps(); EV = []; snap(); begin(true); return G;
 }
@@ -216,7 +221,7 @@ function tripwire(u, path) { if (peace() || u.o < 0 || isB(u)) return;
   for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o)) { if (G.over !== null || !G.U.includes(u)) return; const r = KIND[b.k].r;
     if (dist(path[0], b.pos) > r && path.slice(1).some(k => dist(k, b.pos) <= r) && aim(b, u)) shot(b, u) } }
 /* the fountain: the 6 tiles around each Nexus heal its owner's Lord and warriors standing there, at the start of every player's turn */
-const FOUNT = [600, 800, 1000];
+const FOUNT = [400, 600, 800];
 function fountains() {
   for (const c of G.U.filter(u => u.k === 'b_core' && G.P[u.o]?.alive)) { const h = FOUNT[phaseOf(G.round)];
     for (const u of G.U) if (u.o === c.o && !isB(u) && dist(u.pos, c.pos) === 1 && u.hp < u.mx) { const d = Math.min(h, u.mx - u.hp); u.hp += d; ev('heal', { u: u.id, d }) } } }
@@ -241,8 +246,8 @@ function shrines(me) {
 function begin(first) {
   const p = cur(), me = G.turn; if (G.round > 1) { /* nobody is paid in round 1, so every seat starts equal */ p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
-  G.roll = 0; G.dice = []; G.ults = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(KIND[u.k].regen * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + 2 * S) }); ev('turn', { p: me });
-  auras(me); fountains(); towers(me); shrines(me);
+  G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(KIND[u.k].regen * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + 2 * S) }); ev('turn', { p: me });
+  auras(me); fountains(); raids(me); towers(me); shrines(me);
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
   if (!p.alive && G.over === null) endTurn();
@@ -255,7 +260,7 @@ function endTurn() {
 /* the die decides everything. each unit walks up to the roll, in as many legs as you like, until it attacks */
 /* dice stack: every extra die adds to the walk, and each full 6 of the total is one ultimate. Every unit still attacks once a turn */
 const HITS = 1, diceLeft = p => Math.max(0, DICE_GAME - (p.dice || 0) - (p.inv.die || 0));
-const swings = () => (G.dice || []).length, lastDie = () => (G.dice || [])[swings() - 1] || 0, ultLeft = () => Math.floor(G.roll / 6) - (G.ults || 0);
+const swings = () => (G.dice || []).length, lastDie = () => (G.dice || [])[swings() - 1] || 0, ultLeft = () => (G.roll ? Math.floor(G.roll / 6) + (G.xult || 0) : 0) - (G.ults || 0); /* G.xult: Second Dawn */
 const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.roll += n; ev('roll', { p: G.turn, n, total: G.roll, k: swings() }); wake(); return n };
 const roll = () => { if (G.roll || G.over !== null) return false; G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
 const moreWhy = () => { const p = cur(); return !G.roll ? 'Roll first' : swings() >= DICE_TURN ? `Already ${DICE_TURN} dice this turn` : (p.dice || 0) >= DICE_GAME ? `All ${DICE_GAME} extra dice of this game are used` : !p.inv.die ? 'No Cursed Die left' : '' };
@@ -324,9 +329,13 @@ function kill(v, by) {
   if (isLev(v)) { if (by >= 0) { G.P[by].g += BOUNTY; for (const u of army(by)) { u.x2 = 1; if (u.load) u.load.x2 = 1 } ev('big', { s: `${G.P[by].n} slew Seraphine`, d: '1,000 gold. Every warrior they have on the field now strikes twice as hard' }) } return }
   if (isCreep(v)) { const c = (G.camps || []).find(c => c.k === v.camp); if (c) c.back = G.round + CREEP_BACK }
   if (by >= 0 && by !== v.o) { G.P[by].kills++; G.P[by].g += reward(v); if (G.P[by].rc === 'demon') { const l = lordOf(by); if (l && l !== v && l.hp < l.mx && l.hp > 0) { const h = Math.min(3 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) } } }
-  if (v.k === 'lord' || v.k === 'b_core') {
-    const p = G.P[v.o]; p.alive = 0; p.out = G.round; p.g = 0; ev('big', { s: `${p.n} has fallen`, d: v.k === 'lord' ? 'The Lord is dead. The whole warband crumbles to ash' : 'The Nexus is shattered. Everything they built dies with it' });
+  if (v.k === 'b_core') { const p = G.P[v.o]; ev('big', { s: `${p.n}'s Nexus is shattered`, d: 'Their fountain runs dry and they can build no more. Slay their Lord to finish them' }) } /* Patch 3.2: the Nexus no longer ends a player */
+  else if (v.k === 'lord') {
+    const p = G.P[v.o], c = built(v.o, 'b_core')[0], k = c && nearFree(c);
+    if (p.inv.feather > 0 && c && k !== undefined) { p.inv.feather--; for (const x of ['psn', 'soak', 'st', 'wing', 'load', 'souls']) delete v[x]; v.hp = Math.round(v.mx * FEATHER); v.pos = k; v.mv = 99; v.at = 99; G.U.push(v); ev('spawn', { u: v.id }); ev('heal', { u: v.id, d: v.hp }); ev('big', { s: `${p.n}'s Lord rises again`, d: 'The Phoenix Feather burns away. She stands beside the Nexus with 30% life' }); return }
+    p.alive = 0; p.out = G.round; p.g = 0; ev('big', { s: `${p.n} has fallen`, d: 'The Lord is dead. The whole warband crumbles to ash' });
     for (const u of mine(v.o)) { G.U.splice(G.U.indexOf(u), 1); ev('die', { u: u.id }) }
+    G.raids = (G.raids || []).filter(r => r.o !== v.o);
     const L = G.P.filter(p => p.alive); if (L.length <= 1 && G.over === null) { G.over = L.length ? G.P.indexOf(L[0]) : v.o; snap(); ev('over', {}) }
   } else if (v.load) { const u = v.load; delete v.load; u.pos = v.pos; u.mv = 99; G.U.push(u); ev('spawn', { u: u.id }) }
 }
@@ -407,8 +416,11 @@ const buildSpots = () => { const c = built(G.turn, 'b_core')[0]; return c ? G.t.
 function why(k) {
   const p = cur(), l = lordOf(G.turn), x = KIND[k] || GOODS[k]; if (x.neu || k === 'lord' || k === 'b_core') return 'Not for sale'; if (x.rc && x.rc !== p.rc) return 'Not of your race';
   if (k === 'die' && (p.dice || 0) + (p.inv.die || 0) >= DICE_GAME) return `Only ${DICE_GAME} Cursed Dice a game`;
+  if ((k === 'feather' || k === 'dawn') && p.once?.[k]) return 'Only one a game';
+  if (k === 'feather' && !built(G.turn, 'b_core').length) return 'Your Nexus has fallen';
+  if (k === 'dawn' && phaseOf(G.round) < 2) return 'Late game only';
   if (p.g < x.p) return 'Not enough gold'; if (p.f < (x.f || 0)) return 'Not enough food'; if (p.e < (x.e || 0)) return 'Not enough energy';
-  if (x.b) { if (built(G.turn, k).length >= x.max) return 'Already built'; if (!buildSpots().length) return 'No room near your Nexus' }
+  if (x.b) { if (!built(G.turn, 'b_core').length) return 'Your Nexus has fallen'; if (built(G.turn, k).length >= x.max) return 'Already built'; if (!buildSpots().length) return 'No room near your Nexus' }
   else if (KIND[k]) { if (!built(G.turn, 'b_barr').length) return 'Build a War Camp first'; if (!camp()) return 'No free floor beside your War Camp' }
   return '';
 }
@@ -417,11 +429,20 @@ function buy(k, pos) {
   p.g -= x.p; p.f -= x.f || 0; p.e -= x.e || 0;
   if (x.b) { const u = add(k, G.turn, pos); u.at = 99; ev('spawn', { u: u.id }) }
   else if (KIND[k]) { const u = add(k, G.turn, nearFree(camp())); u.mv = 99; u.at = 99; ev('spawn', { u: u.id }) }
-  else p.inv[k] += x.inv;
+  else { p.inv[k] = (p.inv[k] || 0) + x.inv; if (k === 'feather' || k === 'dawn') (p.once || (p.once = {}))[k] = 1 }
   say(`${p.n} ${x.b ? 'built' : 'bought'} ${x.n}`); return true;
 }
 function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(15 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }); return true }
 const bombSpots = () => { const l = lordOf(G.turn); return cur().inv.bomb && G.U.includes(l) && (l.at || 0) < HITS && !peace() && G.roll ? G.t.map((x, k) => k).filter(k => k !== l.pos && G.t[k] !== VOID && dist(k, l.pos) <= 3) : [] };
+/* relics */
+const gateSpots = () => { const p = cur(), l = lordOf(G.turn); if (!p.inv.gate || !l || !G.U.includes(l) || !G.roll || (p.gateR || 0) > G.round) return []; const S2 = new Set(); for (const b of mine(G.turn).filter(isB)) for (const k of NB[b.pos]) if (G.t[k] === LAND && !at(k)) S2.add(k); return [...S2] };
+function gate(k) { if (!gateSpots().includes(k)) return false; const p = cur(), l = lordOf(G.turn), from = l.pos; p.inv.gate--; p.gateR = G.round + GATE_CD; ev('fx', { k: 'gate', at: from }); ev('die', { u: l.id, ride: 1 }); l.pos = k; l.mv = 99; ev('spawn', { u: l.id }); ev('fx', { k: 'gate', at: k }); say(`${name(l)} stepped through a blood gate`); tripwire(l, [from, k]); return true }
+const raidSpots = () => { const p = cur(); return p.inv.raid && G.roll && !peace() && !G.raidT ? G.t.map((x, k) => k).filter(k => G.t[k] !== VOID) : [] };
+function raid(k) { if (!raidSpots().includes(k)) return false; const p = cur(); p.inv.raid--; G.raidT = 1; (G.raids || (G.raids = [])).push({ k, o: G.turn }); ev('mark', { k, r: RAID_R, o: G.turn }); say(`${p.n} called a Sky Raid`); return true }
+function raids(me) { const L = (G.raids || []).filter(r => r.o === me); if (!L.length) return; G.raids = G.raids.filter(r => r.o !== me);
+  for (const r of L) { ev('boom', { k: r.k, from: r.k, raid: 1 }); SRC = { pos: r.k }; const d = RAID * S * TIER.all.ult[phaseOf(G.round)];
+    for (const u of G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, r.k) <= RAID_R)) if (G.over === null && G.U.includes(u)) hurt(u, d * (u.k === 'lord' || isB(u) ? .5 : 1), me, 1); SRC = null } }
+function dawn() { const p = cur(), l = lordOf(G.turn); if (!p.inv.dawn || !G.roll || phaseOf(G.round) < 2 || !l || !G.U.includes(l)) return false; p.inv.dawn--; G.xult = (G.xult || 0) + 1; ev('big', { s: 'Second Dawn', d: `${p.n}'s Lord gains one more ultimate this turn` }); return true }
 /* a flooded unit is burned and washed to the nearest dry floor */
 function splash(u) {
   if (!G.U.includes(u) || G.t[u.pos] !== SEA || isLev(u) || swim(u)) return; const a = u.pos, b = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k)).sort((p, q) => dist(p, a) - dist(q, a))[0];
@@ -452,10 +473,10 @@ function seaPhase() {
     const prey = G.U.filter(u => u.o >= 0 && !isFly(u) && dist(u.pos, L.pos) <= 2);
     if (prey.length) { const v = prey.sort((a, b) => dist(a.pos, L.pos) - dist(b.pos, L.pos))[0]; ev('atk', { u: L.id, v: v.id, from: L.pos, to: v.pos }); prey.forEach(u => { if (G.over === null && G.U.includes(u)) hurt(u, (6 + Math.random() * 2) * S, -1) }) }
   }
-  if (G.round === CURSE) ev('big', { s: 'The Curse awakens', d: 'Every Nexus bleeds 6% of its life each round. Lords are spared' });
-  if (G.round >= CURSE) { /* Patch 3.2: Nexus only, flat 6% of max life a round from round 20. Picked by Gemini (gemini-4-neon-xhigh) from 1,050 sims, checked by Claude */
+  if (G.round === CURSE) ev('big', { s: 'The Curse awakens', d: 'Every Nexus bleeds 6% of its life each round. A Lord whose Nexus has fallen bleeds instead, a little more every round' });
+  if (G.round >= CURSE) { /* Patch 3.2: every Nexus bleeds a flat 6% of max life a round from round 20; a Lord whose Nexus has fallen bleeds 10%, then 5% more each round (15%, 20%...). Picked by Gemini (gemini-4-neon-xhigh) from 1,050 sims, checked by Claude */
     for (const r of G.U.filter(u => u.load?.k === 'lord')) { const k = nearFree(r); if (k !== undefined) { const u = r.load; delete r.load; u.pos = k; G.U.push(u); ev('spawn', { u: u.id }) } }
-    for (const l of G.U.filter(u => u.k === 'b_core').map(u => [u, Math.random()]).sort((a, b) => a[0].hp - b[0].hp || a[1] - b[1]).map(x => x[0])) if (G.over === null && G.U.includes(l)) hurt(l, Math.round(l.mx * CURSE_CUT) + armor(l), -1, 0, 0, 'Curse') } /* ties break at random, not by seat */
+    for (const l of G.U.filter(u => u.k === 'b_core' || (u.k === 'lord' && !built(u.o, 'b_core').length)).map(u => [u, Math.random()]).sort((a, b) => a[0].hp - b[0].hp || a[1] - b[1]).map(x => x[0])) if (G.over === null && G.U.includes(l)) hurt(l, Math.round(l.mx * (l.k === 'lord' ? CURSE_LORD + CURSE_UP * ((l.cursed = (l.cursed || 0) + 1) - 1) : CURSE_CUT)) + armor(l), -1, 0, 0, 'Curse') } /* ties break at random, not by seat */
   spawnCreeps();
   const free = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k)); for (let i = 0; i < 3 && free.length && G.chest.length < 10; i++) { const k = free.splice(R(free.length), 1)[0]; G.chest.push(k); ev('tile', { k }) }
 }
@@ -465,9 +486,12 @@ function phaseTurn() { const ph = phaseOf(G.round); if (ph === phaseOf(G.round -
   ev('big', { s: PHASE_N[ph], d: ph === 1 ? 'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too' : 'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power. From round 20 the Curse bleeds every Nexus' }) }
 const walk = (from, fly) => { const D = new Map([[from, 0]]); let q = [from]; for (let d = 1; q.length; d++) { const n = []; for (const k of q) for (const m of NB[k]) if (!D.has(m) && (G.t[m] === LAND || (fly && G.t[m] === SEA))) { D.set(m, d); n.push(m) } q = n } return D };
 function botStep() {
-  const me = G.turn, p = cur(), l = lordOf(me), core = built(me, 'b_core')[0]; if (!l || !core) return false;
+  const me = G.turn, p = cur(), l = lordOf(me), core = built(me, 'b_core')[0] || { pos: p.home ?? l?.pos, gone: 1 }; if (!l || !G.U.includes(l)) return false;
   if (!G.roll) return roll(); if (G.round > 1 && !moreWhy() && !army(me).some(u => u.mv && u.mv < 90) && (G.roll < 4 || G.roll % 6 >= 3)) return reroll();
   if (l.hp <= l.mx - 17 * S && drink()) return true;
+  if (p.inv.gate && !core.gone && l.hp < l.mx * .45 && dist(l.pos, core.pos) > 5) { const k = gateSpots().filter(k => dist(k, core.pos) === 1)[0]; if (k !== undefined && gate(k)) return true } /* run home to the fountain */
+  if (p.inv.raid && raidSpots().length) { const val = k => G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, k) <= RAID_R).reduce((v, u) => v + (u.k === 'lord' ? 900 : isB(u) ? 150 : (KIND[u.k]?.p || 100) + 150), 0), C2 = G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u)).map(u => u.pos), bk = C2.sort((a, b) => val(b) - val(a))[0]; if (bk !== undefined && val(bk) >= 1100 && raid(bk)) return true }
+  if (p.inv.dawn && G.roll && ultLeft() <= 0 && ultSpots(l).length && dawn()) return true;
   const foes = G.U.filter(u => u.o >= 0 && u.o !== me), lev = G.U.find(isLev);
   p.w = p.w && p.wr === G.round ? p.w : (p.wr = G.round, 1);
   if (p.w < 10) {
@@ -479,10 +503,16 @@ function botStep() {
     if (G.round > 2 && built(me, tw).length < (G.round > 7 ? 2 : 1) && army(me).length > 2 && put(tw)) return true;
     if (G.round > 3 && army(me).length > 3 && put(sig)) return true;
     const saving = !built(me, sig).length && built(me, 'b_power').length && G.round > 4 && army(me).length > 4;
+    if (!p.inv.feather && G.round >= 10 && p.g >= 750 && buy('feather')) return true;
+    if (!p.inv.dawn && p.g >= 950 && buy('dawn')) return true;
     const U1 = Object.keys(KIND).filter(k => !KIND[k].b && KIND[k].rc === p.rc && !why(k) && !(k === 'm_jung' && built(me, k).length)); if (U1.length && !saving && buy(U1[R(U1.length)])) return true;
     if (!p.inv.potion && l.hp < l.mx / 2 && buy('potion')) return true;
     if (p.inv.die < 2 && (p.dice || 0) < DICE_GAME && p.g > 700 && buy('die')) return true;
     if (!p.inv.bomb && G.round > 5 && p.g > 900 && buy('bomb')) return true;
+    if (!p.inv.feather && G.round >= 8 && p.g > 1000 && buy('feather')) return true;
+    if (!p.inv.gate && G.round >= 8 && p.g > 1100 && buy('gate')) return true;
+    if (!p.inv.raid && G.round >= 8 && p.g > 1000 && buy('raid')) return true;
+    if (!p.inv.dawn && p.g > 1200 && buy('dawn')) return true;
   }
   const spire = built(me, 'b_spire')[0];
   if (spire && spireReady(spire)) { const t = foes.map(f => [worth(spireArea(f.pos), me) - f.hp / f.mx, f]).sort((a, b) => b[0] - a[0])[0]; if (t) return shoot(spire, t[1].pos) }
@@ -510,7 +540,7 @@ function botStep() {
     const hold = lord && !raid.length && G.round < WAKE, farm = !lord && G.round < WAKE + 2 ? G.U.filter(isCreep) : [];
     const FD = (hold ? [{ pos: MID, k: 'zone' }] : all.length ? [...all, ...farm] : lord ? [core] : foes).map(f => [f, walk(f.pos, swim(u))]);
     /* towers and Nexus: what standing on k costs (a round shot, plus the tripwire if u walks in from outside) */
-    const low = u.hp < u.mx * (lord ? .45 : .35), tank = KIND[u.k].role === 'Tank' && u.hp > u.mx * .5, inR = (k, b) => dist(k, b.pos) <= KIND[b.k].r;
+    const low = !core.gone && u.hp < u.mx * (lord ? .45 : .35), tank = KIND[u.k].role === 'Tank' && u.hp > u.mx * .5, inR = (k, b) => dist(k, b.pos) <= KIND[b.k].r;
     const defs = G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== me && aim(b, u));
     const danger = k => defs.filter(b => inR(k, b)).reduce((s, b) => s + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * (inR(u.pos, b) ? 1 : 2), 0);
     const covered = k => defs.filter(b => inR(k, b)).every(b => G.U.some(a => a !== u && tanks(a, b, me)));

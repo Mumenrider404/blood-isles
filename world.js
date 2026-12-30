@@ -92,17 +92,17 @@ V3.onHeal = (e, v) => { const u = v.u; if (!u || isB(u)) return; const c = G.U.f
   if (!R) for (let i = 0; i < 5; i++) setTimeout(() => K.puff(r.x + (Math.random() - .5) * .8, y + .3, r.z + (Math.random() - .5) * .8, lin('#7dffa8'), .25, 700, 1), i * 70 / V3.speed) };
 
 /* ================================ threat: range outline, -70% badge, telegraph ================================ */
-const TG = new T.Group(); const OUTM = { red: add('#ff1a0c', .95), gold: add('#ffcf6a', .85) }, FILLM = { red: add('#ff1408', .1), gold: add('#ffb347', .06) };
+const TG = new T.Group(); const OUTM = { red: add('#ff1a0c', .95), gold: add('#ffcf6a', .85), raid: add('#ff7a1a', .95) }, FILLM = { red: add('#ff1408', .1), gold: add('#ffb347', .06), raid: add('#ff5a10', .2) };
 const NBd = (k, n) => { const [a, b] = K.X(k), [c, d] = K.X(n); return Math.round(Math.atan2(d - b, c - a) / (Math.PI / 3) + 6) % 6 };
 /* the union of the tiles within r of each structure, drawn as a ribbon along its outer edge */
-const outline = (defs, tone) => {
-  const set = new Set(); for (const b of defs) { const r = KIND[b.k].r || 0; G.t.forEach((t, k) => { if (t !== VOID && dist(k, b.pos) <= r) set.add(k) }) } if (!set.size) return;
+const outline = (defs, tone, grp = TG) => {
+  const set = new Set(); for (const b of defs) { const r = b.r ?? KIND[b.k].r ?? 0; G.t.forEach((t, k) => { if (t !== VOID && dist(k, b.pos) <= r) set.add(k) }) } if (!set.size) return;
   const P = [], q = Math.PI / 3, o = .99, i = .8;
   for (const k of set) { const [x, z] = K.X(k), y = K.yOf(k) + .075, side = new Array(6).fill(false); for (const n of NB[k]) if (set.has(n)) side[NBd(k, n)] = true;
     for (let j = 0; j < 6; j++) { if (side[j]) continue; const a0 = q * j - q / 2, a1 = q * j + q / 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
       const A = [x + c0 * o, y, z + s0 * o], B = [x + c1 * o, y, z + s1 * o], C = [x + c1 * i, y, z + s1 * i], D = [x + c0 * i, y, z + s0 * i]; P.push(...A, ...B, ...C, ...A, ...C, ...D) } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const m = new T.Mesh(g, OUTM[tone]); m.renderOrder = 3; m.frustumCulled = false; m.tmpG = 1; TG.add(m);
-  const fill = new T.InstancedMesh(K.HG, FILLM[tone], set.size), d = new T.Object3D(); let n = 0; for (const k of set) { const [x, z] = K.X(k); d.position.set(x, K.yOf(k) + .04, z); d.updateMatrix(); fill.setMatrixAt(n++, d.matrix) } fill.renderOrder = 1; fill.frustumCulled = false; fill.tmpI = 1; TG.add(fill) };
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const m = new T.Mesh(g, OUTM[tone]); m.renderOrder = 3; m.frustumCulled = false; m.tmpG = 1; grp.add(m);
+  const fill = new T.InstancedMesh(K.HG, FILLM[tone], set.size), d = new T.Object3D(); let n = 0; for (const k of set) { const [x, z] = K.X(k); d.position.set(x, K.yOf(k) + .04, z); d.updateMatrix(); fill.setMatrixAt(n++, d.matrix) } fill.renderOrder = 1; fill.frustumCulled = false; fill.tmpI = 1; grp.add(fill) };
 const clearTG = () => { for (const m of [...TG.children]) { TG.remove(m); if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } };
 /* badge layer: DOM pills projected over enemy towers that the chosen unit would hit for 70% less */
 const css = document.createElement('style'); css.textContent = `#wfx{position:fixed;inset:0;pointer-events:none;overflow:hidden}#wfx>b{position:absolute;left:0;top:0;will-change:transform;display:flex;align-items:center;gap:3px;padding:2px 7px 2px 4px;border-radius:10px;background:#2a0705e8;border:1px solid #ff6a4a;box-shadow:0 0 10px #ff2a1080;color:#ffd0c4;font:700 14px/1.1 Spectral,Tahoma,serif;white-space:nowrap}#wfx>b svg{width:15px;height:15px}#wfx>i{position:absolute;left:0;top:0;will-change:transform;width:26px;height:26px;filter:drop-shadow(0 0 4px #ff2a10) drop-shadow(0 0 2px #000)}`; document.head.append(css);
@@ -136,13 +136,17 @@ const drawTele = () => {
     const v = G.U.filter(u => u.o >= 0 && u.o !== b.o && dist(u.pos, b.pos) <= r && aim(b, u)).sort((a, c) => isB(a) - isB(c) || dist(a.pos, b.pos) - dist(c.pos, b.pos) || a.hp - c.hp)[0]; if (!v) continue;
     const m = new T.Mesh(K.DISC, retM(b.o)); m.renderOrder = 4; RG2.add(m); const ic = document.createElement('i'); ic.innerHTML = AIM; wfx.append(ic); tele.push({ m, ic, id: v.id, ph: tele.length * 1.3 }); if (tele.length >= 12) break }
 };
-V3.onSync = () => { if (FG.parent !== K.scene) K.scene.add(FG, TG, RG2); if (!beat && bt >= 1 && G && String(wantLook()) !== shown) V3.worldBlend(wantLook(), 2000); /* a phase that turned without its beat */ const key = G && !K.view().demo ? G.U.filter(u => u.k === 'b_core' && G.P[u.o]?.alive).map(u => u.o + ':' + u.pos).join() + G.t.length : ''; if (key !== fKey) { fKey = key; buildFount() } drawTele(); drawThreat() };
-V3.worldReset = () => { selK = hovK = null; viewer = null; fKey = ''; snap(wantLook()); V3.onSync() };
+/* Sky Raid marks: every player sees where the bombs will fall */
+const RZ = new T.Group(); let rzKey = '';
+const drawRaids = () => { const L = G && !K.view().demo && G.over === null ? (G.raids || []) : [], key = L.map(r => r.k).join(); if (key === rzKey) return; rzKey = key;
+  for (const m of [...RZ.children]) { RZ.remove(m); if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } for (const r of L) outline([{ pos: r.k, r: RAID_R }], 'raid', RZ) };
+V3.onSync = () => { if (FG.parent !== K.scene) K.scene.add(FG, TG, RG2, RZ); drawRaids(); if (!beat && bt >= 1 && G && String(wantLook()) !== shown) V3.worldBlend(wantLook(), 2000); /* a phase that turned without its beat */ const key = G && !K.view().demo ? G.U.filter(u => u.k === 'b_core' && G.P[u.o]?.alive).map(u => u.o + ':' + u.pos).join() + G.t.length : ''; if (key !== fKey) { fKey = key; buildFount() } drawTele(); drawThreat() };
+V3.worldReset = () => { selK = hovK = null; viewer = null; fKey = ''; rzKey = '-'; snap(wantLook()); V3.onSync() };
 
 const tickWorld = dt => {
-  const t = performance.now() / 1000, on = !!G && !K.view().demo; FG.visible = TG.visible = RG2.visible = on; wfx.hidden = !on || document.getElementById('hud')?.hidden;
+  const t = performance.now() / 1000, on = !!G && !K.view().demo; FG.visible = TG.visible = RG2.visible = RZ.visible = on; wfx.hidden = !on || document.getElementById('hud')?.hidden;
   if (!on) return; tickFount(t);
-  const pulse = .7 + .3 * Math.sin(t * 3.2); OUTM.red.opacity = .85 * pulse; OUTM.gold.opacity = .7 * pulse;
+  const pulse = .7 + .3 * Math.sin(t * 3.2); OUTM.red.opacity = .85 * pulse; OUTM.gold.opacity = .7 * pulse; OUTM.raid.opacity = .6 + .4 * Math.sin(t * 6);
   for (const r of tele) { const v = V3.VU.get(r.id); if (!v) { r.m.visible = false; r.ic.style.visibility = 'hidden'; continue } const p = v.root.position; r.m.visible = true; pv.copy(p); pv.y += v.tall + .62; pv.project(K.cam); r.ic.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) rotate(${R ? 0 : (t * 60 + r.ph * 40) % 360}deg)`; r.ic.style.visibility = pv.z < 1 ? '' : 'hidden'; r.m.position.set(p.x, K.yOf(v.u.pos) + .12, p.z); r.m.rotation.y = R ? 0 : t * 1.4 + r.ph; r.m.scale.setScalar(1.2 + (R ? 0 : Math.sin(t * 4 + r.ph) * .08)) }
   const cam = K.cam; for (const b of badges) { const v = V3.VU.get(b.id); if (!v) { b.e.style.visibility = 'hidden'; continue } pv.copy(v.root.position); pv.y += v.tall + .9; pv.project(cam);
     b.e.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; b.e.style.visibility = pv.z < 1 ? '' : 'hidden' }

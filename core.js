@@ -97,7 +97,7 @@ const ULT = {
   alord: { n: 'Orbital Ray', t: 'A cannon beam rakes the whole map. Every enemy takes 1,200' },
   zlord: { n: 'Devour', t: 'A world-shaking roar. Every enemy warrior within 2 tiles is eaten and its life heals your Lord. Enemy Lords within 2 take 6,000. Every enemy within 3 tiles is stunned' },
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
-  ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and takes no damage at all' },
+  ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and dodges 90% of hits (80% in mid game, 70% in late game). No stuns, and towers cannot aim at her' },
 };
 /* Patch 3.2 game phases. Early: rounds 1-7, Mid: 8-15, Late: 16+. Each stat is [early, mid, late] multipliers on the base numbers.
    lookup order: TIER.k[kind] > TIER.role[role] > TIER.all. hp scales Lords and warriors (life keeps its percentage when the phase turns),
@@ -124,7 +124,7 @@ const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, p
 const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
-const RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
+const WING_DODGE = [.9, .8, .7], RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -312,7 +312,7 @@ const foe = (u, v) => v.o !== u.o && (!isLev(v) || awake());
 const targets = u => (u.at || 0) >= HITS || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && best(u, dist(u.pos, v.pos)));
 function hurt(v, d, by, par, crit, lbl, tru) {
   if (isLev(v) && !awake()) return 0;
-  if (v.wing > 0 && lbl !== 'Curse') { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Untouchable' }); return 0 } /* Fae Flight does not stop the Curse */
+  if (v.wing > 0 && lbl !== 'Curse' && Math.random() < WING_DODGE[phaseOf(G.round)]) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 } /* Fae Flight dodges 90/80/70% by phase; never the Curse */
   if (!tru && rcOf(v) === 'fairy' && !isB(v) && v.k !== 'lord' && crit !== 'doom' && by !== v.o && Math.random() < .25) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 }
   if (!tru && DEF(v) && by >= 0 && crit !== 'doom') d *= guardCut(v, by);
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));

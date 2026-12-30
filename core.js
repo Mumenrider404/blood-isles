@@ -177,7 +177,7 @@ function newGame(seats) {
   for (const h of seats.length === 3 ? homes : HOME) { const f = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && dist(k, h) === 2 && !at(k)); if (f.length) G.chest.push(f[R(f.length)]) }
   spawnCreeps(); EV = []; begin(true); return G;
 }
-function add(k, o, pos) { const u = { id: G.id++, o, k, hp: KIND[k].hp, mx: KIND[k].hp, pos, mv: 0, at: 0 }; if (k === 'lord') u.rc = G.P[o].rc; if (!KIND[k].b) u.hp = u.mx = Math.round(KIND[k].hp * tierU(u, 'hp')); G.U.push(u); return u }
+function add(k, o, pos) { const u = { id: G.id++, o, k, hp: KIND[k].hp, mx: KIND[k].hp, pos, mv: 0, at: 0 }; if (k === 'lord') u.rc = G.P[o].rc; if (!KIND[k].b && o >= 0) u.hp = u.mx = Math.round(KIND[k].hp * tierU(u, 'hp')); /* creeps and the angel keep base life */ G.U.push(u); return u }
 const skin = u => u.k === 'lord' ? SKIN[u.rc] : u.k, ultOf = u => u.k === 'lord' ? ULT[SKIN[u.rc]] : null;
 const say = s => { G.log.unshift(s); G.log.length = Math.min(30, G.log.length) };
 /* catch-up pay: rank the living players by total worth (gold + what their army, buildings and items cost).
@@ -196,7 +196,7 @@ function auras(me) {
     if (x.heal && d <= x.heal && u.hp < u.mx) { const h = Math.min(6 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
     if (x.ward && d <= x.ward) { u.sh = 8 * S; ev('ward', { u: u.id }) } } }
 }
-/* towers and the Nexus fire on their own at the start of EVERY turn, not only their owner's.
+/* towers and the Nexus fire once a round, as their owner's turn opens, and at once on any enemy that walks into range (tripwire).
    true damage. towers ignore flying units; the Nexus does not. the nearest enemy draws the shot, so a tank in front soaks it */
 const DEF = u => !!u && (u.k === 'b_core' || !!KIND[u.k]?.tower);
 const aim = (b, u) => !(u.wing > 0) && (KIND[b.k].guard || !isFly(u));
@@ -222,7 +222,7 @@ function fountains() {
 const tanks = (u, v, by) => u.o === by && !isB(u) && !u.wild && dist(u.pos, v.pos) <= KIND[v.k].r && aim(v, u);
 function guardCut(v, by) {
   let m = v.fort ? 1 - FORT_CUT : 1; const r = KIND[v.k].r;
-  if ((!SRC || dist(SRC.pos, v.pos) > r) && !G.U.some(u => tanks(u, v, by))) m *= UNTANKED;
+  if ((!SRC || dist(SRC.pos, v.pos) > r || (SRC.k && !isB(SRC) && !aim(v, SRC))) && !G.U.some(u => tanks(u, v, by))) m *= UNTANKED; /* a flyer the tower cannot shoot needs a ground tank too */
   return m }
 function fortify(v) {
   v.forted = 1; v.fort = { t: FORT_T, sh: Math.round(FORT_SH * v.mx) }; ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Last Stand' }); say(`${name(v)} makes a Last Stand`);
@@ -308,9 +308,9 @@ function hurt(v, d, by, par, crit, lbl, tru) {
   if (!tru && DEF(v) && by >= 0 && crit !== 'doom') d *= guardCut(v, by);
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
   if (!tru && v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
-  if (!tru && v.fort?.sh && crit !== 'doom') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
+  if (!tru && v.fort?.sh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
   v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0) kill(v, by);
-  else if (DEF(v) && !v.forted && v.hp < FORT_AT * v.mx) fortify(v);
+  else if (DEF(v) && !v.forted && by >= 0 && by !== v.o && v.hp < FORT_AT * v.mx) fortify(v); /* only an enemy's blow wakes Last Stand, never the Curse */
   return d;
 }
 const reward = v => v.k === 'lord' || v.k === 'b_core' ? HEAD : v.wild ? 50 : KIND[v.k].p;
@@ -329,7 +329,7 @@ function kill(v, by) {
 const canRide = (r, v) => KIND[r.k]?.ride && !r.load && r.o === G.turn && !!G.roll && v.o === r.o && v !== r && !isB(v) && KIND[v.k].role !== 'Tank' && !v.load && dist(r.pos, v.pos) === 1;
 function pickUp(r, v) { if (!canRide(r, v)) return false; G.U.splice(G.U.indexOf(v), 1); r.load = v; v.pos = r.pos; ev('die', { u: v.id, ride: 1 }); say(`${name(v)} climbed up behind ${name(r)}`); return true }
 const dropSpots = r => r?.load && r.o === G.turn && !!G.roll ? NB[r.pos].filter(k => G.t[k] === LAND && !at(k)) : [];
-function setDown(r, k) { if (!dropSpots(r).includes(k)) return false; const u = r.load; delete r.load; u.pos = k; u.mv = 99; G.U.push(u); ev('spawn', { u: u.id }); return true }
+function setDown(r, k) { if (!dropSpots(r).includes(k)) return false; const u = r.load; delete r.load; u.pos = k; u.mv = 99; G.U.push(u); ev('spawn', { u: u.id }); tripwire(u, [r.pos, k]); return true }
 /* AUTO: every warrior of `me` walks toward the nearest enemy and strikes the closest one in reach, as many times as it may */
 function autoFight(me) { if (G.over !== null || !G.roll || peace()) return 0; let n = 0;
   const near = (u, L) => L.sort((a, b) => dist(u.pos, a.pos) - dist(u.pos, b.pos) || a.hp - b.hp)[0];
@@ -424,7 +424,7 @@ function splash(u) {
 }
 function bomb(k) {
   if (!bombSpots().includes(k)) return false; const l = lordOf(G.turn), me = G.turn; cur().inv.bomb--; l.at = (l.at || 0) + 1; l.mv = 99; const A = [k, ...NB[k]]; ev('boom', { k, from: l.pos });
-  for (const u of G.U.filter(u => A.includes(u.pos) && !isLev(u) && u.k !== 'lord')) if (G.over === null && G.U.includes(u)) hurt(u, BOMB * S, me); return true;
+  SRC = { pos: k }; for (const u of G.U.filter(u => A.includes(u.pos) && !isLev(u) && u.k !== 'lord')) if (G.over === null && G.U.includes(u)) hurt(u, BOMB * S, me); SRC = null; return true;
 }
 /* she walks up to BOSS_WALK tiles: toward the nearest warrior she can smell, otherwise wherever she likes */
 function bossWalk(L) {
@@ -447,7 +447,7 @@ function seaPhase() {
     const prey = G.U.filter(u => u.o >= 0 && !isFly(u) && dist(u.pos, L.pos) <= 2);
     if (prey.length) { const v = prey.sort((a, b) => dist(a.pos, L.pos) - dist(b.pos, L.pos))[0]; ev('atk', { u: L.id, v: v.id, from: L.pos, to: v.pos }); prey.forEach(u => { if (G.over === null && G.U.includes(u)) hurt(u, (6 + Math.random() * 2) * S, -1) }) }
   }
-  if (G.round === CURSE) ev('big', { s: 'The Curse awakens', d: 'Every Lord and Nexus bleeds each round, and it only gets worse' });
+  if (G.round === CURSE && CURSE !== PHASE_AT[1]) ev('big', { s: 'The Curse awakens', d: 'Every Lord and Nexus bleeds each round, and it only gets worse' }); /* at round 16 the Late game banner says it */
   if (G.round >= CURSE) { const n = (G.round - CURSE) * 4 + 4;
     for (const r of G.U.filter(u => u.load?.k === 'lord')) { const k = nearFree(r); if (k !== undefined) { const u = r.load; delete r.load; u.pos = k; G.U.push(u); ev('spawn', { u: u.id }) } }
     for (const l of G.U.filter(u => u.k === 'lord' || u.k === 'b_core').map(u => [u, Math.random()]).sort((a, b) => a[0].hp - b[0].hp || a[1] - b[1]).map(x => x[0])) if (G.over === null && G.U.includes(l)) hurt(l, n * S * (l.k === 'lord' ? tierU(l, 'hp') : 1) + armor(l), -1, 0, 0, 'Curse') } /* ties break at random, not by seat */
@@ -457,7 +457,7 @@ function seaPhase() {
 /* when the phase turns, every Lord and warrior grows: max life rescales and current life keeps its percentage */
 function phaseTurn() { const ph = phaseOf(G.round); if (ph === phaseOf(G.round - 1)) return;
   for (const u of G.U.flatMap(u => u.load ? [u, u.load] : [u])) { if (isB(u) || isLev(u) || isCreep(u)) continue; const mx = Math.round(KIND[u.k].hp * tierU(u, 'hp', ph)); u.hp = Math.max(1, Math.round(u.hp * mx / u.mx)); u.mx = mx }
-  ev('big', { s: PHASE_N[ph], d: ph === 1 ? 'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too' : 'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power' }) }
+  ev('big', { s: PHASE_N[ph], d: ph === 1 ? 'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too' : 'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power, and the Curse awakens' }) }
 const walk = (from, fly) => { const D = new Map([[from, 0]]); let q = [from]; for (let d = 1; q.length; d++) { const n = []; for (const k of q) for (const m of NB[k]) if (!D.has(m) && (G.t[m] === LAND || (fly && G.t[m] === SEA))) { D.set(m, d); n.push(m) } q = n } return D };
 function botStep() {
   const me = G.turn, p = cur(), l = lordOf(me), core = built(me, 'b_core')[0]; if (!l || !core) return false;

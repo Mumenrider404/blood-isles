@@ -119,7 +119,7 @@ const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, p
 const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
-const ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 16, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
+const ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -170,7 +170,7 @@ const pickRace = () => { const L = Object.keys(RACE); return L[R(L.length)] };
 function newGame(seats) {
   const t = chamber();
   const spot = seats.length === 2 ? [0, 2] : [0, 1, 2, 3], off = R(4), homes = seats.length === 3 ? [HOME[0], HOME[1], THIRD] : HOME;
-  G = { v: 8, roll: 0, dice: [], t, U: [], camps: camps(t), zone: t.map((x, k) => k).filter(k => inZone(k) && t[k] === LAND), P: [], id: 1, turn: 0, round: 1, chest: [], doom: [], over: null, seed: R(1e6), log: [] };
+  G = { v: 9, roll: 0, dice: [], t, U: [], camps: camps(t), zone: t.map((x, k) => k).filter(k => inZone(k) && t[k] === LAND), P: [], id: 1, turn: 0, round: 1, chest: [], doom: [], over: null, seed: R(1e6), log: [] };
   seats.forEach((s, i) => { G.P.push({ n: s.n, bot: s.bot ? 1 : 0, g: START, rc: s.rc || pickRace(), f: 100, e: 0, alive: 1, kills: 0, inv: { die: 0, bomb: 0, potion: 1 } });
     const h = seats.length === 3 ? homes[(i + off) % 3] : HOME[(spot[i] + off) % 4], near = () => [...NB[h]].filter(k => G.t[k] === LAND && !at(k)).sort((a, b) => dist(a, MID) - dist(b, MID));
     add('b_core', i, h); add('lord', i, near()[0]); add('b_barr', i, G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && dist(k, h) === 2).sort((a, b) => dist(a, MID) - dist(b, MID)).slice(-1)[0]) });
@@ -226,7 +226,7 @@ function guardCut(v, by) {
   return m }
 function fortify(v) {
   v.forted = 1; v.fort = { t: FORT_T, sh: Math.round(FORT_SH * v.mx) }; ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Last Stand' }); say(`${name(v)} makes a Last Stand`);
-  ev('big', { s: 'Last Stand', d: 'A structure below 40% life raises a shield of 20% of its life. For 3 turns it takes 40% less damage and strikes twice as hard' }) }
+  ev('big', { s: 'Last Stand', d: 'A structure below 40% life raises a shield of 20% of its life. For 3 rounds it takes 40% less damage and strikes twice as hard' }) }
 /* the signature structures that act on their own as the turn opens */
 function shrines(me) {
   for (const b of mine(me)) { const x = KIND[b.k]; if (G.over !== null || !G.U.includes(b)) continue;
@@ -447,17 +447,17 @@ function seaPhase() {
     const prey = G.U.filter(u => u.o >= 0 && !isFly(u) && dist(u.pos, L.pos) <= 2);
     if (prey.length) { const v = prey.sort((a, b) => dist(a.pos, L.pos) - dist(b.pos, L.pos))[0]; ev('atk', { u: L.id, v: v.id, from: L.pos, to: v.pos }); prey.forEach(u => { if (G.over === null && G.U.includes(u)) hurt(u, (6 + Math.random() * 2) * S, -1) }) }
   }
-  if (G.round === CURSE && CURSE !== PHASE_AT[1]) ev('big', { s: 'The Curse awakens', d: 'Every Lord and Nexus bleeds each round, and it only gets worse' }); /* at round 16 the Late game banner says it */
-  if (G.round >= CURSE) { const n = (G.round - CURSE) * 4 + 4;
+  if (G.round === CURSE) ev('big', { s: 'The Curse awakens', d: 'Every Nexus bleeds 6% of its life each round. Lords are spared' });
+  if (G.round >= CURSE) { /* Patch 3.2: Nexus only, flat 6% of max life a round from round 20. Picked by Gemini (gemini-4-neon-xhigh) from 1,050 sims, checked by Claude */
     for (const r of G.U.filter(u => u.load?.k === 'lord')) { const k = nearFree(r); if (k !== undefined) { const u = r.load; delete r.load; u.pos = k; G.U.push(u); ev('spawn', { u: u.id }) } }
-    for (const l of G.U.filter(u => u.k === 'lord' || u.k === 'b_core').map(u => [u, Math.random()]).sort((a, b) => a[0].hp - b[0].hp || a[1] - b[1]).map(x => x[0])) if (G.over === null && G.U.includes(l)) hurt(l, n * S * (l.k === 'lord' ? tierU(l, 'hp') : 1) + armor(l), -1, 0, 0, 'Curse') } /* ties break at random, not by seat */
+    for (const l of G.U.filter(u => u.k === 'b_core').map(u => [u, Math.random()]).sort((a, b) => a[0].hp - b[0].hp || a[1] - b[1]).map(x => x[0])) if (G.over === null && G.U.includes(l)) hurt(l, Math.round(l.mx * CURSE_CUT) + armor(l), -1, 0, 0, 'Curse') } /* ties break at random, not by seat */
   spawnCreeps();
   const free = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k)); for (let i = 0; i < 3 && free.length && G.chest.length < 10; i++) { const k = free.splice(R(free.length), 1)[0]; G.chest.push(k); ev('tile', { k }) }
 }
 /* when the phase turns, every Lord and warrior grows: max life rescales and current life keeps its percentage */
 function phaseTurn() { const ph = phaseOf(G.round); if (ph === phaseOf(G.round - 1)) return;
   for (const u of G.U.flatMap(u => u.load ? [u, u.load] : [u])) { if (isB(u) || isLev(u) || isCreep(u)) continue; const mx = Math.round(KIND[u.k].hp * tierU(u, 'hp', ph)); u.hp = Math.max(1, Math.round(u.hp * mx / u.mx)); u.mx = mx }
-  ev('big', { s: PHASE_N[ph], d: ph === 1 ? 'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too' : 'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power, and the Curse awakens' }) }
+  ev('big', { s: PHASE_N[ph], d: ph === 1 ? 'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too' : 'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power. From round 20 the Curse bleeds every Nexus' }) }
 const walk = (from, fly) => { const D = new Map([[from, 0]]); let q = [from]; for (let d = 1; q.length; d++) { const n = []; for (const k of q) for (const m of NB[k]) if (!D.has(m) && (G.t[m] === LAND || (fly && G.t[m] === SEA))) { D.set(m, d); n.push(m) } q = n } return D };
 function botStep() {
   const me = G.turn, p = cur(), l = lordOf(me), core = built(me, 'b_core')[0]; if (!l || !core) return false;
@@ -492,7 +492,7 @@ function botStep() {
       if (p.rc === 'mage') { const goal = foes.filter(f => f.k === 'b_core').sort((a, b) => a.hp - b.hp)[0], D = x => dist(x, goal.pos);
       const hot = foes.filter(f => !isB(f) && !isLev(f)), score = k => hot.filter(f => dist(f.pos, k) <= 2).length * 2 + hot.filter(f => f.k === 'lord' && dist(f.pos, k) <= 2).length * 3 - (dist(k, l.pos) > 0 ? 0 : 1), best = S1.filter(k => hot.some(f => dist(f.pos, k) <= 2) && !G.U.some(v => isLev(v) && awake() && dist(v.pos, k) <= 3)).sort((a, b) => score(b) - score(a))[0];
       if (best !== undefined && score(best) >= 4) return ult(l, best);
-      if (gang(l).length >= 4 && D(l.pos) > 5 && G.round > 4) return ult(l, S1.sort((a, b) => Math.abs(D(a) - 2) - Math.abs(D(b) - 2))[0]); }
+      if (goal && gang(l).length >= 4 && D(l.pos) > 5 && G.round > 4) return ult(l, S1.sort((a, b) => Math.abs(D(a) - 2) - Math.abs(D(b) - 2))[0]); }
     }
   }
   for (const u of army(me).sort((a, b) => (a.k === 'lord') - (b.k === 'lord'))) {

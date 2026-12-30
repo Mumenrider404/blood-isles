@@ -576,7 +576,8 @@ function botStep() {
     const T = targets(u).sort((a, b) => rank(a) + cut(a) - rank(b) - cut(b));
     if (T.length) { attack(u, T[0]); return true }
     if (u.mv) continue; const go = canGo(u), rng = Math.max(1, ...weapons(u).map(w => w.r)), lord = u.k === 'lord', uc = lord ? clsOf(u) : null, raid = foes.filter(f => !isB(f) && dist(f.pos, core.pos) <= (uc?.role === 'Assassin' ? 7 : 5));
-    const goal = lord ? raid : foes.filter(f => f.k === 'b_core' || f.k === 'lord' || !isB(f));
+    const push = lord && !raid.length && uc?.ult === 'ram' && topOn(u) && army(me).length >= 4 && u.hp > u.mx * .6; /* Siege Standard: a healthy Bastion Lord with an army marches on enemy structures in late game */
+    const goal = push ? foes.filter(DEF) : lord ? raid : foes.filter(f => f.k === 'b_core' || f.k === 'lord' || !isB(f));
     const all = lev && awake() && army(me).length > 4 && !lord ? [...goal, lev] : goal;
     const hold = lord && !raid.length && G.round < WAKE, farm = !lord && G.round < WAKE + 2 ? G.U.filter(isCreep) : [];
     const FD = (hold ? [{ pos: MID, k: 'zone' }] : all.length ? [...all, ...farm] : lord ? [core] : foes).map(f => [f, walk(f.pos, swim(u))]);
@@ -589,7 +590,7 @@ function botStep() {
       let s = 0; const dg = danger(k);
       if (dg) { if (dg >= u.hp) s -= 60; else if (tank) s += 2; else s -= (covered(k) ? 1 : 4) + 10 * dg / u.hp }
       if (low) { s -= dist(k, core.pos) * 1.5; if (dist(k, core.pos) === 1) s += 8 } const dn = Math.min(...FD.map(([f, D]) => (D.get(k) ?? 40) - (f.k === 'b_core' ? 1.5 : 0)));
-      if (!u.at && !peace() && foes.some(f => dist(k, f.pos) <= rng)) s += lord ? 6 : 12; s -= hold ? Math.max(0, dn - ZONE_R + 1) * 1.2 : lord && !raid.length ? Math.abs(dn - 2) * .7 : dn; if (rng > 1 && dn < 2) s -= 2;
+      if (!u.at && !peace() && foes.some(f => dist(k, f.pos) <= rng)) s += lord ? 6 : 12; s -= hold ? Math.max(0, dn - ZONE_R + 1) * 1.2 : lord && !raid.length && !push ? Math.abs(dn - 2) * .7 : dn; if (rng > 1 && dn < 2) s -= 2;
       if (KIND[u.k].heal || KIND[u.k].ward || KIND[u.k].might || KIND[u.k].sight || uc?.role === 'Support') s += .6 * Math.min(3, army(me).filter(a => a !== u && dist(a.pos, k) <= 2).length);
       if (G.chest.includes(k)) s += 5; if (hold && inZone(k)) s += 4; if (lev && awake() && !isFly(u) && dist(k, lev.pos) <= 2 + BOSS_WALK) s -= lord ? 7 : 1; return s + Math.random() * .5
     };

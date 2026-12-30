@@ -201,7 +201,7 @@ I18N.pack = {
     'Gold plus the price of every unit and structure': 'ทองรวมกับราคาของยูนิตและสิ่งก่อสร้างทั้งหมด', 'Gold in hand as each round opens': 'ทองในมือตอนเริ่มแต่ละรอบ',
     'Warriors alive, Lord not counted': 'นักรบที่ยังมีชีวิต ไม่นับลอร์ด', 'Total damage dealt to enemies so far': 'ดาเมจรวมที่ทำใส่ศัตรูจนถึงตอนนี้',
     'Enemies slain so far': 'ศัตรูที่สังหารได้จนถึงตอนนี้', 'Lord life as a share of its maximum': 'เลือดลอร์ดเป็นเปอร์เซ็นต์ของเลือดสูงสุด',
-    'Dashed lines mark mid and late game': 'เส้นประคือจุดเริ่มกลางเกมและท้ายเกม', Ultimate: 'อัลติ',
+    'Dashed lines mark mid and late game': 'เส้นประคือจุดเริ่มกลางเกมและท้ายเกม', 'A crossed diamond marks where a Nexus fell': 'เครื่องหมายข้าวหลามตัดกากบาทคือจุดที่เน็กซัสแตก', Ultimate: 'อัลติ',
     'The Royal Keep': 'ป้อมหลวง', 'The Infernal Court': 'ราชสำนักนรก', 'The Mothership': 'ยานแม่', 'The Arcane Circle': 'วงเวทมนตร์',
     'The Primal Grounds': 'ดินแดนบรรพกาล', 'The Sunken Court': 'ราชสำนักใต้สมุทร', 'The Moonlit Glade': 'ทุ่งแสงจันทร์',
     'Not for sale': 'ไม่ขาย', 'Not of your race': 'ไม่ใช่เผ่าคุณ', 'Not enough gold': 'ทองไม่พอ', 'Not enough food': 'อาหารไม่พอ', 'Not enough energy': 'พลังงานไม่พอ',
@@ -293,7 +293,8 @@ I18N.pack = {
     [/^(.+)'s Nexus is shattered$/, (w, a) => `เน็กซัสของ${pn(a)}แตกสลาย`], [/^(.+)'s Lord rises again$/, (w, a) => `ลอร์ดของ${pn(a)}ฟื้นคืนชีพ`],
     [/^(.+)'s Lord gains one more ultimate this turn$/, (w, a) => `ลอร์ดของ${pn(a)}ได้อัลติเพิ่ม 1 ครั้งในเทิร์นนี้`],
     [/^(.+) stepped through a blood gate$/, (w, a) => `${who(a)}ก้าวผ่านประตูโลหิต`], [/^(.+) called a Sky Raid$/, (w, a) => `${pn(a)} เรียกการโจมตีทางอากาศ`],
-    [/^The gate opens again in round (\d+)$/, 'ประตูเปิดได้อีกครั้งในรอบ $1'],
+    [/^The gate opens again in round (\d+)$/, 'ประตูเปิดได้อีกครั้งในรอบ $1'], [/^Nexus fell in round (\d+)$/, 'เน็กซัสแตกรอบ $1'], [/^Out in round (\d+)$/, 'ตกรอบรอบ $1'],
+    [/^(.+): Nexus fell in round (\d+)$/, (w, a, r) => `${pn(a)}: เน็กซัสแตกรอบ ${r}`],
     /* race select */
     [/^Choose (.+)$/, (w, a) => 'เลือก' + T(a)],
     [/^Also chosen by (.+)$/, (w, a) => 'ถูกเลือกโดย ' + a.split(', ').map(pn).join(', ')],

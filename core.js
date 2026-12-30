@@ -91,7 +91,7 @@ const ULT = {
   mlord: { n: 'Star Gate', t: 'Your Lord and allies within 3 tiles step through a gate anywhere. Then the stars fall: every enemy within 2 tiles of the gate takes 8,000 and is stunned' },
   alord: { n: 'Orbital Ray', t: 'A cannon beam rakes the whole map. Every enemy takes 1,200' },
   zlord: { n: 'Devour', t: 'A world-shaking roar. Every enemy warrior within 2 tiles is eaten and its life heals your Lord. Enemy Lords within 2 take 6,000. Every enemy within 3 tiles is stunned' },
-  flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 5,000' },
+  flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and takes no damage at all' },
 };
 /* Patch 3.2 game phases. Early: rounds 1-7, Mid: 8-15, Late: 16+. Each stat is [early, mid, late] multipliers on the base numbers.
@@ -339,6 +339,8 @@ const rays = p => [0, 1, 2, 3, 4, 5].map(d => { const L = []; let k = p; for (le
 const gang = u => army(u.o).filter(a => dist(a.pos, u.pos) <= 3);
 const prey = u => G.U.filter(v => v.o !== u.o && !isLev(v) && !isB(v) && v.k !== 'lord' && dist(u.pos, v.pos) <= 2 && !(v.wing > 0));
 const roarAt = u => G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v) && dist(u.pos, v.pos) <= 3);
+/* a unit that just flooded stays dry, unsoakable, until the same seat's turn one round later */
+const dry = v => !!v.dry && (G.round < v.dry.r || (G.round === v.dry.r && G.turn < v.dry.t));
 const soakable = u => G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v));
 function ultSpots(u) {
   if (!ultReady(u)) return []; const k = SKIN[u.rc];
@@ -359,7 +361,7 @@ function ultGo(u, k, id, me) {
   else if (id === 'dlord') hits = [at(k)];
   else if (id === 'alord') hits = G.U.filter(v => foe(u, v));
   else if (id === 'zlord') hits = prey(u);
-  else if (id === 'flord') hits = soakable(u);
+  else if (id === 'flord') hits = soakable(u).filter(v => !dry(v));
   else hits = gang(u);
   const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : id === 'zlord' ? roarAt(u).map(v => [v.id, v.pos]) : null;
   ev('ult', { u: u.id, k: id, from: u.pos, to: k, line, hits: hits.map(x => [x.id, x.pos]), fall });
@@ -368,7 +370,7 @@ function ultGo(u, k, id, me) {
     for (const v of roarAt(u)) { if (G.over !== null || !G.U.includes(v)) continue; if (v.k === 'lord' && dist(u.pos, v.pos) <= 2) hurt(v, 15 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } }
     const h = Math.min(gain, u.mx - u.hp); if (h > 0 && G.U.includes(u)) { u.hp += h; ev('heal', { u: u.id, d: h }) } return true }
   if (id === 'flord') { G.rain = { o: me, t: 3 }; ev('rain', { on: 1 }); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
-      if (n >= 3) { delete v.soak; G.rain.flood = 1; ev('boom', { k: v.pos, from: v.pos, par: 1 }); ev('stun', { u: v.id, s: 'Flooded' }); hurt(v, 12.5 * S * tierOf(id, 'ult'), me, 1) } } return true }
+      if (n >= 3) { delete v.soak; v.dry = { r: G.round + 1, t: G.turn }; G.rain.flood = 1; ev('boom', { k: v.pos, from: v.pos, par: 1 }); ev('stun', { u: v.id, s: 'Flooded' }); hurt(v, 10 * S * tierOf(id, 'ult'), me, 1) } } return true }
   if (id === 'mlord') { const spots = [k, ...NB[k], ...NB[k].flatMap(i => NB[i])].filter((i, n, a) => a.indexOf(i) === n && G.t[i] === LAND && !at(i)); for (const a of hits.sort((a, b) => (b === u) - (a === u))) { const to = spots.shift(); if (to === undefined) break; a.pos = to; ev('warp', { u: a.id, k: to }) }
     ev('fx', { k: 'starfall', at: k, pts: fall.map(f => f[1]) });
     for (const [vid] of fall) { const v = G.U.find(x => x.id === vid); if (!v || G.over !== null) continue; hurt(v, 20 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } return true }

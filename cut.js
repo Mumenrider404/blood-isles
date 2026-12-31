@@ -3,7 +3,7 @@
 const T = THREE, $ = id => document.getElementById(id), cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x) }, mx = (a, b, t) => a + (b - a) * t, lin = c => new T.Color(c).convertSRGBToLinear();
 /* hy face height, fz face depth, a/b theme colours, moon size */
 const LOOK = {
-  zlord: { hy: 1.75, fz: .3, a: '#ff8a2a', b: '#140802', moon: .34, w: 1.3 }, flord: { hy: 1.75, fz: .16, a: '#3fd4e0', b: '#021014', moon: .3, w: 1.15 }, ylord: { hy: 1.7, fz: .12, a: '#ff9be8', b: '#140612', moon: .36, w: 1.1 },
+  zlord: { hy: 1.75, fz: .3, a: '#ff8a2a', b: '#140802', moon: .34, w: 1.3 }, flord: { hy: 1.75, fz: .16, a: '#3fd4e0', b: '#021014', moon: .3, w: 1.15 }, ylord: { hy: 1.7, fz: .12, a: '#ff9be8', b: '#140612', moon: .36, w: 1.1 }, glord: { hy: 1.72, fz: .12, a: '#7ce89b', b: '#06120c', moon: .3, w: 1.1 },
   hlord: { hy: 1.66, fz: .12, a: '#ffd27a', b: '#1a1004', moon: .3, w: 1.12 }, alord: { hy: 1.82, fz: .22, a: '#6fe86a', b: '#03120a', moon: .34, w: 1.2 },
   lord: { hy: 1.75, fz: .12, a: '#ff4a18', b: '#2a0503', moon: .3, w: 1 }, knight: { hy: 1.74, fz: .14, a: '#8fa6d8', b: '#0a0d1c', moon: .22, w: 1.15 },
   gargoyle: { hy: 1.31, fz: .36, a: '#ffb14a', b: '#14100c', moon: .26, w: 1.5 }, wolf: { hy: 1.66, fz: .35, a: '#ff3a2a', b: '#160308', moon: .46, w: 1.1 },
@@ -45,7 +45,7 @@ const acts = {
   vampire: t => { const o = sm(1, 1.55, t), d = sm(2.25, 2.45, t); return { r: -1 * o + 2 * d, l: -1 * o + 1.6 * d, lean: -.18 * o + .6 * d, twist: .35 * o - .75 * d, y: .35 * o * (1 - d) } },
   baron: t => { const up = sm(1.05, 1.75, t), cut = sm(2.28, 2.46, t); return { r: 1.9 * up - 2.3 * cut, l: 1.1 * up - .9 * cut, lean: -.2 * up + .62 * cut, twist: .35 * up - .7 * cut } },
 };
-Object.assign(acts, { zlord: acts.lord, flord: acts.lord, ylord: acts.lord, hlord: acts.lord, alord: acts.gargoyle, dlord: acts.baron, mlord: acts.lord, exec: acts.lord, golem: acts.knight, necro: t => ({ ...acts.lord(t), l: 1.3 * sm(1.1, 1.7, t) }), harpy: acts.gargoyle, blord: t => { const p = acts.wolf(t); return { ...p, r: p.r + 1.6 * sm(1.05, 1.6, t) * (1 - sm(2.25, 2.44, t)) } }, minotaur: t => { const o = sm(1, 1.5, t), d = sm(2.22, 2.44, t); return { r: 1.2 * o - 1.5 * d, l: .5 * o - .8 * d, lean: -.3 * o + .95 * d, twist: .3 * o - .4 * d, z: .25 * d } } });
+Object.assign(acts, { zlord: acts.lord, flord: acts.lord, ylord: acts.lord, glord: acts.lord, hlord: acts.lord, alord: acts.gargoyle, dlord: acts.baron, mlord: acts.lord, exec: acts.lord, golem: acts.knight, necro: t => ({ ...acts.lord(t), l: 1.3 * sm(1.1, 1.7, t) }), harpy: acts.gargoyle, blord: t => { const p = acts.wolf(t); return { ...p, r: p.r + 1.6 * sm(1.05, 1.6, t) * (1 - sm(2.25, 2.44, t)) } }, minotaur: t => { const o = sm(1, 1.5, t), d = sm(2.22, 2.44, t); return { r: 1.2 * o - 1.5 * d, l: .5 * o - .8 * d, lean: -.3 * o + .95 * d, twist: .3 * o - .4 * d, z: .25 * d } } });
 const cutAt = (R, t, W, H) => {
   const { L, g, k } = stage, asp = W / H, tall = asp < 1 ? 1.5 : 1, p = acts[k](t), hit = 2.42; p.glow = 1 + 1.3 * sm(.1, .6, t) - .6 * sm(1, 1.3, t) + 1.2 * sm(2.2, 2.4, t); M.pose(g, p); M.time.value = t * 1.6 + 2; g.position.set(0, p.y || 0, p.z || 0);
   const u = bg.material.uniforms, bang = t > hit ? Math.exp(-(t - hit) * 7) : 0; u.t.value = t * 1.5 + 3; u.asp.value = asp; cam.aspect = asp; let roll = 0;

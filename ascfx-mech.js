@@ -53,7 +53,10 @@ const cogs = (x, y, z, n, r, ms, c = BRASS) => { const g = new T.Group(), L = Ar
   return run(g, ms, t => { const k = out3(Math.min(1, t * 3)), f = Math.min(1, (1 - t) * 3); L.forEach((m, i) => { const a = i / n * TAU + t * 3; m.position.set(x + Math.cos(a) * r * k, y + .8 + (i % 2) * .7 + t * .6, z + Math.sin(a) * r * k); m.rotation.set(P2 * .3, a, t * 12 * (i % 2 ? 1 : -1)); m.scale.setScalar(m.s * k); m.material.opacity = .95 * f }) }) };
 const PAL = { k_siege: { c: FIRE, c2: FIRE2 }, k_assassin: { c: '#ff3a2a', c2: '#ffd0a0' }, k_support: { c: '#7fd8ff', c2: BRASS } };
 const rise = async (e, v, P, { d = 15, ms = 2400, g = .82 } = {}) => { const [x, y, z] = await open(e, v, P.c, { d, g }); floorEm(e.path, x, y, z, P.c, ms); sigil(x, y, z, P.c2, ms * .6, 3.4); K.pillar(x, y, z, P.c, 9, 700); sfx('ultrise', { g: 1.1 }); return [x, y, z] };
-const crown = async (e, v, P, [x, y, z], big = 1) => { const tall = v?.tall || 2.6; crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, 1.5 + .3 * big); K.shock(x, y, z, P.c, 2.6 * big, 600); K.rays(x, y + 1, z, P.c2, 4 + 2 * big, 600); flashKick(1.25 + .25 * big); K.flash(P.c, .25 * big, 360); sfx('ulthit', { at: e.at ?? e.from, g: .6, r: .9 });
+/* the Lord's path look (ascskin-mech.js): hidden while the show builds, materialized on the crown flash, shown again at the end */
+const beat = (e, v, k) => { try { V3.ascSkin?.[e.path]?.beat?.(e, v, k) } catch (err) { console.error(err) } };
+const tf = f => guard(async (e, v) => { beat(e, v, 'pre'); try { return await f(e, v) } finally { beat(e, v, 'end') } });
+const crown = async (e, v, P, [x, y, z], big = 1, k = 'pick') => { const tall = v?.tall || 2.6; beat(e, v, k); crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, 1.5 + .3 * big); K.shock(x, y, z, P.c, 2.6 * big, 600); K.rays(x, y + 1, z, P.c2, 4 + 2 * big, 600); flashKick(1.25 + .25 * big); K.flash(P.c, .25 * big, 360); sfx('ulthit', { at: e.at ?? e.from, g: .6, r: .9 });
   await hold(500); finish(500); K.release(); if (v) v.act = 0 };
 
 /* ---------- IRONCLAD BARRAGE ---------- */
@@ -99,31 +102,31 @@ const domes = (e, ms = 1400) => { const o = owner(e), L = G.U.filter(u => u.o ==
 V3.ascFx = Object.assign(V3.ascFx || {}, {
   k_siege: {
     /* the Breaker's frame thickens: a ram-cog emblem, cogs spin up, steam vents and the chassis plates slam on */
-    pick: guard(async (e, v) => { const P = PAL.k_siege, p = await rise(e, v, P), [x, y, z] = p, B = body(v); cogs(x, y, z, 6, 1.3, 2000); slams(x, y, z); steam(x, y + 2, z, 6, 1, 2);
+    pick: tf(async (e, v) => { const P = PAL.k_siege, p = await rise(e, v, P), [x, y, z] = p, B = body(v); cogs(x, y, z, 6, 1.3, 2000); slams(x, y, z); steam(x, y + 2, z, 6, 1, 2);
       await hold(700); sfx('mace', { at: e.at, r: .5, g: 1.2 }); await K.tw(260, t => B.set(1 + .1 * Math.sin(t * Math.PI), 1 - .06 * Math.sin(t * Math.PI))); B.back(); K.wall(x, y, z, P.c, 1.6, 2, 500); await hold(500); await crown(e, v, P, p) }),
     /* Hydraulic Ram: a ram head of light punches forward from the Lord */
-    top: guard(async (e, v) => { const P = PAL.k_siege, p = await rise(e, v, P, { ms: 1700 }), [x, y, z] = p; slams(x, y, z); K.quake(.6, 400);
-      for (let i = 0; i < 3; i++) later(i * 140, () => K.shock(x, y, z, i % 2 ? P.c2 : P.c, 2 + i, 520)); await hold(700); await crown(e, v, P, p, .8) }),
+    top: tf(async (e, v) => { const P = PAL.k_siege, p = await rise(e, v, P, { ms: 1700 }), [x, y, z] = p; slams(x, y, z); K.quake(.6, 400);
+      for (let i = 0; i < 3; i++) later(i * 140, () => K.shock(x, y, z, i % 2 ? P.c2 : P.c, 2 + i, 520)); await hold(700); await crown(e, v, P, p, .8, 'top') }),
     /* Bunker Buster: the barrage with heavier black-soot shells that choke the towers they hit */
     ult: guard(async (e, v) => barrage(e, v, { shell: '#ffd27a', impact: k => { const b = G.U.find(u => u.pos === k && isB(u)); if (b) { const [a, h, c] = xyz(k); soot(a, h + 1, c, 6, 1.4); K.wall(a, h, c, '#2a2420', 1.2, 2.4, 700) } } })),
   },
   k_assassin: {
     /* Turbine Legs: a crosshair emblem, turbine rings spin round the legs, a white heat haze */
-    pick: guard(async (e, v) => { const P = PAL.k_assassin, p = await rise(e, v, P, { g: .7 }), [x, y, z] = p; for (let i = 0; i < 4; i++) later(i * 160, () => ring(x, y + .4 + i * .15, z, i % 2 ? P.c2 : P.c, 1, 600, P2));
+    pick: tf(async (e, v) => { const P = PAL.k_assassin, p = await rise(e, v, P, { g: .7 }), [x, y, z] = p; for (let i = 0; i < 4; i++) later(i * 160, () => ring(x, y + .4 + i * .15, z, i % 2 ? P.c2 : P.c, 1, 600, P2));
       steam(x, y + .3, z, 6, .7, .8); sfx('arcane', { at: e.at, r: 1.2, g: .9 }); await hold(1100); await crown(e, v, P, p) }),
     /* Meltdown Protocol: the furnace overheats, the chest grate flares white */
-    top: guard(async (e, v) => { const P = PAL.k_assassin, p = await rise(e, v, P, { ms: 1700, g: .66 }), [x, y, z] = p, tall = v?.tall || 2.6; flare(x, y + tall * .55, z + .3, '#ffffff', 3, 900); embers(x, y + 1, z, P.c, 40, 1, 1200, 3);
-      sfx('fire', { at: e.at, r: .8, g: 1.1 }); await hold(800); await crown(e, v, P, p, .9) }),
+    top: tf(async (e, v) => { const P = PAL.k_assassin, p = await rise(e, v, P, { ms: 1700, g: .66 }), [x, y, z] = p, tall = v?.tall || 2.6; flare(x, y + tall * .55, z + .3, '#ffffff', 3, 900); embers(x, y + 1, z, P.c, 40, 1, 1200, 3);
+      sfx('fire', { at: e.at, r: .8, g: 1.1 }); await hold(800); await crown(e, v, P, p, .9, 'top') }),
     ult: guard(rail),
   },
   k_support: {
     /* Pressure Conduit: brass pipes of light run out to the engines near the Lord, gauges ring */
-    pick: guard(async (e, v) => { const P = PAL.k_support, p = await rise(e, v, P, { g: .86 }), [x, y, z] = p, o = owner(e); cogs(x, y, z, 8, 1.5, 2200, BRASS);
+    pick: tf(async (e, v) => { const P = PAL.k_support, p = await rise(e, v, P, { g: .86 }), [x, y, z] = p, o = owner(e); cogs(x, y, z, 8, 1.5, 2200, BRASS);
       for (const u of G.U.filter(u => u.o === o && !isB(u) && dist(u.pos, e.at) <= 4 && u.pos !== e.at)) { const [a, h, b] = xyz(u.pos); comet([x, y + 1.2, z], [a, h + 1, b], P.c, 520, 1, .8) }
       sfx('coin', { at: e.at, r: .7, g: .7 }); await hold(1100); await crown(e, v, P, p) }),
     /* Automated Turret Grid: every tower of the seat pulses and rings its neighbours */
-    top: guard(async (e, v) => { const P = PAL.k_support, p = await rise(e, v, P, { ms: 1700 }), o = owner(e);
-      for (const b of G.U.filter(u => u.o === o && KIND[u.k]?.tower)) { const [a, h, c] = xyz(b.pos); K.pillar(a, h, c, P.c, 8, 700); K.shock(a, h, c, P.c, 2.4, 700) } sfx('ultrise', { g: .8, r: 1.3 }); await hold(800); await crown(e, v, P, p, .8) }),
+    top: tf(async (e, v) => { const P = PAL.k_support, p = await rise(e, v, P, { ms: 1700 }), o = owner(e);
+      for (const b of G.U.filter(u => u.o === o && KIND[u.k]?.tower)) { const [a, h, c] = xyz(b.pos); K.pillar(a, h, c, P.c, 8, 700); K.shock(a, h, c, P.c, 2.4, 700) } sfx('ultrise', { g: .8, r: 1.3 }); await hold(800); await crown(e, v, P, p, .8, 'top') }),
     /* Aegis Dome: a lighter barrage, then brass domes close over every engine on the map */
     ult: guard(async (e, v) => { await barrage(e, v, { c: '#ff8a3a', shell: '#ffe0b0' }); if (!bot()) await look(e.from, 22, 300); await domes(e, bot() ? 700 : 1600) }),
   },

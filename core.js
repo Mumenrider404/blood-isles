@@ -94,7 +94,7 @@ const ULT = {
   hlord: { n: 'Kingsfall', t: 'Cleaves every tile of the line in front of you for 6,000 plus 15% of the life each enemy has left' },
   dlord: { n: 'Damnation', t: 'One enemy within 3 tiles. A warrior dies at once. A Lord loses a quarter of the life it has left. Not on structures or the Angel' },
   mlord: { n: 'Star Gate', t: 'Your Lord and allies within 3 tiles step through a gate anywhere. Then the stars fall: every enemy within 2 tiles of the gate takes 6,800 (more in mid and late game) and is stunned' },
-  alord: { n: 'Orbital Ray', t: 'A cannon beam rakes the whole map. Every enemy takes 1,200' },
+  alord: { n: 'Orbital Ray', t: 'A cannon beam rakes the whole map. Every enemy takes 1,600 (2,400 in mid game, 3,000 in late game)' },
   zlord: { n: 'Devour', t: 'A world-shaking roar. Every enemy warrior within 2 tiles is eaten and its life heals your Lord. Enemy Lords within 2 take 6,000. Every enemy within 3 tiles is stunned' },
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and dodges 90% of hits (80% in mid game, 70% in late game). No stuns, and towers cannot aim at her' },
@@ -112,7 +112,9 @@ const TIER = { /* Patch 3.2 tuning: recommended by Gemini (gemini-4-neon-xhigh) 
     Support: { hp: [1.0, 1.3, 1.6] },
   },
   k: {
-    mlord: { ult: [0.85, 1.15, 1.45] },          /* Mages won 36.8% of seats (p<0.001): Star Gate trimmed */
+    mlord: { hp: [0.9, 1.26, 1.62], ult: [0.85, 1.15, 1.6] }, /* Star Gate trimmed early (bots won 36.8% as Mages); late raised to 1.6 after live play. Lord life 90% of the default */
+    alord: { hp: [0.9, 1.26, 1.62], ult: [1, 1.5, 1.875] },   /* Orbital Ray 1,600 / 2,400 / 3,000 (base 4*S). Lord life 90% of the default */
+    ylord: { hp: [0.9, 1.26, 1.62] },                         /* Fairy Lord life 90% of the default */
     dlord: { hp: [1.1, 1.5, 1.9], d: [1.1, 1.5, 1.9] }, /* Demons 13.5%: tougher Lord (Damnation is % based, ult tier unused) */
     zlord: { hp: [1.1, 1.5, 1.9], ult: [1.1, 1.6, 2.1] }, /* Dinosaurs 16.4%: tougher Lord, harder roar */
   },
@@ -407,7 +409,7 @@ function ultGo(u, k, id, me) {
     for (const [vid] of fall) { const v = G.U.find(x => x.id === vid); if (!v || G.over !== null) continue; hurt(v, 20 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } return true }
   for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue;
     if (id === 'dlord') { if (v.k === 'lord') hurt(v, Math.ceil(v.hp / 4) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom') }
-    else hurt(v, ((id === 'hlord' ? 15 : 3) * S + (id === 'hlord' ? .15 * Math.max(0, v.hp) : 0)) * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1) }
+    else hurt(v, ((id === 'hlord' ? 15 : 4) * S + (id === 'hlord' ? .15 * Math.max(0, v.hp) : 0)) * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1) }
   return true;
 }
 const nearFree = l => { const a = NB[l.pos], b = a.flatMap(k => NB[k]); return [...a, ...b].find(k => G.t[k] === LAND && !at(k)) };

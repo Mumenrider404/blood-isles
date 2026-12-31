@@ -41,7 +41,7 @@ function thumbs() {
   const s = new T.Scene(), c = new T.PerspectiveCamera(24, 1, .1, 60); s.environment = scene.environment; s.add(new T.HemisphereLight('#7f96b8', '#2a120a', .5)); for (const [col, i, p] of [['#ffd2a0', 2.9, [2.5, 4, 4]], ['#ff3010', 4.5, [4, 1.5, -3]], ['#6f9cff', 2.6, [-4, 3, -2]]]) { const l = new T.DirectionalLight(col, i); l.position.set(...p); s.add(l) }
   R3.setPixelRatio(1); R3.setSize(340, 340, false); R3.setClearColor(0, 0);
   const one = (key, g, ry, bust) => { g.rotation.y = ry; s.add(g); const bx = new T.Box3().setFromObject(g), m = bx.getCenter(new T.Vector3()), z = bx.getSize(new T.Vector3()); let r = Math.max(z.y, z.x * .92) * .54; if (bust) { m.set(0, bust[0], .05); r = bust[1] } const D = r / Math.tan(.2094); c.position.set(m.x, m.y + D * (bust ? .02 : .16), m.z + D); c.lookAt(m); R3.render(s, c); V3.img[key] = cv.toDataURL('image/png'); s.remove(g) };
-  for (const rc in SKIN) { for (let i = 0; i < 4; i++) one(SKIN[rc] + i, M.make(SKIN[rc], i), .35, { human: [1.7, .46], demon: [1.8, .52], beast: [1.82, .56], mage: [1.82, .58] }[rc] || [1.8, .52]); one('race_' + rc, M.make(SKIN[rc], { human: 1, demon: 0, beast: 2, mage: 3 }[rc] ?? 0), .4) } for (const k in KIND) if (k !== 'lord') one(k, M.make(k, 0), .42);
+  for (const rc in SKIN) { for (let i = 0; i < 4; i++) one(SKIN[rc] + i, M.make(SKIN[rc], i), .35, { human: [1.7, .46], demon: [1.8, .52], beast: [1.82, .56], mage: [1.82, .58], ghost: [1.52, .5] }[rc] || [1.8, .52]); one('race_' + rc, M.make(SKIN[rc], { human: 1, demon: 0, beast: 2, mage: 3 }[rc] ?? 0), .4) } for (const k in KIND) if (k !== 'lord') one(k, M.make(k, 0), .42);
   mkDie(); die.visible = true; { const w = new T.Group(); w.add(die.children[0].clone()); w.children[0].rotation.set(.45, 0, 0); one('die', w, -.6) } die.visible = false;
   for (const k in GOODS) { if (k === 'die') continue; const w = new T.Group(); w.add(M.make(k)); one(k, w, .5) }
 }
@@ -221,6 +221,7 @@ V3.play = async (e, next) => {
   if (e.t === 'fx' && (e.k === 'asc_pick' || e.k === 'asc_top')) { const f = V3.ascFx?.[e.path]?.[e.k === 'asc_pick' ? 'pick' : 'top']; if (f) try { await f(e, v) } catch (err) { console.error(err); try { V3.ascFx[e.path].abort?.(e); V3.ascFx.abort?.(); V3.ascFx.abortB?.() } catch (er2) { console.error(er2) } release() } return }
   /* shop items (itemfx.js): gate, phoenix, dawn and potion shows, the Sky Raid flare; the old bursts stay as the fallback */
   if (e.t === 'fx' && ['gate', 'phoenix', 'dawn', 'potion'].includes(e.k) && V3.itemX?.[e.k]) { try { await V3.itemX[e.k](e, v) } catch (err) { console.error(err); V3.itemX.abort?.(e) } return }
+  if (e.t === 'fx' && V3.fxK?.[e.k]) { try { await V3.fxK[e.k](e, v) } catch (err) { console.error(err); V3.ultX?.abort?.() } return } /* race passive effects keyed by fx kind (ascfx-ghost.js: g_grudge, g_soul) */
   if (e.t === 'mark' && V3.itemX?.mark) { try { await V3.itemX.mark(e) } catch (err) { console.error(err); V3.itemX.abort?.(e) } return }
   if (e.t === 'fx' && e.k === 'gate') { const [x, z] = X(e.at); burst(x, .5, z, '#ff2a3a', 46, 1.5); burst(x, 1.2, z, '#ffb0b8', 18, .9); await V3.wait(260); return } /* Blood Gate Scroll */
   if (e.t === 'mark') { const [x, z] = X(e.k); burst(x, .4, z, '#ff7a1a', 30, 2.2); await V3.wait(200); return } /* Sky Raid called */

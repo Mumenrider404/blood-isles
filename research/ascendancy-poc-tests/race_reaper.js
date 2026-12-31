@@ -51,7 +51,7 @@ for (const [ph, r, b] of [[0, 5, 4400], [1, 9, 6380], [2, 16, 8360]]) {
 /* kills rise as Shades, at most 2 */
 [rtL, rtF] = rtgame(5); rtopen(rtL); { const c = rtspot(rtL.pos, 3), V = [c, ...NB[c]].filter(k => G.t[k] === LAND && !at(k)).slice(0, 3).map(k => { const v = add('h_jung', 1, k); v.hp = 1000; return v }); rtready(rtL); EV = []; ult(rtL, c);
   rteq('3 riders killed', V.filter(v => G.U.includes(v)).length, 0); const Sh = mine(0).filter(u => u.k === 'r_shade'); rteq('2 Shades rise', Sh.length, 2);
-  rteq('Shade life early 3,600', Sh[0].mx, 3600); rteq('Shade blow early 2,000', weapons(Sh[0])[0].d, 2000); rttr('Shade is a summon that flies', Sh[0].wild && isFly(Sh[0]));
+  rteq('Shade life early 3,600', Sh[0].mx, 3600); rteq('Shade blow early 2,000 x 1.2 melee', weapons(Sh[0])[0].d, 2400); rttr('Shade is a summon that flies', Sh[0].wild && isFly(Sh[0]));
   rttr('Shades cannot tank', !tanks(Sh[0], { pos: Sh[0].pos, k: 'b_tw_h' }, 0));
   G.turn = 1; rTurn(1); rteq('Shades stay through foe turns', mine(0).filter(u => u.k === 'r_shade').length, 2);
   G.turn = 0; rTurn(0); rTurn(0); rteq('2 turns later still here', mine(0).filter(u => u.k === 'r_shade').length, 2); rTurn(0); rteq('then they fade', mine(0).filter(u => u.k === 'r_shade').length, 0) }
@@ -66,8 +66,8 @@ rttr('shackled rider cannot carry', !canRide(rtx, rtF) || !(dist(rtx.pos, rtw.po
 G.P[1].inv.gate = 1; add('b_barr', 1, rtfar(rtF.pos)); rteq('shackled Lord has no Blood Gate', gateSpots().length, 0); rtw.pos = rtfar(rtF.pos); rttr('free again away from him', left(rtF) === 6 && gateSpots().length > 0);
 /* Soulhound */
 [rtL, rtF] = rtgame(5); rtw = add('r_jung', 0, rtspot(rtL.pos, 2)); G.roll = 3; rtF.pos = rtspot(rtw.pos, 7); rteq('Soulhound walks 2x roll', speed(rtw), 6); rtF.pos = rtspot(rtw.pos, 5); rtF.hp = rtF.mx * .4; rteq('+2 with a bleeding foe within 6', speed(rtw), 8);
-rtx = add('h_tank', 1, rtspot(rtw.pos, 1)); rtw.at = 0; G.roll = 6; rtseq([.5, .5]); rth = rtx.hp; attack(rtw, rtx); rtun(); rteq('Soulhound bite 1,600 x 1.1 - 400', rth - rtx.hp, 1760 - 400);
-rtw.at = 0; rtseq([.5, .5]); rth = rtx.hp; attack(rtw, rtx); rtun(); rteq('on the Withered +600 x 1.1', rth - rtx.hp, 1760 + 660 - 400);
+rtx = add('h_tank', 1, rtspot(rtw.pos, 1)); rtw.at = 0; G.roll = 6; rtseq([.5, .5]); rth = rtx.hp; attack(rtw, rtx); rtun(); rteq('Soulhound bite 1,600 x 1.1 x 1.2 melee - 400', rth - rtx.hp, 2112 - 400);
+rtw.at = 0; rtseq([.5, .5]); rth = rtx.hp; attack(rtw, rtx); rtun(); rteq('on the Withered +600 x 1.1', rth - rtx.hp, 2112 + 660 - 400);
 /* Twin-Scythe Harvester: Reaping Arc */
 [rtL, rtF] = rtgame(5); rtopen(rtL); rtw = add('r_mid', 0, rtspot(rtL.pos, 3)); { const v = add('h_tank', 1, rtspot(rtw.pos, 1)), O = NB[v.pos].filter(k => G.t[k] === LAND && !at(k) && dist(k, rtw.pos) <= 2).slice(0, 3).map(k => add('h_tank', 1, k));
   G.roll = 6; rtw.at = 0; rtseq([.5, .5, .5, .5]); attack(rtw, v); rtun(); rteq('main blow 2,800 - 400', v.mx - v.hp, 2400); rteq('arc hits 2 more', O.filter(o => o.hp < o.mx).length, Math.min(2, O.length)); rteq('arc 70%', O.find(o => o.hp < o.mx).mx - O.find(o => o.hp < o.mx).hp, Math.round(2800 * .7) - 400);

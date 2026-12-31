@@ -25,9 +25,9 @@ let [L, F] = kmgame(2); kmeq('Lord life early 42,000', L.mx, 42000); kmeq('Lord 
 
 /* ---------- Siege Pistons ---------- */
 [L, F] = kmgame(3); let kt = add('k_tank', 0, kmspot(F.pos, 3)), bt = add('a_tank', 1, kmland().find(k => dist(k, kt.pos) === 1 && dist(k, F.pos) > 1)); kmready(kt); kmfix(.5);
-let h = bt.hp; attack(kt, bt); kmeq('braced blow 2,800 x 1.3', h - bt.hp, 3640); kmeq('brace shield 1,600 early', kt.ksh, 1600);
+let h = bt.hp; attack(kt, bt); kmeq('braced blow 2,800 x 1.2 melee x 1.3', h - bt.hp, 4368); kmeq('brace shield 1,600 early', kt.ksh, 1600);
 kmtr('atk event marked braced', EV.some(e => e.t === 'atk' && e.u === kt.id && e.brace));
-kmready(kt); kt.mv = 1; h = bt.hp; attack(kt, bt); kmeq('after walking: plain 2,800', h - bt.hp, 2800);
+kmready(kt); kt.mv = 1; h = bt.hp; attack(kt, bt); kmeq('after walking: plain 2,800 x 1.2 melee', h - bt.hp, 3360);
 auras(0); kmeq('brace shield ends as your turn opens', kt.ksh, 0);
 [L, F] = kmgame(8); kt = add('k_tank', 0, kmspot(F.pos, 3)); bt = add('a_tank', 1, kmland().find(k => dist(k, kt.pos) === 1 && dist(k, F.pos) > 1)); kmready(kt); attack(kt, bt); kmeq('brace shield mid 2,240', kt.ksh, 2240);
 [L, F] = kmgame(16); kt = add('k_tank', 0, kmspot(F.pos, 3)); bt = add('a_tank', 1, kmland().find(k => dist(k, kt.pos) === 1 && dist(k, F.pos) > 1)); kmready(kt); attack(kt, bt); kmeq('brace shield late 2,880', kt.ksh, 2880);
@@ -48,7 +48,7 @@ kmready(kc); kc.pos = kmland().find(k => dist(k, ka.pos) === 5); kc.mv = 1; h = 
 /* Harpoon Winch-Rig */
 [L, F] = kmgame(3); let kr = add('k_mid', 0, kmspot(F.pos, 6)), tg = add('a_tank', 1, kmland().find(k => dist(k, kr.pos) === 3)); kmready(kr); attack(kr, tg);
 kmtr('target harpooned', kAnc(tg)); G.turn = 1; G.roll = 6; tg.mv = 0; tg.at = 0; const kmgo = canGo(tg); kmtr('harpooned target stays within 3 of the rig', kmgo.length && kmgo.every(k => dist(k, kr.pos) <= 3));
-let kt2 = add('k_tank', 0, kmland().find(k => dist(k, tg.pos) === 1)); kmready(kt2); kmfix(.5); h = tg.hp; attack(kt2, tg); kmeq('braced blow on a harpooned target x1.15', h - tg.hp, Math.round(2800 * 1.3 * 1.15)); kmun();
+let kt2 = add('k_tank', 0, kmland().find(k => dist(k, tg.pos) === 1)); kmready(kt2); kmfix(.5); h = tg.hp; attack(kt2, tg); kmeq('braced blow on a harpooned target x1.15', h - tg.hp, Math.round(2800 * 1.2 * 1.3 * 1.15)); kmun();
 G.round = 4; G.turn = 0; kmtr('harpoon lasts until your next turn', !kAnc(tg));
 /* Boiler Welder */
 [L, F] = kmgame(3); let kw = add('k_sup', 0, kmspot(L.pos, 3)), kt3 = add('k_tank', 0, kmland().find(k => dist(k, kw.pos) === 2)), ktw = add('b_tw_k', 0, kmland().find(k => dist(k, kw.pos) === 1));
@@ -82,7 +82,7 @@ etw = add('b_tw_h', 1, kmspot(L.pos, 6)); kmready(L); h = etw.hp; EV = []; ult(L
 kmtr('tower choked', etw.kjam && etw.kjam.r === 10); let kv = add('k_tank', 0, kmspot(etw.pos, 2)); h = kv.hp; shot(etw, kv); kmeq('choked tower hits your units 30% softer', h - kv.hp, Math.round(4.5 * S * 1.5 * .7));
 let enx = KMCORE[1]; G.U.push(enx); [L.pos] = [kmland().find(k => dist(k, enx.pos) === 5)]; kmready(L); h = enx.hp; ult(L, enx.pos); kmeq('Bunker Buster: an untanked Nexus takes half', h - enx.hp, 4060);
 [L, F] = kmgame(16, 'k_siege'); etw = add('b_tw_h', 1, kmspot(F.pos, 4)); kt = add('k_tank', 0, kmland().find(k => dist(k, etw.pos) === 1)); kmready(kt); kmfix(.5); h = etw.hp; attack(kt, etw);
-kmeq('Hydraulic Ram: braced blow on a tower x1.35', h - etw.hp, Math.round(7 * S * 1.95 * 0 + 7 * S * 1.8 * 1.3 * 1.35)); kmun();
+kmeq('Hydraulic Ram: braced blow on a tower x1.35', h - etw.hp, Math.round(7 * S * 1.8 * 1.2 * 1.3 * 1.35)); kmun();
 newGame([{ n: 'K', rc: 'mech', bot: 1 }, { n: 'B', rc: 'human' }]); G.round = 8; phaseTurn(); G.turn = 0; ascend(0, 'k_siege'); L = lordOf(0); F = lordOf(1); kmkeep([L, F, built(1, 'b_core')[0]]); F.pos = kmfar(L.pos); G.slag = [];
 etw = add('b_tw_h', 1, kmspot(L.pos, 5)); add('h_jung', 1, kmspot(L.pos, 6)); kmready(L); const kb1 = clsHook(0, 'bot', ultSpots(L), G.U.filter(u => u.o === 1)); kmtr('Breaker bot aims at the tower', kArea(kb1, 0).includes(etw.pos));
 

@@ -44,8 +44,8 @@ G.roll = 9; pteq('roll 9: 2,880 + 1,800 + 600', weapons(ptc)[0].d, 5280); G.roll
 ptphase(16); G.roll = 9; pteq('late roll 9: 6,400 + 3,240 + 1,080', weapons(ptc)[0].d, 10720);
 /* Even-Roll Snip */
 [ptL, ptE] = ptgame('human', null, 3); G.round = 3; ptkeep([ptL, ptE]); const ptj = add('p_jung', 0, ptfar(ptL.pos, 6)); ptv = add('h_mid', 1, ptnear(ptj.pos, 1));
-ptfix(.5); G.turn = 0; G.roll = 4; ptj.at = 0; pth = ptv.hp; attack(ptj, ptv); pteq('Shears on even roll 4: 1,760 x 1.5', pth - ptv.hp, 2640);
-G.roll = 3; ptj.at = 0; pth = ptv.hp; attack(ptj, ptv); pteq('Shears on odd roll 3: 1,760', pth - ptv.hp, 1760); ptunfix();
+ptfix(.5); G.turn = 0; G.roll = 4; ptj.at = 0; pth = ptv.hp; attack(ptj, ptv); pteq('Shears on even roll 4: 1,760 x 1.2 melee x 1.5', pth - ptv.hp, 3168);
+G.roll = 3; ptj.at = 0; pth = ptv.hp; attack(ptj, ptv); pteq('Shears on odd roll 3: 1,760 x 1.2 melee', pth - ptv.hp, 2112); ptunfix();
 
 /* ================= Thread Tether ================= */
 [ptL, ptE] = ptgame('human', null, 3); G.round = 3; ptkeep([ptL, ptE]); ptE.pos = ptfar(ptL.pos, 12);

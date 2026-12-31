@@ -87,7 +87,7 @@ G.round = 9; phaseTurn(); t0 = mate.hp; mate.hp = Math.min(mate.hp, mate.mx - 90
 G.turn = 1; G.roll = 6; lb.at = 0; ghFix(.5); t0 = mate.hp; attack(lb, mate); ghUnfix(); ghEq('mist: a 5-tile shot hits 35% softer', t0 - mate.hp, Math.round(4000 * 1.45 * .65) - 200);
 /* Krasue */
 [GL, HL, GC, HC] = ghGame('human', null, 5); ghKeep([GL, HL]); gk = ghOpen(6); ghAway(GL, gk, 9); ghAway(HL, gk, 9);
-const kr = add('g_jung', 0, gk), kv = add('h_tank', 1, ghNear(gk, 1)); kr.hp = 100; G.turn = 0; G.roll = 6; kr.at = 0; ghFix(.5); t0 = kv.hp; attack(kr, kv); ghUnfix(); ghEq('Krasue drinks half (2,200 - 400 = 1,800 -> 900)', kr.hp - 100, 900);
+const kr = add('g_jung', 0, gk), kv = add('h_tank', 1, ghNear(gk, 1)); kr.hp = 100; G.turn = 0; G.roll = 6; kr.at = 0; ghFix(.5); t0 = kv.hp; attack(kr, kv); ghUnfix(); ghEq('Krasue drinks half (2,200 x 1.2 melee - 400 = 2,240 -> 1,120)', kr.hp - 100, 1120);
 const ktw = add('b_tw_h', 1, ghNear(kr.pos, 1)); kr.at = 0; t0 = kr.hp; ghFix(.5); attack(kr, ktw); ghUnfix(); ghEq('no drinking from structures', kr.hp, t0);
 /* Phi Pop */
 [GL, HL, GC, HC] = ghGame('human', null, 5); ghKeep([GL, HL]); gk = ghOpen(6); ghAway(GL, gk, 9); ghAway(HL, gk, 9);

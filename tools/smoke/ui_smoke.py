@@ -42,7 +42,8 @@ class Page:
         r = self.w.send('Runtime.evaluate', {'expression': expr, 'awaitPromise': True, 'returnByValue': True})
         res = r.get('result', {})
         if 'exceptionDetails' in res:
-            raise RuntimeError('page JS failed: ' + json.dumps(res['exceptionDetails'])[:400])
+            d = res['exceptionDetails']
+            raise RuntimeError('page JS failed: ' + ((d.get('exception') or {}).get('description') or json.dumps(d))[:400])
         return res.get('result', {}).get('value')
 
     def drain(self):
@@ -268,7 +269,14 @@ def fight(p, url, seats):
     print(f'{tag} resume a saved round-3 game', flush=True)
     p.w.send('Page.navigate', {'url': url})
     p.wait("document.readyState === 'complete' && typeof newGame === 'function'", 20); time.sleep(.5)
-    info = p.js(SETUP_FIGHT % seats)
+    info = None
+    for _ in range(3):  # right after load the title demo may still be starting; try again
+        try:
+            info = p.js(SETUP_FIGHT % seats)
+            break
+        except RuntimeError as e:
+            print('   setup retry:', str(e)[:300].replace('\n', ' '), flush=True)
+            time.sleep(2)
     if not check(f'{tag} build saved game with a foe next to the Lord', info):
         return
     info = json.loads(info)
@@ -296,12 +304,13 @@ def fight(p, url, seats):
     p.key('Escape', 'Escape', 27); time.sleep(.3)
     # attack: click the Lord, then the enemy beside it
     hit = False
-    for _ in range(3):  # the game ignores taps while it still animates; a player taps again
+    for _ in range(5):  # the game ignores taps while it still animates; a player taps again
         lx, ly = aim(p, info['lord']); p.click(lx, ly); time.sleep(.3)
         fx, fy = aim(p, info['foePos']); p.click(fx, fy)
         hit = p.wait(f"(() => {{ const v = G.U.find(u => u.id === {info['foe']}); return !v || v.hp < {info['hp']} }})()", 5)
         if hit:
             break
+        p.key('Escape', 'Escape', 27); time.sleep(1)
     hp = p.js(f"(G.U.find(u => u.id === {info['foe']}) || {{hp: 0}}).hp")
     check(f'{tag} click Lord then enemy attacks it', hit, f'enemy hp {info["hp"]} -> {hp}')
     p.wait(READY, 8)

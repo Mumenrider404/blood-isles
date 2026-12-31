@@ -25,7 +25,7 @@ eleq('human Lord reach stays 1', weapons(HL)[0].r, 1);
 let elu = add('e_tank', 0, elland()[0]); eleq('Glaiveguard life early 23,200', elu.mx, 23200); eleq('Glaiveguard armor 400', armor(elu), 400); eleq('Glaiveguard reach 2', weapons(elu)[0].r, 2);
 G.round = 8; phaseTurn(); eleq('Glaiveguard life mid 34,800', elu.mx, 34800); elu = add('e_carry', 0, elland()[0]); eleq('Moonbow blow mid 5,220', weapons(elu)[0].d, 5220);
 G.round = 16; phaseTurn(); eleq('Glaiveguard late 45,240', built(0, 'e_tank')[0].mx, 45240); eleq('Moonbow blow late 7,200', weapons(elu)[0].d, 7200);
-G.round = 2; elu = add('e_jung', 0, elland()[0]); eleq('Panther life early 3,520', elu.mx, 3520); eleq('Panther blow early 1,760', weapons(elu)[0].d, 1760);
+G.round = 2; elu = add('e_jung', 0, elland()[0]); eleq('Panther life early 3,520', elu.mx, 3520); eleq('Panther blow early 1,760 x 1.2 melee', weapons(elu)[0].d, 2112);
 
 /* ================= Deadeye Grace ================= */
 [EL, HL, EC, HC] = elgame('human', null, 5); elkeep([EL, HL, EC, HC]); EL.pos = elfar(EC, HC); HL.pos = elland().find(k => dist(k, EL.pos) >= 6 && dist(k, HC.pos) >= 5);

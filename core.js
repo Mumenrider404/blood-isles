@@ -69,7 +69,7 @@ const KIND = {
   a_mid: { n: 'Saucer', role: 'Mid', rc: 'beast', p: 300, f: 30, hp: 12.8, d: 5.6, r: 3, fly: 1, fx: 'arcane', t: 'Flies over blood and casts from 3 tiles' },
   a_carry: { n: 'Ray Trooper', role: 'Carry', rc: 'beast', p: 400, f: 40, hp: 9.6, d: 5.6, r: 4, cr: 0.15, fx: 'gun', t: 'Fires a ray gun 4 tiles' },
   a_tank: { n: 'Carapace Brute', role: 'Tank', rc: 'beast', p: 320, f: 32, hp: 48, d: 3.2, r: 1, t: 'A mountain of life with soft fists' },
-  a_spawn: { n: 'Hatchling', role: 'Tank', rc: 'beast', p: 0, hp: 24, d: 1.6, r: 1, t: 'Burst out of a face hugger carrier. Half the life and half the bite of a Carapace Brute' },
+  a_spawn: { n: 'Hatchling', role: 'Tank', rc: 'beast', p: 0, hp: 36, d: 1.6, r: 1, t: 'Burst out of a face hugger carrier. Three quarters of the life and half the bite of a Carapace Brute' },
   b_skull: { n: 'Horned Skull', b: 1, skull: 1, p: 0, hp: 40, arm: 2, d: 0, t: 'Hell rises around it. Demons within 10 tiles strike twice as hard and take half the damage' },
   a_jung: { n: 'Skitterling', role: 'Jungle', rc: 'beast', p: 100, f: 10, hp: 6.4, d: 3.2, r: 1, spd: 2, t: 'Runs twice the roll' },
 
@@ -119,7 +119,7 @@ const KIND = {
   /* === RACE: reaper === Ashen Reapers (research/race-reaper.md). r_shade is a summon only: no rc and no price keep it out of the shop */
   b_bell: { n: 'Belfry of Ash', b: 1, sig: 1, rc: 'reaper', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Every warrior that dies anywhere on the map adds a Toll, up to 4. At the start of your turn, at 3 Tolls the bell rings: 15 energy, your Lord heals 2,400, and the enemy warrior or Lord with the least life on the map takes 2,000' },
   b_tw_r: { n: 'Gallows Obelisk', b: 1, tower: 1, rc: 'reaper', p: 250, max: 2, hp: 65, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  r_sup: { n: 'Hourglass Deacon', role: 'Support', rc: 'reaper', p: 210, f: 21, hp: 17, d: 3, r: 2, fx: 'arcane', t: 'Your other warriors within 2 tiles get a 2,400 shield at the start of your turn, more in mid and late game (never your Lord). When an enemy is reaped within 4 tiles, allies within 2 tiles of him heal 1,600' },
+  r_sup: { n: 'Hourglass Deacon', role: 'Support', rc: 'reaper', p: 210, f: 21, hp: 17, d: 3, r: 2, fx: 'arcane', t: 'Your other warriors within 2 tiles get a 2,400 shield at the start of your turn, more in mid and late game (never your Lord). It also heals your wounded units within 2 tiles, your Lord too, for 800 at the start of your turn, more in mid and late game (not summons). When an enemy is reaped within 4 tiles, allies within 2 tiles of him heal 1,600' },
   r_mid: { n: 'Twin-Scythe Harvester', role: 'Mid', rc: 'reaper', p: 320, f: 32, hp: 18, d: 7, r: 2, cr: 0.2, arc: 1, t: 'Strikes from 2 tiles. The swing also cuts up to 2 more enemies beside the target, within 2 tiles of him, for 70%' },
   r_carry: { n: 'Pale Lantern Arbiter', role: 'Carry', rc: 'reaper', p: 400, f: 40, hp: 13, d: 8, r: 4, cr: 0.15, fx: 'arcane', t: 'Its lantern beam reaches 4 tiles and adds 8% of the life the target has lost, at most 2,400 (more in mid and late game). Not on structures' },
   r_tank: { n: 'Grave-Chain Warden', role: 'Tank', rc: 'reaper', p: 380, f: 38, hp: 68, d: 7, r: 1, arm: 1, t: 'Every hit on him deals 400 less. Enemies standing beside him walk at most 2 tiles and cannot ride or use a Blood Gate' },
@@ -1075,7 +1075,7 @@ function eLunar(l, v) { const lone = !G.U.some(x => x !== v && x.o === v.o && !i
    Mortal Sentence: a blow from a Reaper unit (SRC, not a structure) leaves the target Withered until the Reaper seat's next turn
    (u.wth = { r: round, t: seat }); ev() halves every heal on a Withered unit. An enemy warrior it leaves at 1,200 x the phase tier
    or less is reaped (a doom blow labelled Reaped). Scythe Shades are summons: u.wild, u.rttl turns left, R_SHADE alive per seat */
-const R_CUT = 3 * S, R_ULT = 11 * S, R_PCT = .2, R_LCAP = 20 * S, R_WALL = 25 * S, R_CLAIM = 9 * S, R_SH = 6 * S, R_DEACON = 4 * S, R_SCENT = 1.5 * S, R_DRAIN = .08, R_DCAP = 6 * S,
+const R_CUT = 3 * S, R_ULT = 11 * S, R_PCT = .2, R_LCAP = 20 * S, R_WALL = 25 * S, R_CLAIM = 9 * S, R_SH = 6 * S, R_DEACON = 4 * S, R_MEND = 2 * S, R_SCENT = 1.5 * S, R_DRAIN = .08, R_DCAP = 6 * S,
   R_TOLL = 3, R_TMAX = 4, R_KNELL = 5 * S, R_BELL = 6 * S, R_SHADE = 6, R_CHAIN = 2, R_FERRY = 4 * S;
 const rPath = i => i >= 0 && G?.asc ? CLS[G.P[i]?.cls]?.ult || null : null; /* 'crumble' | 'guill' | 'rise' once a path is chosen */
 const rWithered = u => !!u?.wth && (G.round < u.wth.r || (G.round === u.wth.r && G.turn < u.wth.t));
@@ -1110,7 +1110,8 @@ function rShade(o, k0, ttl, avoid) { if (!canSummon(o) || mine(o).filter(u => u.
 function rTurn(me) { const p = G.P[me];
   for (const u of mine(me).filter(u => u.rttl !== undefined)) if (u.rttl-- <= 0) { G.U.splice(G.U.indexOf(u), 1); ev('die', { u: u.id }); say(`${name(u)} fades`) }
   if (p.rc !== 'reaper' || G.over !== null) return;
-  for (const s of mine(me).filter(s => s.k === 'r_sup')) for (const a of army(me)) if (a !== s && a.k !== 'lord' && dist(a.pos, s.pos) <= 2) { a.sh = Math.max(a.sh || 0, Math.round(R_SH * tierU(a, 'hp'))); ev('ward', { u: a.id }) } /* not on the Lord: it would soak the Curse */
+  for (const s of mine(me).filter(s => s.k === 'r_sup')) for (const a of army(me)) if (a !== s && a.k !== 'lord' && dist(a.pos, s.pos) <= 2) { a.sh = Math.max(a.sh || 0, Math.round(R_SH * tierU(a, 'hp'))); ev('ward', { u: a.id }) }
+  for (const s of mine(me).filter(s => s.k === 'r_sup')) for (const a of army(me)) if (!a.wild && a.hp < a.mx && dist(a.pos, s.pos) <= 2) { const h = Math.min(Math.round(R_MEND * tierU(a, 'hp')), a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) } /* Deacon's mend: Lord included, summons skipped */ /* the shield above is not on the Lord: it would soak the Curse */
   for (const b of built(me, 'b_bell')) { if (G.over !== null || (b.toll || 0) < R_TOLL) continue; b.toll -= R_TOLL; p.e += 15; ev('fx', { k: 'r_knell', at: b.pos, u: b.id, p: me }); say(`${p.n}'s Belfry of Ash tolls`);
     const l = lordOf(me); if (l && G.U.includes(l) && l.hp < l.mx) { const h = Math.min(R_BELL, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) }
     if (peace()) continue; const t = G.U.filter(v => v.o >= 0 && v.o !== me && !isB(v)).sort((a, c) => a.hp - c.hp)[0];
@@ -1630,6 +1631,10 @@ function shrines(me) {
     if (x.well) { const l = lordOf(me); if (l && G.U.includes(l) && l.hp < l.mx) { const h = Math.min(10 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) }
       for (const u of army(me)) if (u !== l && dist(u.pos, b.pos) <= x.well && u.hp < u.mx) { const h = Math.min(4 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } } }
 }
+/* Support-path Lords: at the start of their turn, own warriors within 2 tiles of the Lord get a shield that grows by phase. Never on the Lord itself (it would soak the Curse) */
+const SUP_SH = [5 * S, 7.5 * S, 12.5 * S], SUP_R = 2, SUP_TXT = 'Support aura: at the start of your turn, your warriors within 2 tiles of your Lord get a 2,000 shield (3,000 in mid game, 5,000 in late game)';
+function supAura(me) { const l = lordOf(me), c = clsOf(l); if (!c || c.role !== 'Support' || !G.U.includes(l) || G.over !== null) return; const sh = SUP_SH[phaseOf(G.round)];
+  for (const a of army(me)) if (a !== l && !isB(a) && dist(a.pos, l.pos) <= SUP_R) { a.sh = Math.max(a.sh || 0, sh); ev('ward', { u: a.id }) } }
 function begin(first) {
   const p = cur(), me = G.turn; if (G.round > 1) { /* nobody is paid in round 1, so every seat starts equal */ p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
@@ -1637,6 +1642,7 @@ function begin(first) {
   fill(); G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.egg && --u.egg.t <= 0) { delete u.egg; ev('stun', { u: u.id, s: 'Shook it off' }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && !u.wild && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
   eBegin(me); /* RACE: elf. roots, slows and haste take hold as their owner's turn opens; the elf's own domes tick down */
   gTurn(me); /* Night Phantoms: Shaken, Nang Tani's mist */
+  supAura(me); /* Support paths: the Lord shields the warriors around it */
   auras(me); fountains(); raids(me); towers(me); shrines(me);
   wyTurn(me); /* RACE: wyrm. Dragon Hoard count, embers, Vault heat, molten ground */
   rTurn(me); /* RACE: reaper: Shades fade, Deacon shields, the Belfry rings */
@@ -1701,9 +1707,11 @@ const near = (u, key) => G.U.some(s => s !== u && s.o === u.o && !isLev(s) && KI
 /* hell: while a Horned Skull stands, its demons within 10 tiles strike twice as hard and take half the damage */
 const hellAt = u => !!G.hell && u.o === G.hell.o && !isB(u) && G.U.some(s => s.k === 'b_skull' && s.o === u.o && dist(s.pos, u.pos) <= 10);
 const primeAt = u => !!G.prime && u.o === G.prime.o && !isB(u);
+/* melee warriors (base reach 1, not Lords, camps or the boss) strike 20% harder: they have to walk into the fight */
+const MELEE_POW = 1.2, meleeW = u => u.k !== 'lord' && !isLev(u) && !isCreep(u) && KIND[u.k].r === 1;
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1) * (hellAt(u) ? 2 : 1) * (primeAt(u) ? PRIME_POW : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u) + pFlat(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u) + eReach(u) + (u.k === 'lord' ? clsOf(u)?.lordR || 0 : 0) + pReach(u) + (u.k === 'lord' ? (RACE[u.rc]?.lr || 0) + (clsOf(u)?.lr || 0) : 0), fx: KIND[u.k].fx || kFx(u) || pFx(u) }]; /* RACE: mech, kReach / kFx */ /* eReach: the elf Lord's glaive (RACE: elf) */ /* lordR: a path's extra Lord reach (Pale Executioner) */ /* pFlat, pReach, pFx: RACE puppet */ /* lr: a race's or path's extra Lord reach */
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u) * (meleeW(u) ? MELEE_POW : 1) + pFlat(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u) + eReach(u) + (u.k === 'lord' ? clsOf(u)?.lordR || 0 : 0) + pReach(u) + (u.k === 'lord' ? (RACE[u.rc]?.lr || 0) + (clsOf(u)?.lr || 0) : 0), fx: KIND[u.k].fx || kFx(u) || pFx(u) }]; /* RACE: mech, kReach / kFx */ /* eReach: the elf Lord's glaive (RACE: elf) */ /* lordR: a path's extra Lord reach (Pale Executioner) */ /* pFlat, pReach, pFx: RACE puppet */ /* lr: a race's or path's extra Lord reach */
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
 const armor = u => isLev(u) ? 0 : wyArm(u, (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0)) + kArmor(u); /* wyArm: RACE wyrm (Hoard, ember, sunder, molten) */ /* RACE: mech, Blast Bulwark */

@@ -95,13 +95,16 @@ V3.reaperX = { knell: async e => { const [x, y, z] = xyz(e.at); sfx('gong', { at
 
 /* ---------- Ascendancy: pick and top ---------- */
 const PAL = { r_warden: { c: '#8fe0c8', c2: '#c9b88a', dim: '#04100c' }, r_headsman: { c: '#ff4a3a', c2: '#d8d3c5', dim: '#140404' }, r_ferry: { c: '#5ce0b8', c2: '#9ad8ff', dim: '#03100e' } };
-const ascend = async (e, v, top) => { const P = PAL[e.path], at = e.at ?? e.from; if (v) v.act = 1; K.dim(P.dim, .6, 360); gradeTo(.82, 500); if (!bot()) await look(at, 15, 300); const [x, y, z] = xyz(at), tall = v?.tall || 2.6;
+/* the path look (ascskin-reaper.js): hidden at the start of the show, built and materialized on the crest flash */
+const beat = (e, v, k) => { try { V3.ascSkin?.[e.path]?.beat?.(e, v, k) } catch (err) { console.error(err) } };
+const ascend = async (e, v, top) => { beat(e, v, 'pre'); try { await ascend0(e, v, top) } finally { beat(e, v, 'end') } };
+const ascend0 = async (e, v, top) => { const P = PAL[e.path], at = e.at ?? e.from; if (v) v.act = 1; K.dim(P.dim, .6, 360); gradeTo(.82, 500); if (!bot()) await look(at, 15, 300); const [x, y, z] = xyz(at), tall = v?.tall || 2.6;
   floorEm(e.path, x, y, z, P.c, top ? 1800 : 2400); sigil(x, y, z, P.c2, 1400, 3.6); sfx('ultrise', { g: 1.1 }); sfx('gong', { at, r: top ? .8 : .6, g: .8 }); lightAt(P.c, x, y + 3, z); lightTo(8, 400);
   column(x, y, z, P.c, .9, tall + 2, top ? 900 : 1300, { spin: 3, o: .7 }); if (!R) embers(x, y, z, P.c, 50, 1.2, 1400, 3.5);
   if (e.path === 'r_warden') for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; later(i * 70, () => run(new T.Mesh(ms().slab, ms().stoneM), 1500, (t, m) => { const k = out3(Math.min(1, t * 3)); m.position.set(x + Math.cos(a) * 1.6, y - 1.5 + 1.5 * k - Math.max(0, t - .7) * 4, z + Math.sin(a) * 1.6); m.rotation.y = -a; m.scale.setScalar(.6 + .2 * (i % 2)) })) }
   if (e.path === 'r_headsman') later(300, () => { const m = new T.Mesh(ms().blade, ms().steelM); run(m, 900, (t, o) => { o.position.set(x, y + tall + 3 - 3.2 * Math.min(1, (t / .4) ** 2), z - .6); o.rotation.set(0, 0, -.25); o.scale.setScalar(.8) }); later(360, () => { K.flash(BLOOD, .3, 260); sfx('steel', { at, r: .5, g: 1.2 }); K.burst(x, y + 1.2, z, BLOOD, 20, 1.2) }) });
   if (e.path === 'r_ferry') for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; later(i * 60, () => { const s = spr(halo(), C1, .9); run(s, 1500, (t, o) => { const k = t * TAU * .6 + a, rr = 1.6 - t * .8; o.position.set(x + Math.cos(k) * rr, y + .5 + t * (tall + 1), z + Math.sin(k) * rr); o.scale.setScalar(.6 * (1 - t * .5)); o.material.opacity = Math.min(1, (1 - t) * 3) }) }) }
-  await hold(top ? 700 : 1000); crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, top ? 1.9 : 1.6); K.shock(x, y, z, P.c, top ? 3.2 : 2.6, 600); K.rays(x, y + 1, z, P.c2, top ? 7 : 5, 600); flashKick(top ? 1.5 : 1.3); K.flash(P.c, top ? .3 : .22, 360); sfx('ulthit', { at, g: .6, r: 1.2 });
+  await hold(top ? 700 : 1000); crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, top ? 1.9 : 1.6); K.shock(x, y, z, P.c, top ? 3.2 : 2.6, 600); K.rays(x, y + 1, z, P.c2, top ? 7 : 5, 600); flashKick(top ? 1.5 : 1.3); K.flash(P.c, top ? .3 : .22, 360); sfx('ulthit', { at, g: .6, r: 1.2 }); beat(e, v, top ? 'top' : 'pick');
   await hold(500); finish(500); K.release(); if (v) v.act = 0 };
 
 /* ---------- Ascendancy: the Verdict variants ---------- */

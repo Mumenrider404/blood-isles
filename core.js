@@ -332,7 +332,7 @@ function kill(v, by) {
   if (v.k === 'b_core') { const p = G.P[v.o]; p.nexusOut = G.round; /* for the Stats graphs */ ev('big', { s: `${p.n}'s Nexus is shattered`, d: 'Their fountain runs dry and they can build no more. Slay their Lord to finish them' }) } /* Patch 3.2: the Nexus no longer ends a player */
   else if (v.k === 'lord') {
     const p = G.P[v.o], c = built(v.o, 'b_core')[0], k = c && nearFree(c);
-    if (p.inv.feather > 0 && c && k !== undefined) { p.inv.feather--; for (const x of ['psn', 'soak', 'st', 'wing', 'load', 'souls']) delete v[x]; v.hp = Math.round(v.mx * FEATHER); v.pos = k; v.mv = 99; v.at = 99; G.U.push(v); ev('spawn', { u: v.id }); ev('heal', { u: v.id, d: v.hp }); ev('big', { s: `${p.n}'s Lord rises again`, d: 'The Phoenix Feather burns away. She stands beside the Nexus with 30% life' }); return }
+    if (p.inv.feather > 0 && c && k !== undefined) { p.inv.feather--; for (const x of ['psn', 'soak', 'st', 'wing', 'load', 'souls']) delete v[x]; v.hp = Math.round(v.mx * FEATHER); v.pos = k; v.mv = 99; v.at = 99; G.U.push(v); ev('fx', { k: 'phoenix', at: k, u: v.id }); ev('spawn', { u: v.id }); ev('heal', { u: v.id, d: v.hp }); ev('big', { s: `${p.n}'s Lord rises again`, d: 'The Phoenix Feather burns away. She stands beside the Nexus with 30% life' }); return }
     p.alive = 0; p.out = G.round; p.g = 0; ev('big', { s: `${p.n} has fallen`, d: 'The Lord is dead. The whole warband crumbles to ash' });
     for (const u of mine(v.o)) { G.U.splice(G.U.indexOf(u), 1); ev('die', { u: u.id }) }
     G.raids = (G.raids || []).filter(r => r.o !== v.o);
@@ -432,17 +432,17 @@ function buy(k, pos) {
   else { p.inv[k] = (p.inv[k] || 0) + x.inv; if (k === 'feather' || k === 'dawn') (p.once || (p.once = {}))[k] = 1 }
   say(`${p.n} ${x.b ? 'built' : 'bought'} ${x.n}`); return true;
 }
-function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(15 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }); return true }
+function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(15 * S, l.mx - l.hp); l.hp += h; ev('fx', { k: 'potion', at: l.pos, u: l.id }); ev('heal', { u: l.id, d: h }); return true }
 const bombSpots = () => { const l = lordOf(G.turn); return cur().inv.bomb && G.U.includes(l) && (l.at || 0) < HITS && !peace() && G.roll ? G.t.map((x, k) => k).filter(k => k !== l.pos && G.t[k] !== VOID && dist(k, l.pos) <= 3) : [] };
 /* relics */
 const gateSpots = () => { const p = cur(), l = lordOf(G.turn); if (!p.inv.gate || !l || !G.U.includes(l) || !G.roll || (p.gateR || 0) > G.round) return []; const S2 = new Set(); for (const b of mine(G.turn).filter(isB)) for (const k of NB[b.pos]) if (G.t[k] === LAND && !at(k)) S2.add(k); return [...S2] };
-function gate(k) { if (!gateSpots().includes(k)) return false; const p = cur(), l = lordOf(G.turn), from = l.pos; p.inv.gate--; p.gateR = G.round + GATE_CD; ev('fx', { k: 'gate', at: from }); ev('die', { u: l.id, ride: 1 }); l.pos = k; l.mv = 99; ev('spawn', { u: l.id }); ev('fx', { k: 'gate', at: k }); say(`${name(l)} stepped through a blood gate`); tripwire(l, [from, k]); return true }
+function gate(k) { if (!gateSpots().includes(k)) return false; const p = cur(), l = lordOf(G.turn), from = l.pos; p.inv.gate--; p.gateR = G.round + GATE_CD; ev('fx', { k: 'gate', at: from, to: k, u: l.id, out: 1 }); ev('die', { u: l.id, ride: 1 }); l.pos = k; l.mv = 99; ev('spawn', { u: l.id }); ev('fx', { k: 'gate', at: k, from, u: l.id }); say(`${name(l)} stepped through a blood gate`); tripwire(l, [from, k]); return true }
 const raidSpots = () => { const p = cur(); return p.inv.raid && G.roll && !peace() && !G.raidT ? G.t.map((x, k) => k).filter(k => G.t[k] !== VOID) : [] };
 function raid(k) { if (!raidSpots().includes(k)) return false; const p = cur(); p.inv.raid--; G.raidT = 1; (G.raids || (G.raids = [])).push({ k, o: G.turn }); ev('mark', { k, r: RAID_R, o: G.turn }); say(`${p.n} called a Sky Raid`); return true }
 function raids(me) { const L = (G.raids || []).filter(r => r.o === me); if (!L.length) return; G.raids = G.raids.filter(r => r.o !== me);
   for (const r of L) { ev('boom', { k: r.k, from: r.k, raid: 1 }); SRC = { pos: r.k }; const d = RAID * S * TIER.all.ult[phaseOf(G.round)];
     for (const u of G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, r.k) <= RAID_R)) if (G.over === null && G.U.includes(u)) hurt(u, d * (u.k === 'lord' || isB(u) ? .5 : 1), me, 1); SRC = null } }
-function dawn() { const p = cur(), l = lordOf(G.turn); if (!p.inv.dawn || !G.roll || phaseOf(G.round) < 2 || !l || !G.U.includes(l)) return false; p.inv.dawn--; G.xult = (G.xult || 0) + 1; ev('big', { s: 'Second Dawn', d: `${p.n}'s Lord gains one more ultimate this turn` }); return true }
+function dawn() { const p = cur(), l = lordOf(G.turn); if (!p.inv.dawn || !G.roll || phaseOf(G.round) < 2 || !l || !G.U.includes(l)) return false; p.inv.dawn--; G.xult = (G.xult || 0) + 1; ev('fx', { k: 'dawn', at: l.pos, u: l.id }); ev('big', { s: 'Second Dawn', d: `${p.n}'s Lord gains one more ultimate this turn` }); return true }
 /* a flooded unit is burned and washed to the nearest dry floor */
 function splash(u) {
   if (!G.U.includes(u) || G.t[u.pos] !== SEA || isLev(u) || swim(u)) return; const a = u.pos, b = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k)).sort((p, q) => dist(p, a) - dist(q, a))[0];

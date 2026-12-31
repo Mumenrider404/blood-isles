@@ -1,75 +1,64 @@
 #!/usr/bin/env python3
-"""Blood Isles character handbook + wiki (Thai), Patch 3.2. HTML for Chrome --print-to-pdf (A4 portrait).
-Every game number comes from nums.json (dump.js run on the live core.js) or th.json (lang-th.js).
-usage: python3 gen.py OUTDIR   (OUTDIR holds nums.json + th.json; book.html is written there)"""
-import json, os, sys, math, html
+"""Blood Isles character handbook (Thai), Patch 4.0, 13 races. HTML for Chrome --print-to-pdf (A4, flowing pages).
+Every game number comes from nums.json (dump.js + ult/*.js on the live core.js) or th.json (lang-th.js), through ctx.C.
+Race prose: prose/<rc>.py via races.py (fallback races32.py). Page numbers for the TOC: pages.json (pagemap.py, pass 2).
+usage: python3 gen.py OUTDIR"""
+import json, os, sys, math, html, re
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ctx import load, f, mf, RC, PHN
 import races as RACES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else HERE
-N = json.load(open(os.path.join(OUT, 'nums.json')))
-TH = json.load(open(os.path.join(OUT, 'th.json')))
-ASC = json.load(open(os.path.join(HERE, 'asc.json')))
+C, N, TH = load(OUT)
 lit, K, TIER = N['lit'], N['K'], N['TIER']
-RC = ['human', 'demon', 'beast', 'mage', 'dino', 'fish', 'fairy']
-ROLE = {'Support': 'ซัพพอร์ต', 'Mid': 'มิด', 'Carry': 'แครี่', 'Tank': 'แทงก์', 'Jungle': 'ป่า'}
-ROLE_ORDER = ['Jungle', 'Support', 'Mid', 'Carry', 'Tank']
-PHN = ['ต้นเกม', 'กลางเกม', 'เลทเกม']
 PA = N['PHASE_AT']
 PHR = [f'รอบ 1–{PA[0] - 1}', f'รอบ {PA[0]}–{PA[1] - 1}', f'รอบ {PA[1]}+']
-PHC = ['#f2c46d', '#ec7a3e', '#8c7cff']       # morning, evening, night
-RCOL = {'human': '#d9b25a', 'demon': '#d2463a', 'beast': '#62c48a', 'mage': '#6d8cf0', 'dino': '#c98a4b', 'fish': '#3fb5c9', 'fairy': '#d887e0'}
+PHC = ['#f2c46d', '#ec7a3e', '#8c7cff']
+ROLE = {'Support': 'ซัพพอร์ต', 'Mid': 'มิด', 'Carry': 'แครี่', 'Tank': 'แทงก์', 'Jungle': 'ป่า'}
+ROLE_ORDER = ['Jungle', 'Support', 'Mid', 'Carry', 'Tank']
+PROLE = {'Siege': 'ทลายป้อม', 'Assassin': 'นักฆ่า', 'Support': 'ซัพพอร์ต'}
+PCOL = {'Siege': '#e0874a', 'Assassin': '#e0505e', 'Support': '#55c79e'}
+# race colours: the first 7 from the 3.2 book; elf and ghost from scene.js spawn bursts, wyrm/mech/reaper/puppet from their models.js palettes
+RCOL = {'human': '#d9b25a', 'demon': '#d2463a', 'beast': '#62c48a', 'mage': '#6d8cf0', 'dino': '#c98a4b', 'fish': '#3fb5c9', 'fairy': '#d887e0',
+        'wyrm': '#e8642a', 'mech': '#8fc8ea', 'elf': '#b8c8ff', 'reaper': '#8ff0d4', 'puppet': '#ff4a5a', 'ghost': '#7ce89b'}
+# editorial difficulty (1-3 stars): how much the race asks of the player, not a game number
+DIFF = {'human': 1, 'demon': 2, 'beast': 1, 'mage': 3, 'dino': 2, 'fish': 3, 'fairy': 2, 'wyrm': 2, 'mech': 3, 'elf': 3, 'reaper': 3, 'puppet': 3, 'ghost': 3}
 E = html.escape
-
-
-def f(n):
-    if isinstance(n, float) and not n.is_integer():
-        return f'{n:,.2f}'.rstrip('0').rstrip('.')
-    return f'{round(n):,}'
-
-
-def mf(x):  # multiplier text
-    return f'×{x:g}'
-
-
-class Ctx:
-    pass
-
-
-C = Ctx()
-C.f, C.PHN, C.lit, C.K, C.LOW, C.tw, C.CRIT = f, PHN, lit, K, N['LOW'], N['tw'], N['CRIT']
-C.food, C.energy = N['food'], N['energy']
-UNITS = {u['k']: u for r in N['races'].values() for u in r['units'] + [r['sig'], r['tower']]}
-for u in N['towers'] + N['creeps'] + N['basic'] + [N['nexus']]:
-    UNITS[u['k']] = u
-C.U = lambda k: UNITS[k]
-C.n = lambda k: TH['KIND'].get(k, {}).get('n') or UNITS[k]['n']
-C.hp = lambda k, p: UNITS[k]['ph']['hp'][p]
-C.dmg = lambda k, p: UNITS[k]['ph']['d'][p]
-C.m = lambda k, s, p: f"{UNITS[k]['tier'][s]['m'][p]:g}"
-C.mults = lambda k, s: ' / '.join(mf(x) for x in UNITS[k]['tier'][s]['m'])
-C.L = lambda rc: N['races'][rc]['lord']
-C.ULT = lambda rc: N['races'][rc]['ult']
-C.mults_l = lambda rc, s: ' / '.join(mf(x) for x in N['races'][rc]['lord']['tier'][s]['m'])
-C.un = lambda rc: TH['ULT'][N['races'][rc]['lord']['skin']]['n']
-C.pct = lambda x: f'{x * 100:g}%'
-C.pf = lambda x: f'{x:g}'
-C.RU = lambda rc: N['races'][rc]['units']
-C.race_max_r = lambda rc: max(u['r'] for u in N['races'][rc]['units'])
-PROSE = RACES.build(C)
+UNITS = C.UNITS
+ico = C.ico
 RTH = {rc: TH['RACE'][rc]['n'] for rc in RC}
+SK = {rc: C.skin(rc) for rc in RC}
+
+PROSE = RACES.build(C)
+ULT_ERR = N.get('ultErr', [])
+for e in ULT_ERR:
+    print('ULT ERROR (race agent file): ' + e, file=sys.stderr)
+if ULT_ERR and os.environ.get('STRICT'):
+    sys.exit('STRICT: ult/*.js failed')
+try:
+    import check as CHECK
+    for rc in RC:
+        b = CHECK.check(C, PROSE[rc], rc)
+        print(f'  {rc:7s} [{RACES.SOURCE[rc]}] ' + ('OK' if not b else '; '.join(b)), file=sys.stderr)
+except Exception as e:
+    print('check failed', e, file=sys.stderr)
+PAGEMAP = {}
+pm = os.path.join(OUT, 'pages.json')
+if os.path.exists(pm):
+    try: PAGEMAP = json.load(open(pm))
+    except Exception: PAGEMAP = {}
 
 
 def src_th(src):
-    if src == 'all':
-        return 'ทั่วไป'
-    if src.startswith('role:'):
-        return ROLE[src[5:]]
+    if src == 'all': return 'ทั่วไป'
+    if src.startswith('role:'): return 'สาย' + ROLE[src[5:]]
     if src.startswith('k:'):
         k = src[2:]
         for rc in RC:
-            if N['races'][rc]['lord']['skin'] == k:
-                return 'ลอร์ด' + RTH[rc]
+            if SK[rc] == k: return 'ลอร์ด' + RTH[rc]
+        if k == 'lord': return 'ลอร์ด'
         return 'เฉพาะ ' + C.n(k)
     return src
 
@@ -83,45 +72,49 @@ def table(cols, rows, cls='', widths=None):
     return f'<table class="{cls}"><colgroup>{cg}</colgroup><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>'
 def ul(items, cls=''): return f'<ul class="{cls}">' + ''.join(f'<li>{x}</li>' for x in items) + '</ul>'
 def ol(items, cls=''): return f'<ol class="{cls}">' + ''.join(f'<li>{x}</li>' for x in items) + '</ol>'
-def box(title, body, cls=''): return f'<div class="box {cls}"><div class="bt">{title}</div>{body}</div>'
+def box(title, body, cls='', style=''): return f'<div class="box {cls}" style="{style}"><div class="bt">{title}</div>{body}</div>'
 def phv(vals, fmt=f): return [f'<span class="pv p{i}">{fmt(v)}</span>' for i, v in enumerate(vals)]
 def phh(): return [f'<span class="ph p{i}">{PHN[i]}<small>{PHR[i]}</small></span>' for i in range(3)]
+def stars(n): return '<span class="stars">' + '★' * n + '<i>' + '★' * (3 - n) + '</i></span>'
+def bigico(k, cls='', title=None): return ico(k, 'big ' + cls, title)
+def note(t, cls=''): return f'<div class="note {cls}">{t}</div>'
+def strip(s): return re.sub(r'<[^>]+>', '', str(s))
+def esc_list(x): return x if isinstance(x, (list, tuple)) else [x]
 
 
-def bars(items, title, unit=''):
+def bars(items, title):
     """horizontal grouped bars: items = [(label, [early, mid, late])]"""
     W, lw, rh, gap = 210, 70, 7, 8
-    mx = max(max(v) for _, v in items) or 1
+    nums = [v for _, vv in items for v in vv if isinstance(v, (int, float))]
+    mx = max(nums) if nums else 1
     H = len(items) * (3 * rh + gap) + 22
     out = [f'<svg class="chart" viewBox="0 0 {W} {H}" width="100%"><text x="0" y="11" class="ct">{E(title)}</text>']
     y = 20
     for lab, v in items:
         out.append(f'<text x="{lw - 6}" y="{y + 3 * rh / 2 + 4}" text-anchor="end" class="cl">{E(lab)}</text>')
         for i, x in enumerate(v):
+            if not isinstance(x, (int, float)): continue
             w = (W - lw - 46) * x / mx
             out.append(f'<rect x="{lw}" y="{y + i * rh}" width="{max(w, 0.5):.1f}" height="{rh - 1.2}" rx="1.5" fill="{PHC[i]}"/>')
-            if i == 2 or True:
-                out.append(f'<text x="{lw + w + 3:.1f}" y="{y + i * rh + rh - 1.6}" class="cv">{f(x)}</text>')
+            out.append(f'<text x="{lw + w + 3:.1f}" y="{y + i * rh + rh - 1.6}" class="cv">{f(x)}</text>')
         y += 3 * rh + gap
     out.append('</svg>')
     return ''.join(out)
 
 
-def hexsvg(w, h, R=4, size=20, marks=None, center='ป้อม', ring1=False):
+def hexsvg(w, h, R=4, size=20, marks=None, center='หอ', rings=(3,)):
     cx, cy = w / 2, h / 2
     pos = lambda q, r: (cx + size * math.sqrt(3) * (q + r / 2), cy + size * 1.5 * r)
     hd = lambda q, r: max(abs(q), abs(r), abs(q + r))
-    out = [f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}">']
+    out = [f'<svg viewBox="0 0 {w} {h}" width="100%">']
     for q in range(-R, R + 1):
         for r in range(-R, R + 1):
             d = hd(q, r)
-            if d > R:
-                continue
+            if d > R: continue
             x, y = pos(q, r)
             pts = ' '.join(f'{x + (size - 1.2) * math.cos(math.radians(60 * i - 30)):.1f},{y + (size - 1.2) * math.sin(math.radians(60 * i - 30)):.1f}' for i in range(6))
             if d == 0: fl, st = '#e8b04a', '#e8b04a'
-            elif d == 1 and ring1: fl, st = 'rgba(80,170,255,.32)', '#5aaaff'
-            elif d <= 3: fl, st = 'rgba(220,60,40,.17)', '#7a2a20'
+            elif d <= max(rings): fl, st = 'rgba(220,60,40,.17)', '#7a2a20'
             else: fl, st = 'rgba(255,255,255,.03)', '#2a2a30'
             out.append(f'<polygon points="{pts}" fill="{fl}" stroke="{st}" stroke-width="1"/>')
     x0, y0 = pos(0, 0)
@@ -133,361 +126,460 @@ def hexsvg(w, h, R=4, size=20, marks=None, center='ป้อม', ring1=False):
     return ''.join(out)
 
 
-
-def hexmap(cell, marks=(), R=5, size=13, w=300, h=230, cx=None, cy=None, legend=''):
-    """generic hex field. cell(q, r) -> (fill, stroke) or None; marks: (q, r, color, text)"""
-    cx = w / 2 if cx is None else cx; cy = h / 2 if cy is None else cy
+def wallsvg(gap, w=230, h=200, size=13):
+    """Nexus (centre), fountain ring 1, wall ring 2 with a gate of `gap` tiles facing the map centre (up)"""
+    cx, cy = w / 2, h / 2 + 6
     pos = lambda q, r: (cx + size * math.sqrt(3) * (q + r / 2), cy + size * 1.5 * r)
-    out = [f'<svg class="hexd" viewBox="0 0 {w} {h}" width="100%">']
-    for q in range(-R * 2, R * 2 + 1):
-        for r in range(-R, R + 1):
+    hd = lambda q, r: max(abs(q), abs(r), abs(q + r))
+    ring2 = [(q, r) for q in range(-2, 3) for r in range(-2, 3) if hd(q, r) == 2]
+    by_up = sorted(ring2, key=lambda t: abs(math.atan2(pos(*t)[0] - cx, -(pos(*t)[1] - cy))))
+    gate = set(by_up[:gap])
+    out = [f'<svg viewBox="0 0 {w} {h}" width="100%">']
+    for q in range(-4, 5):
+        for r in range(-4, 5):
+            d = hd(q, r)
+            if d > 3: continue
             x, y = pos(q, r)
-            if not (size < x < w - size and size < y < h - size):
-                continue
-            c = cell(q, r) or ('rgba(255,255,255,.035)', '#2a2a30')
             pts = ' '.join(f'{x + (size - 1) * math.cos(math.radians(60 * i - 30)):.1f},{y + (size - 1) * math.sin(math.radians(60 * i - 30)):.1f}' for i in range(6))
-            out.append(f'<polygon points="{pts}" fill="{c[0]}" stroke="{c[1]}" stroke-width="1"/>')
-    for q, r, col, t in marks:
-        x, y = pos(q, r)
-        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size * .62:.1f}" fill="{col}" stroke="#111" stroke-width="1.4"/><text x="{x:.1f}" y="{y + 3.6:.1f}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#111" font-family="Sarabun">{t}</text>')
-    out.append('</svg>')
-    return out and ''.join(out) + (f'<div class="hcap">{legend}</div>' if legend else '')
+            if d == 0: fl, st = '#e8b04a', '#e8b04a'
+            elif d == 1: fl, st = 'rgba(80,150,255,.30)', '#4a7acc'
+            elif d == 2 and (q, r) in gate: fl, st = 'rgba(120,200,110,.30)', '#5a9a4a'
+            elif d == 2: fl, st = '#5a4a3a', '#a08060'
+            else: fl, st = 'rgba(255,255,255,.035)', '#2a2a30'
+            out.append(f'<polygon points="{pts}" fill="{fl}" stroke="{st}" stroke-width="1"/>')
+    out.append(f'<text x="{cx}" y="{cy + 3.5}" text-anchor="middle" font-size="8" font-weight="800" fill="#111">N</text>')
+    out.append(f'<text x="{cx}" y="10" text-anchor="middle" font-size="8.5" fill="#a89a85">↑ กลางแผนที่</text></svg>')
+    return ''.join(out)
 
 
-hd = lambda q, r, a=0, b=0: max(abs(q - a), abs(r - b), abs((q - a) + (r - b)))
-RED, GOLD, BLUE, GREEN = ('rgba(220,60,40,.30)', '#a0392a'), ('rgba(232,176,74,.30)', '#b48a3a'), ('rgba(80,150,255,.28)', '#4a7acc'), ('rgba(120,200,110,.25)', '#5a9a4a')
-LORD, FOE, ALLY = '#e8b04a', '#ff6a4a', '#8fd16a'
+# ---------------------------------------------------------------- sections
+SECS = []
+def sec(sid, tagt, title, body, toc=None, cls='', chap='', newpage=True, sub=''):
+    SECS.append(dict(id=sid, tag=tagt, title=title, body=body, toc=toc, cls=cls, chap=chap, newpage=newpage, sub=sub))
 
 
-def ult_diagram(rc):
-    X = C.ULT(rc)
-    if rc == 'human':
-        return hexmap(lambda q, r: RED if r == 0 and q > 0 else None, [(-4, 0, LORD, 'L'), (-1, 0, FOE, 'ศ'), (2, 0, FOE, 'ศ'), (5, 0, FOE, 'ป'), (0, -2, FOE, 'ศ')], cx=110,
-                      legend='แนวตรงจากลอร์ด (L) ถึงกำแพง โดนทุกตัวในแนว (ศ = ศัตรู, ป = ป้อม) ตัวนอกแนวไม่โดน')
-    if rc == 'demon':
-        return hexmap(lambda q, r: RED if 0 < hd(q, r) <= X['r'] else None, [(0, 0, LORD, 'L'), (2, -1, FOE, 'ศ'), (-1, 3, FOE, 'ศ'), (4, -1, FOE, 'ศ')],
-                      legend=f'เลือกศัตรู 1 ตัวในวงสีแดง ({X["r"]} ช่อง) ตัวที่อยู่นอกวงเลือกไม่ได้')
-    if rc == 'mage':
-        g = (5, -2)
-        return hexmap(lambda q, r: RED if hd(q, r, *g) <= X['r'] else (GREEN if hd(q, r, -2, 1) <= X['gang'] else None),
-                      [(-2, 1, LORD, 'L'), (-1, 0, ALLY, 'พ'), (-3, 3, ALLY, 'พ'), (0, 1, ALLY, 'พ'), (g[0], g[1], GOLD[1], 'G'), (6, -2, FOE, 'ศ'), (4, -3, FOE, 'ศ'), (6, -1, FOE, 'ศ')], cx=120, size=11,
-                      legend=f'พวก (พ) ในวงเขียว {X["gang"]} ช่องรอบลอร์ดวาร์ปตามไปที่ประตู (G) · ดาวตกโดนศัตรูในวงแดง {X["r"]} ช่องรอบประตู')
-    if rc == 'dino':
-        return hexmap(lambda q, r: RED if 0 < hd(q, r) <= X['eatR'] else (GOLD if hd(q, r) == X['roarR'] else None),
-                      [(0, 0, LORD, 'L'), (1, 0, FOE, 'ศ'), (-1, 2, FOE, 'ศ'), (0, -2, FOE, 'ล'), (3, -3, FOE, 'ศ'), (-3, 1, FOE, 'ศ')],
-                      legend=f'วงแดง ({X["eatR"]} ช่อง): นักรบถูกกิน ลอร์ด (ล) โดนดาเมจ · วงทอง ({X["roarR"]} ช่อง): มึนงงอย่างเดียว')
-    if rc == 'beast':
-        return '<div class="bigword">ทั้งแผนที่</div><div class="hcap">ไม่มีระยะ ไม่ต้องเล็ง ศัตรูทุกตัวบนแผนที่โดนพร้อมกัน</div>'
-    if rc == 'fish':
-        chips = ''.join(f'<div class="chip2 {c}">{t}</div><div class="arr">→</div>' for t, c in [('ร่าย 1<br>เปียก ×1', ''), ('ร่าย 2<br>เปียก ×2', ''), (f'ร่าย 3<br>น้ำท่วม', 'hot'), ('แห้ง<br>1 รอบ', 'cool')]) + '<div class="chip2">เปียก<br>×1 ได้อีก</div>'
-        return f'<div class="flow">{chips}</div><div class="hcap">ทุกครั้งที่ร่าย ศัตรูเปียกเพิ่ม 1 ชั้น ครบ {X["max"]} ชั้นน้ำท่วมแล้วพัก</div>'
-    if rc == 'fairy':
-        t = ''.join(f'<div class="chip2 {"cool" if i < X["wing"] else ""}">{"กดปีก" if i == 0 else f"เทิร์น +{i}"}<br>{"บินอยู่" if i < X["wing"] else "ลงพื้น"}</div>' for i in range(X['wing'] + 1))
-        return f'<div class="flow">{t}</div><div class="hcap">นับเฉพาะเทิร์นของลอร์ดแฟรี่เอง ระหว่างบินหลบการโจมตี {" / ".join(str(round(x*100))+"%" for x in lit["wingDodge"])}</div>'
-    return ''
-
-# ---------------------------------------------------------------- pages
-PAGES = []   # dict(tag, title, body, chap, toc, cls)
-def page(tagt, title, body, chap='', toc=None, cls='', sub=''):
-    PAGES.append(dict(tag=tagt, title=title, body=body, chap=chap, toc=toc, cls=cls, sub=sub))
+def mk(sid):
+    return f'<span class="mk">@@{sid}@@</span>'
 
 
-# ---------- cover
-chips = ''.join(f'<span class="rchip" style="border-color:{RCOL[rc]};color:{RCOL[rc]}">{RTH[rc]}</span>' for rc in RC)
-PAGES.append(dict(cls='cover', body=f'''
-<div class="cv-top">{tag('PATCH 3.2')}</div>
+# ================================================================ COVER
+lords = ''.join(f'<div class="cvl" style="--rc:{RCOL[rc]}">{bigico(SK[rc] + "0", "lordico", RTH[rc])}<b>{RTH[rc]}</b><small>{C.un(rc)}</small></div>' for rc in RC)
+COVER = f'''
+<div class="cv-top">{tag('PATCH 4.0')}<span class="cv-tr">13 เผ่า · 39 สายลอร์ด</span></div>
 <div class="cv-mid"><div class="cv-t">Blood Isles</div><div class="cv-th">เกาะโลหิต</div>
-<div class="cv-s">คู่มือตัวละครและวิกิ</div>
-<div class="cv-d">ลอร์ดทั้ง 7 เผ่า · อัลติทุกตัว · นักรบทุกตัว · ตัวเลขต้นเกม กลางเกม เลทเกม พร้อมตัวคูณ</div>
-<div class="cv-chips">{chips}</div></div>
+<div class="cv-s">คู่มือตัวละคร 4.0</div>
+<div class="cv-d">ลอร์ดทั้ง 13 เผ่า · อัลติ · นักรบทุกตัวพร้อมไอคอน · สายลอร์ด (Ascension) ทั้ง 39 สาย · แผนการเล่นรายเผ่าและรายสาย</div></div>
+<div class="cv-lords">{lords}</div>
 <div class="cv-ph">{''.join(f'<div class="cvp p{i}"><b>{PHN[i]}</b><span>{PHR[i]}</span></div>' for i in range(3))}</div>
-<div class="cv-foot">ตัวเลขทุกตัวดึงจากโค้ดเกมจริง (core.js) ตอนสร้างเล่ม</div>'''))
+<div class="cv-foot">ตัวเลขทุกตัวดึงจากโค้ดเกมจริง (core.js) ตอนสร้างเล่ม · ชื่อและข้อความในเกมจาก lang-th.js</div>'''
 
-# ---------- how to read (TOC filled in later)
+# ================================================================ HOW TO READ + TOC
 howto = f'''
 <div class="two"><div>
 <h2>เล่มนี้มีอะไร</h2>
-<p>ครึ่งแรกเป็น<b>วิกิ</b>: กติกา ช่วงเกม ตัวคูณ วิธีคิดดาเมจ ป้อม เน็กซัส เซราฟีน ร้านค้า ครึ่งหลังเป็น<b>คู่มือรายเผ่า</b> 7 บท แต่ละบทมีการ์ดลอร์ด อัลติแบบละเอียดทีละขั้น การ์ดนักรบทุกตัว สิ่งก่อสร้างประจำเผ่า ลำดับการสร้าง และแผนการเล่นต้น กลาง เลท</p>
+<p>เล่มนี้แบ่งเป็น 3 ส่วน <b>ส่วนที่ 1 กติกาและระบบ</b> อธิบายทุกอย่างที่ทุกเผ่าใช้ร่วมกันตาม Patch 4.0: เทิร์นและลูกเต๋า ช่วงเกม เศรษฐกิจ ระบบสายลอร์ด หอและกำแพงเน็กซัส ขีดจำกัดซัมมอน ไอเท็ม และแผนการเล่นทั่วไป
+<b>ส่วนที่ 2 ภาพรวม 13 เผ่า</b> เทียบทุกเผ่าในหน้าเดียว <b>ส่วนที่ 3 คู่มือรายเผ่า</b> 13 บท แต่ละบทมีลอร์ด อัลติ นักรบทุกตัวพร้อมไอคอน สิ่งก่อสร้าง แผนการเล่นทั้งเกม สายลอร์ดทั้ง 3 สายพร้อมแผนของแต่ละสาย และคู่แข่ง</p>
 <h2>สีของช่วงเกม</h2>
 <div class="legend3">{''.join(f'<div class="lg p{i}"><b>{PHN[i]}</b><span>{PHR[i]}</span><i>{["เช้า", "เย็น", "กลางคืน"][i]}</i></div>' for i in range(3))}</div>
 <p>ตัวเลขทุกตารางเรียง <span class="pv p0">ต้น</span> / <span class="pv p1">กลาง</span> / <span class="pv p2">เลท</span> ตามสีนี้เสมอ</p>
+<h2>สีของสายลอร์ด</h2>
+<div class="chips">{''.join(f'<span class="pchip" style="--pc:{PCOL[r]}">{PROLE[r]} <small>{r}</small></span>' for r in PCOL)}</div>
+<p>ทุกเผ่ามี 3 สาย: <b>ทลายป้อม</b> (บุกหอและเน็กซัส ถึกขึ้น) <b>นักฆ่า</b> (ล่าลอร์ดและแนวหลัง) และ<b>ซัพพอร์ต</b> (ฮีล โล่ คุมพื้นที่) สีนี้ใช้ทั้งเล่ม</p>
 <h2>อ่านตัวคูณยังไง</h2>
-<p>ค่าในโค้ดเป็นค่าฐาน (ต้นเกม) แล้วคูณด้วยตัวคูณตามช่วงเกม ตัวเลขเล็กใต้ค่าบอกตัวคูณและที่มา เช่น</p>
-<div class="ex"><span class="pv p2">{f(C.dmg('h_carry', 2))}</span><small class="mm">{mf(UNITS['h_carry']['tier']['d']['m'][2])} แครี่</small></div>
-<p>แปลว่า ดาเมจ{C.n('h_carry')}ช่วงเลท = ค่าฐาน {f(UNITS['h_carry']['d'])} × {UNITS['h_carry']['tier']['d']['m'][2]:g} ตามกฎของสายแครี่ ที่มามี 3 แบบ: <b>ทั่วไป</b> (ทุกตัว) <b>สาย</b> (ตามบทบาท) และ<b>เฉพาะตัว</b> (ลอร์ดบางเผ่า) ดูตารางเต็มหน้า "ช่วงเกมและตัวคูณ"</p>
+<p>ค่าในโค้ดเป็นค่าฐาน (ต้นเกม) แล้วคูณด้วยตัวคูณตามช่วงเกม ตัวเลขเล็กใต้ค่าบอกตัวคูณและที่มา เช่น
+<span class="pv p2">{f(C.dmg('h_carry', 2))}</span> <small>{mf(UNITS['h_carry']['tier']['d']['m'][2])} สายแครี่</small> คือดาเมจ{C.n('h_carry')}ช่วงเลท = ค่าฐาน {f(UNITS['h_carry']['d'])} × {UNITS['h_carry']['tier']['d']['m'][2]:g}</p>
 </div><div>
-<h2>คำที่ใช้</h2>
-{table(['คำ', 'ความหมาย'], [['ลอร์ด', 'ตัวผู้เล่น ตาย = ตกรอบ ใช้อัลติได้ตัวเดียว'], ['นักรบ', 'ยูนิตที่ซื้อจากค่ายทหาร (ไม่รวมลอร์ด)'],
-    ['เทิร์น / รอบ', 'เทิร์น = ตาของผู้เล่นหนึ่งคน · รอบ = ทุกคนเล่นครบหนึ่งตา'], ['ช่อง', 'ช่องหกเหลี่ยมบนแผนที่ ระยะนับเป็นช่อง'],
-    ['ดาเมจจริง', 'ไม่หักเกราะ ไม่โดนโล่ซับ หลบไม่ได้'], ['เกราะ', 'ลดดาเมจทุกครั้งที่โดนตีเป็นจำนวนคงที่']], 'small')}
 <h2>สารบัญ</h2>
 %%TOC%%
 </div></div>'''
-page('HOW TO READ', 'วิธีอ่านคู่มือเล่มนี้', howto, toc=None)
 
-# ---------- wiki 1: basics
+# ================================================================ PART 1: RULES
 inc_rows = [[f"{x['n']} คน", ' / '.join(f(v) for v in x['pay'])] for x in N['income']]
-basics = f'''
-<div class="two"><div>
-<h2>เป้าหมาย</h2>
-<p>ทุกคนเริ่มด้วย<b>ลอร์ด</b> <b>เน็กซัส</b> และ<b>{C.n('b_barr')}</b> ถ้า<b>ลอร์ดตาย</b> ผู้เล่นคนนั้นตกรอบ และทุกอย่างของเขาหายไปทันที คนสุดท้ายที่เหลือชนะ ถ้า<b>เน็กซัสแตก</b> ยังไม่ตกรอบ แต่บ่อน้ำแห้ง สร้างอะไรเพิ่มไม่ได้ และลอร์ดเริ่มโดนคำสาป (หน้า ของวิเศษ และเมื่อเน็กซัสแตก)</p>
-<h2>หนึ่งเทิร์น</h2>
-{ol([f'ทอยลูกเต๋า 1 ลูก ทุกยูนิตเดินได้ไม่เกินแต้มที่ทอย (สายป่าเดิน 2 เท่า เลวีอาธาน +1 {C.n("m_jung")}เดิน {UNITS["m_jung"]["walk"]} ช่องเสมอ) แบ่งเดินหลายช่วงได้',
-     f'ยูนิตแต่ละตัวตีได้ {K["HITS"]} ครั้งต่อเทิร์น ตีแล้วเดินต่อไม่ได้',
-     f'ทุก {lit["ultEvery"]} แต้มของผลรวมลูกเต๋าในเทิร์น = ลอร์ดใช้อัลติได้ 1 ครั้ง (ทอยได้ {lit["ultEvery"]} = 1 ครั้ง, รวม {lit["ultEvery"] * 2} = 2 ครั้ง)',
-     f'ซื้อของเพิ่มได้ตลอดเทิร์น ยูนิตที่เพิ่งซื้อจะเกิดข้างค่ายทหาร และเดิน/ตีได้เทิร์นถัดไป',
-     f'ลูกเต๋าต้องสาปทอยเพิ่มได้ รวมไม่เกิน {K["DICE_TURN"]} ลูกต่อเทิร์น และซื้อได้ {K["DICE_GAME"]} ลูกต่อเกม'])}
-<div class="note">รอบที่ 1 คือรอบพักรบ: ตีไม่ได้ ป้อมไม่ยิง ใช้อัลติและระเบิดไม่ได้ และยังไม่มีใครได้รายได้</div>
-<h2>ทรัพยากร</h2>
-{table(['', 'ค่า'], [['เริ่มเกม', f"ทอง {f(K['START'])} · อาหาร {N['startInv']['f']} · พลังงาน 0 · {TH['GOODS']['potion']['n']} {N['startInv']['potion']} ขวด"],
-    ['อาหารต่อเทิร์น', f"{N['food']['base']} (มนุษย์ +{N['food']['human']}) + {N['food']['farm']} ต่อ{C.n('b_farm')}"],
-    ['พลังงานต่อเทิร์น', f"0 (จอมเวท +{N['energy']['mage']}) + {N['energy']['furnace']} ต่อ{C.n('b_power')}"],
-    ['ทองต่อเทิร์น', 'ตามอันดับทรัพย์สิน คนจนสุดได้มากสุด (ตารางขวา)'],
-    ['โซนกลาง', f"ลอร์ดยืนใน {K['ZONE_R']} ช่องจากจุดกลางตอนเริ่มเทิร์น +{K['ZONE_PAY']} ทอง จนถึงก่อนรอบ {K['WAKE']}"]], 'small', ['32%', '68%'])}
-</div><div>
-<h2>รายได้ตามความจน</h2>
-<p>ตั้งแต่รอบ 2 ทุกต้นเทิร์นได้ทองตามอันดับทรัพย์สิน (ทอง + ราคายูนิตและสิ่งก่อสร้าง + ของในกระเป๋า) คนจนสุดได้มากสุด ห่างกันขั้นละ {K['STEP']} เฉลี่ย {K['PAY']}</p>
-{table(['ผู้เล่น', 'จนสุด → รวยสุด'], inc_rows, 'small')}
-<h2>ค่าหัว</h2>
-{table(['ฆ่า', 'ได้ทอง'], [['นักรบ / สิ่งก่อสร้าง', 'เท่าราคาซื้อของมัน'], ['ลอร์ด หรือเน็กซัส', f(K['HEAD'])],
-    [f"{C.n('a_jung')}ที่ฟักฟรี", f(lit['wildBounty'])], ['เซราฟีน', f"{f(K['BOUNTY'])} + พร x2"],
-    [C.n('c_hound'), f(UNITS['c_hound']['p'])], [C.n('c_golem'), f(UNITS['c_golem']['p'])]], 'small')}
-<h2>หีบสมบัติ</h2>
-<p>เริ่มเกมมีหีบใกล้บ้านทุกคน 1 ใบ (ห่างเน็กซัส {lit['chestStartD']} ช่อง) ทุกท้ายรอบเกิดใหม่สูงสุด {lit['chestNew']} ใบ (บนแผนที่ไม่เกิน {lit['chestCap']}) เดินทับเพื่อเปิด:
-{lit['chestGoldOdds'] * 10}% ได้ทอง {lit['chestGoldLo']}–{lit['chestGoldLo'] + (lit['chestGoldN'] - 1) * lit['chestGoldStep']} · {(10 - lit['chestGoldOdds']) * 5}% {TH['GOODS']['die']['n']} · {(10 - lit['chestGoldOdds']) * 5}% {TH['GOODS']['potion']['n']}</p>
-<h2>สิ่งก่อสร้างพื้นฐาน</h2>
-{table(['', 'ราคา', 'สูงสุด', 'เลือด', 'ผล'], [[C.n(u['k']), f"{u['p']} ทอง", u['max'], f(u['hp']), TH['KIND'][u['k']]['t']] for u in N['basic']] +
-    [['ป้อม (ทุกเผ่า)', f"{N['towers'][0]['p']} ทอง", N['towers'][0]['max'], 'ตามเผ่า', f"ยิงศัตรูในระยะ {N['tw']['towerR']} ช่อง"],
-     ['ประจำเผ่า', f"{UNITS['b_dragon']['p']} ทอง {UNITS['b_dragon']['f']} อาหาร {UNITS['b_dragon']['e']} พลังงาน", 1, f(UNITS['b_dragon']['hp']), 'ดูบทของแต่ละเผ่า']], 'small', ['20%', '17%', '10%', '12%', '41%'])}
-<p class="foot">สร้างได้เฉพาะช่องที่ห่างเน็กซัส {lit["buildMin"]}–{lit["buildMax"]} ช่อง (6 ช่องที่ติดเน็กซัสคือบ่อน้ำ สร้างไม่ได้)</p>
-</div></div>'''
-page('WIKI', 'พื้นฐานการเล่น', basics, toc='พื้นฐานการเล่น')
+nx = N['nexus']; TW = N['tw']; G_ = N['GOODS']
 
-# ---------- wiki 2: phases and multipliers
-def trow(name, arr, use):
-    return [name] + phv(arr, mf) + [use]
+basics = f'''
+<p class="lead">ทุกคนเริ่มเกมด้วย<b>ลอร์ด</b> 1 ตัว <b>เน็กซัส</b> 1 หลังที่มี<b>กำแพงประจำเผ่า</b>ล้อม และ<b>{C.n('b_barr')}</b> 1 หลัง
+เป้าหมายมีข้อเดียว: เป็นคนสุดท้ายที่ลอร์ดยังยืนอยู่ ลอร์ดตายเมื่อไหร่ ผู้เล่นคนนั้นตกรอบทันที และทุกอย่างของเขาหายไปจากแผนที่</p>
+<div class="two"><div>
+<h2>{ico('hlord0', title='')}ลอร์ด หัวใจของทุกอย่าง</h2>
+{ul([f'ลอร์ดเป็นทั้งตัวละครหลักและ "ชีวิต" ของผู้เล่น ลอร์ดตาย = แพ้ แม้เน็กซัสจะเลือดเต็ม',
+     f'ลอร์ดทุกเผ่ามีค่าฐานเท่ากัน: ระยะ {C.L("human")["r"]} ช่อง คริ {C.pct(C.L("human")["cr"])} เกราะ {f(C.L("human")["arm"])} ความต่างอยู่ที่ตัวคูณตามช่วงเกม อัลติ พาสซีฟเผ่า และสายลอร์ดที่เลือก',
+     f'ลอร์ดเป็นตัวเดียวที่กดอัลติได้ (ทุก {lit["ultEvery"]} แต้มของลูกเต๋าในเทิร์น = 1 ครั้ง) และขว้างถังดินระเบิดได้',
+     f'ตั้งแต่รอบ {K["ASC_PICK"]} ลอร์ดเลือก<b>สายลอร์ด</b>ได้ 1 ใน 3 สาย ได้พาสซีฟและอัลติร่างใหม่ (บทระบบสายลอร์ด)'])}
+<h2>{ico('b_core')}เน็กซัส</h2>
+{ul([f'เลือด {f(nx["hp"])} ไม่สเกลตามช่วงเกม ยิงศัตรูที่เข้าระยะ {TW["nexusR"]} ช่องด้วยดาเมจจริง ยิงตัวบินได้',
+     '6 ช่องที่ติดเน็กซัสคือ<b>บ่อน้ำ</b> ฮีลยูนิตของเจ้าของทุกต้นเทิร์นของผู้เล่นทุกคน',
+     '<b>เน็กซัสแตกยังไม่ตกรอบ</b> แต่บ่อน้ำแห้ง สร้างอะไรเพิ่มไม่ได้ และตั้งแต่รอบคำสาป ลอร์ดจะโดนคำสาปแทน',
+     'Patch 4.0: เน็กซัสทุกหลังมีกำแพงล้อม ต้องพังกำแพงอย่างน้อย 1 ชิ้นก่อนจึงทำร้ายเน็กซัสได้ (บทหอ เน็กซัส และกำแพง)'])}
+</div><div>
+<h2>เริ่มเกมมีอะไร</h2>
+{table(['', 'ค่า'], [['ทอง', f(K['START'])], ['อาหาร', f(N['startInv']['f'])], ['พลังงาน', '0'],
+    [f"{ico('potion')}{TH['GOODS']['potion']['n']}", f"{N['startInv']['potion']} ขวด"], [f"{ico('b_barr')}{C.n('b_barr')}", '1 หลัง (ห่างเน็กซัส 2 ช่อง)'],
+    [f"{ico('b_core')}เน็กซัส + กำแพง", 'กำแพงวงห่าง 2 ช่อง มีประตูหันเข้ากลางแผนที่']], 'small', ['42%', '58%'])}
+<h2>คำที่ใช้บ่อย</h2>
+{table(['คำ', 'ความหมาย'], [['ลอร์ด', 'ตัวผู้เล่น ตาย = ตกรอบ ใช้อัลติได้ตัวเดียว'], ['นักรบ', 'ยูนิตที่ซื้อจากค่ายทหาร (ไม่รวมลอร์ด)'],
+    ['ซัมมอน', 'ยูนิตที่เกิดฟรีจากสกิลหรือสิ่งก่อสร้าง ไม่ได้ซื้อ'],
+    ['เทิร์น / รอบ', 'เทิร์น = ตาของผู้เล่นหนึ่งคน · รอบ = ทุกคนเล่นครบหนึ่งตา'], ['ช่อง', 'ช่องหกเหลี่ยม ระยะนับเป็นช่อง'],
+    ['ดาเมจจริง', 'ไม่หักเกราะ ไม่โดนโล่ซับ หลบไม่ได้'], ['เกราะ', 'ลดดาเมจทุกครั้งที่โดนตีเป็นจำนวนคงที่'],
+    ['สายลอร์ด', f'Ascension: เลือก 1 ใน 3 สายตั้งแต่รอบ {K["ASC_PICK"]} ขั้นสุดตั้งแต่รอบ {K["ASC_TOP"]}']], 'small gl', ['28%', '72%'])}
+</div></div>'''
+
+turn = f'''
+<p class="lead">หนึ่งเทิร์นของคุณมีลำดับตายตัว: <b>ทอย → เดิน → ตี → ซื้อ</b> แต่ซื้อของได้ตลอดเทิร์น และเดินแบ่งเป็นหลายช่วงได้ ความเข้าใจเรื่องลูกเต๋าคือเรื่องที่สำคัญที่สุดในเกมนี้ เพราะลูกเต๋าคุมทั้งระยะเดินและจำนวนอัลติ</p>
+<div class="flow big">{''.join(f'<div class="chip2 {c}"><b>{a}</b><br>{b}</div><div class="arr">→</div>' for a, b, c in [('1 ทอย', 'ลูกเต๋า 1 ลูก', 'hot'), ('2 ลูกเต๋าต้องสาป', f'เพิ่มได้ถึง {K["DICE_TURN"]} ลูก', ''), ('3 เดิน', 'ไม่เกินแต้มรวม', ''), ('4 ตี / อัลติ', f'ตัวละ {K["HITS"]} ครั้ง', ''), ('5 ซื้อ / สร้าง', 'ได้ตลอดเทิร์น', 'cool')])}<div class="chip2">จบเทิร์น</div></div>
+<div class="two"><div>
+<h2>{ico('die')}ลูกเต๋าและการเดิน</h2>
+{ol([f'ทอยลูกเต๋า 1 ลูก ทุกยูนิตเดินได้ไม่เกินแต้มรวมของเทิร์น แบ่งเดินหลายช่วงได้ เช่นเดิน 2 ช่อง แล้วเดินต่ออีก 3',
+     f'นักรบสายป่าเดิน 2 เท่าของแต้ม บางตัวเดินระยะคงที่ เช่น{ico("m_jung")}{C.n("m_jung")}เดิน {UNITS["m_jung"]["walk"]} ช่องเสมอ เลวีอาธานเดิน +1',
+     f'<b>ลูกเต๋าต้องสาป</b> ({G_["die"]["p"]} ทอง) ทอยเพิ่มได้หลังทอยลูกแรก แต้มบวกเข้ากองรวม รวมไม่เกิน {K["DICE_TURN"]} ลูกต่อเทิร์น และซื้อได้ {K["DICE_GAME"]} ลูกต่อเกม',
+     'ยูนิตที่ตีแล้วเดินต่อไม่ได้ ดังนั้น<b>เดินให้เสร็จก่อนตี</b>เสมอ'])}
+<h2>อัลติ: ทุก {lit['ultEvery']} แต้ม = 1 ครั้ง</h2>
+{table(['แต้มรวมในเทิร์น', 'อัลติ'], [[f'1–{lit["ultEvery"] - 1}', '0'], [f'{lit["ultEvery"]}–{lit["ultEvery"] * 2 - 1}', '1'], [f'{lit["ultEvery"] * 2}–{lit["ultEvery"] * 3 - 1}', '2'], [f'{lit["ultEvery"] * 3}', '3']], 'small num', ['60%', '40%'])}
+{ul([f'ทอยได้ 4–5: ทอยลูกเต๋าต้องสาปเพิ่มเพื่อให้ถึง {lit["ultEvery"]} · รวม 9–11: ลูกที่ 3 เพื่อไปถึง {lit["ultEvery"] * 2} (อัลติ 2 ครั้ง)',
+     'กดอัลติแล้วลอร์ดตีปกติไม่ได้ในเทิร์นนั้น แต่<b>ตีก่อนแล้วค่อยกดอัลติ</b>ได้ในหลายเผ่า อ่านขั้นตอนอัลติของแต่ละเผ่าในบทของเผ่า',
+     'มนุษย์: ทอยได้ 6 ลูกเดียว (ไม่ใช้ลูกเต๋าต้องสาป) จะเป็นท่าพิเศษ กากบาทพิฆาต (ดูบทมนุษย์)'])}
+</div><div>
+<h2>การโจมตี</h2>
+{ul([f'ยูนิตแต่ละตัวตีได้ {K["HITS"]} ครั้งต่อเทิร์น เฉพาะเป้าในระยะของมัน',
+     'ยูนิตที่เพิ่งซื้อเกิดข้างค่ายทหาร เดินและตีได้ตั้งแต่เทิร์นถัดไป',
+     '<b>รอบที่ 1 คือรอบพักรบ</b>: ตีไม่ได้ หอไม่ยิง ใช้อัลติและระเบิดไม่ได้ ยังไม่มีใครได้รายได้',
+     'ปุ่ม AUTO (หรือ F) หลังทอย: ทุกยูนิตเดินเข้าหาศัตรูที่ใกล้สุดแล้วตี สะดวกแต่อาจเดินเข้าระยะหอฟรี'])}
+<h2>ม้าและการขนยูนิต</h2>
+<p>{ico('h_jung')}{C.n('h_jung')} และยูนิตขนส่งของบางเผ่าพาพวก 1 ตัวเดินไปด้วย (ยกเว้นแทงก์) ยืนข้างกัน กดขี่ แล้วกดวาง ผู้โดยสารรอดแม้พาหนะตาย ใช้ส่งแครี่หรือลอร์ดเข้าจุดอัลติ</p>
+<h2>เวลา</h2>
+<p>แต่ละคนมี 30, 60 หรือ 90 วินาทีต่อเทิร์น (เลือกก่อนเริ่มเกม) นาฬิกาหยุดระหว่างแอนิเมชัน หมดเวลาเทิร์นจะส่งต่ออัตโนมัติ คิดแผนระหว่างเทิร์นคนอื่น</p>
+{note('ลำดับที่ดีในหนึ่งเทิร์น: 1) ดูว่าหอศัตรูต่อคิวใครไว้ 2) ทอยและตัดสินใจเรื่องลูกเต๋าต้องสาป 3) เดินตัวแทงก์เข้าก่อน 4) เดินตัวตีตาม 5) ตีให้ตาย 6) อัลติ 7) ซื้อของปิดเทิร์น')}
+</div></div>'''
+
+def trow(name, arr, use): return [name] + phv(arr, mf) + [use]
 tier_rows = [trow('<b>ทั่วไป</b> เลือด', TIER['all']['hp'], 'ลอร์ดและนักรบทุกตัวที่ไม่มีกฎเฉพาะ'),
              trow('<b>ทั่วไป</b> ดาเมจ', TIER['all']['d'], 'การตีปกติของลอร์ดและนักรบ'),
-             trow('<b>ทั่วไป</b> อัลติ', TIER['all']['ult'], 'ดาเมจอัลติ (สาปนิรันดร์เป็น % ไม่ใช้)'),
-             trow('<b>ทั่วไป</b> ป้อม/เน็กซัส', TIER['all']['tw'], 'กระสุนป้อมและเน็กซัส')]
+             trow('<b>ทั่วไป</b> อัลติ', TIER['all']['ult'], 'ดาเมจอัลติและสกิลที่สเกลตามอัลติ'),
+             trow('<b>ทั่วไป</b> หอ/เน็กซัส', TIER['all']['tw'], 'กระสุนหอและเน็กซัส')]
 for role, d in TIER['role'].items():
     for st, arr in d.items():
-        tier_rows.append(trow(f"สาย<b>{ROLE[role]}</b> {'เลือด' if st == 'hp' else 'ดาเมจ'}", arr, f'นักรบสาย{ROLE[role]}ทุกเผ่า'))
-SN = {'hp': 'เลือด', 'd': 'ดาเมจ', 'ult': 'อัลติ', 'tw': 'ป้อม'}
+        tier_rows.append(trow(f"สาย<b>{ROLE.get(role, role)}</b> {'เลือด' if st == 'hp' else 'ดาเมจ'}", arr, f'นักรบสาย{ROLE.get(role, role)}ทุกเผ่า'))
+SN = {'hp': 'เลือด', 'd': 'ดาเมจ', 'ult': 'อัลติ', 'tw': 'หอ'}
 for k, d in TIER['k'].items():
-    rc = next(r for r in RC if N['races'][r]['lord']['skin'] == k)
+    rc = next((r for r in RC if SK[r] == k), None)
     for st, arr in d.items():
-        tier_rows.append(trow(f"<b>ลอร์ด{RTH[rc]}</b> {SN[st]}", arr, 'เฉพาะลอร์ดเผ่านี้'))
+        tier_rows.append(trow(f"{ico(k + '0') if rc else ''}<b>{'ลอร์ด' + RTH[rc] if rc else src_th('k:' + k)}</b> {SN.get(st, st)}", arr, 'เฉพาะตัวนี้'))
 lord_rows = []
 for rc in RC:
     L = C.L(rc)
-    lord_rows.append([f"<b style='color:{RCOL[rc]}'>{RTH[rc]}</b>"] + [c for s in ('hp', 'd') for c in (' / '.join(f(v) for v in L['ph'][s]), f"{' / '.join(mf(x) for x in L['tier'][s]['m'])}<small class='mm'>{src_th(L['tier'][s]['src'])}</small>")] +
-                     [f"{' / '.join(mf(x) for x in L['tier']['ult']['m'])}<small class='mm'>{src_th(L['tier']['ult']['src'])}</small>"])
+    lord_rows.append([f"{ico(SK[rc] + '0')}<b style='color:{RCOL[rc]}'>{RTH[rc]}</b>"] + [' / '.join(f(v) for v in L['ph'][s]) for s in ('hp', 'd')] +
+                     [' / '.join(mf(x) for x in L['tier']['ult']['m'])])
 phases = f'''
 <div class="tl3">{''.join(f'<div class="ph3 p{i}"><b>{PHN[i]}</b><span>{PHR[i]}</span></div>' for i in range(3))}</div>
-<p>ตอนขึ้นรอบ {PA[0]} และรอบ {PA[1]} เกมประกาศช่วงใหม่ ลอร์ดและนักรบทุกตัว<b>เลือดสูงสุดเพิ่มขึ้นและเปอร์เซ็นต์เลือดคงเดิม</b> (ตัวที่เหลือครึ่งหลอดก็ยังครึ่งหลอด) ดาเมจ อัลติ และกระสุนป้อมเปลี่ยนตามช่วงทันที ส่วน<b>สิ่งก่อสร้าง สัตว์ป่า และเซราฟีนไม่สเกล</b></p>
+<p class="lead">เกมแบ่งเป็น 3 ช่วง ตอนขึ้นรอบ {PA[0]} และรอบ {PA[1]} เกมประกาศช่วงใหม่ ลอร์ดและนักรบทุกตัว<b>เลือดสูงสุดเพิ่มขึ้นโดยเปอร์เซ็นต์เลือดคงเดิม</b> (ตัวที่เหลือครึ่งหลอดก็ยังครึ่งหลอด) ดาเมจ อัลติ และกระสุนหอเปลี่ยนทันที
+ส่วน<b>สิ่งก่อสร้าง กำแพง สัตว์ป่า และเซราฟีนไม่สเกล</b> ช่วงเกมยังผูกกับระบบสายลอร์ด: รอบ {K['ASC_PICK']} เลือกสายได้ และรอบ {K['ASC_TOP']} ได้พลังขั้นสุด</p>
+<div class="two"><div>
+<h2>แต่ละช่วงเกิดอะไรขึ้น</h2>
+{table(['ช่วง', 'เหตุการณ์สำคัญ'], [
+    [f'<span class="pv p0">{PHN[0]}</span>', f'รอบ 1 พักรบ · โซนกลางจ่ายทองถึงก่อนรอบ {K["WAKE"]} · รอบ {K["WAKE"]} เซราฟีนตื่น · ปูเศรษฐกิจ เก็บหีบ ตั้งหอ'],
+    [f'<span class="pv p1">{PHN[1]}</span>', f'รอบ {K["ASC_PICK"]}: การ์ดสายลอร์ด 3 ใบขึ้น เลือกหรือข้ามได้ · แย่งเซราฟีนและพร x2 · เริ่มกดดันหอ'],
+    [f'<span class="pv p2">{PHN[2]}</span>', f'รอบ {K["ASC_TOP"]}: พลังขั้นสุดของสาย · แครี่และแทงก์สเกลสูงสุด · รอบ {K["CURSE"]} คำสาปเริ่มกัดเน็กซัส']], 'small', ['22%', '78%'])}
+<h2>ลำดับการเลือกตัวคูณ</h2>
+<p>ถ้ามีกฎ<b>เฉพาะตัว</b> (เช่นลอร์ดบางเผ่า) ใช้อันนั้น ไม่มีก็ใช้กฎ<b>ตามสาย</b>ของนักรบ ไม่มีอีกก็ใช้กฎ<b>ทั่วไป</b> แต่ละค่าเลือกแยกกัน เช่นแครี่ใช้ดาเมจตามสาย แต่เลือดใช้ค่าทั่วไป</p>
+</div><div>
+<h2>อ่านตารางยังไง</h2>
+<p>ตารางด้านล่างคือตัวคูณทุกตัวในเกม แถว<b>ทั่วไป</b>ใช้กับทุกตัวที่ไม่มีกฎอื่น แถว<b>สาย</b>ใช้กับนักรบตามบทบาท แถว<b>ลอร์ด</b>คือลอร์ดที่มีตัวคูณของตัวเอง (ส่วนใหญ่เป็นตัวคูณอัลติ)</p>
+<p class="foot">ข้อความในเกมแสดงค่าฐาน (ต้นเกม ×1) ตัวเลขจริงตอนกลางและเลทดูในเล่มนี้</p>
+</div></div>
 <h2>ตารางตัวคูณทั้งหมด</h2>
-{table(['กฎ', *phh(), 'ใช้กับ'], tier_rows, 'tier', ['26%', '13%', '13%', '13%', '35%'])}
-<p><b>ลำดับการเลือกตัวคูณ:</b> ถ้ามีกฎ<b>เฉพาะตัว</b> (เช่นลอร์ดปีศาจ) ใช้อันนั้น ไม่มีก็ใช้กฎ<b>ตามสาย</b> ไม่มีอีกก็ใช้กฎ<b>ทั่วไป</b> แต่ละค่าเลือกแยกกัน เช่นแครี่ใช้ดาเมจตามสายแต่เลือดใช้ค่าทั่วไป สายมิดไม่มีกฎของตัวเองจึงใช้ค่าทั่วไปทั้งหมด</p>
-<p class="foot">ข้อความในเกมแสดงค่าฐาน (ต้นเกม ตัวคูณ ×1) ตัวเลขจริงตอนกลางและเลทเกมดูในเล่มนี้</p>
-<h2>ลอร์ดทั้ง 7 เผ่า</h2>
-{table(['เผ่า', 'เลือด ต้น / กลาง / เลท', 'ตัวคูณเลือด', 'ดาเมจ ต้น / กลาง / เลท', 'ตัวคูณดาเมจ', 'ตัวคูณอัลติ'], lord_rows, 'small', ['11%', '21%', '17%', '19%', '16%', '16%'])}
-<p class="foot">ลอร์ดทุกตัว: ระยะ {C.L('human')['r']} ช่อง คริ {C.pct(C.L('human')['cr'])} เกราะ {f(C.L('human')['arm'])} (เกราะไม่สเกล)</p>
-</div></div>'''
-page('WIKI', 'ช่วงเกมและตัวคูณ', phases, toc='ช่วงเกมและตัวคูณ')
+{table(['กฎ', *phh(), 'ใช้กับ'], tier_rows, 'tier small', ['34%', '14%', '14%', '14%', '24%'])}
+<h2>ลอร์ดทั้ง 13 เผ่า: เลือด ดาเมจ ตัวคูณอัลติ</h2>
+{table(['เผ่า', 'เลือด ต้น / กลาง / เลท', 'ดาเมจ ต้น / กลาง / เลท', 'ตัวคูณอัลติ'], lord_rows, 'small', ['22%', '30%', '26%', '22%'])}
+<p class="foot">ยังไม่รวมโบนัสจากสายลอร์ด (บางสายเพิ่มเลือดหรือเกราะ)</p>'''
 
-# ---------- wiki 3: damage rules
-armors = [[f'ลอร์ดทุกเผ่า', f(C.L('human')['arm'])]] + [[C.n(k), f(UNITS[k]['armEff'])] for k in ('h_tank', 'f_tank', 'z_tank')] + [['นักรบไดโนเสาร์ตัวอื่น', f(lit['dinoArmor'])]]
-Y, Nn, X_ = '<span class="yes">ได้</span>', '<span class="no">ไม่ได้</span>', '<span class="na">–</span>'
-matrix = [
-    ['ตีปกติ', Y, Y, Y, 'กันได้'],
-    ['อัลติที่เป็นดาเมจ', Y, Y, Y, 'กันได้'],
-    ['ถังดินระเบิด', Y, Y, Y, 'ไม่โดนลอร์ด'],
-    ['น้ำท่วม (ฝนครบ 3 ชั้น)', Y, Y, Y, 'กันได้'],
-    ['พิษ / ฝน ต่อเทิร์น', Nn, Y, Y, 'กันได้'],
-    ['สาปนิรันดร์ใส่ลอร์ด', Nn, Y, X_, 'กันได้'],
-    ['ฆ่าทันที (สาปนิรันดร์ใส่นักรบ, กลืนกิน)', Nn, Nn, Nn, 'กันได้'],
-    ['ป้อม / เน็กซัส (ดาเมจจริง)', Nn, Nn, Nn, 'ไม่เล็ง'],
-]
+econ = f'''
+<p class="lead">เกมนี้มีทรัพยากร 3 อย่าง: <b>ทอง</b> (ซื้อทุกอย่าง) <b>อาหาร</b> (จ่ายคู่กับทองตอนซื้อนักรบ) และ<b>พลังงาน</b> (ใช้กับสิ่งก่อสร้างประจำเผ่าและสกิลบางอย่าง)
+ระบบรายได้ออกแบบให้<b>คนที่ตามหลังได้มากกว่า</b> เกมจึงไม่จบเร็วเพราะใครนำนิดเดียว</p>
+<div class="two"><div>
+<h2>รายได้ตามความจน</h2>
+<p>ตั้งแต่รอบ 2 ทุกต้นเทิร์นได้ทองตามอันดับทรัพย์สิน (ทอง + ราคายูนิตและสิ่งก่อสร้าง + ของในกระเป๋า) คนจนสุดได้มากสุด ห่างกันขั้นละ {K['STEP']} เฉลี่ย {K['PAY']}</p>
+{table(['ผู้เล่น', 'จนสุด → รวยสุด'], inc_rows, 'small')}
+<p>ทองที่เก็บไว้นับเป็นทรัพย์สินเหมือนยูนิตที่ซื้อ การกักทองจึงไม่ทำให้ได้รายได้มากขึ้น ความต่างจริงมาจาก<b>การฆ่า</b>และการรักษายูนิตไม่ให้ตาย</p>
+<h2>ค่าหัว</h2>
+{table(['ฆ่า', 'ได้ทอง'], [['นักรบ / สิ่งก่อสร้าง', 'เท่าราคาซื้อของมัน'], [f"{ico('hlord0')}ลอร์ด หรือ {ico('b_core')}เน็กซัส", f(K['HEAD'])],
+    ['ซัมมอนที่เกิดฟรี', f(lit['wildBounty'])], ['เซราฟีน', f"{f(K['BOUNTY'])} + พร x2"],
+    [f"{ico('c_hound')}{C.n('c_hound')}", f(UNITS['c_hound']['p'])], [f"{ico('c_golem')}{C.n('c_golem')}", f(UNITS['c_golem']['p'])]], 'small')}
+<h2>โซนกลาง</h2>
+<p>ลอร์ดยืนในระยะ {K['ZONE_R']} ช่องจากจุดกลางแผนที่ตอนเริ่มเทิร์น ได้ +{K['ZONE_PAY']} ทอง จนถึงก่อนรอบ {K['WAKE']} ที่เซราฟีนตื่น เป็นรายได้ต้นเกมที่ใหญ่มาก ลอร์ดที่ถึกและเดินไวควรไปยึด</p>
+</div><div>
+<h2>อาหารและพลังงาน</h2>
+{table(['', 'ต่อเทิร์น'], [['อาหาร', f"{N['food']['base']} (มนุษย์ +{N['food']['human']}) + {N['food']['farm']} ต่อ{ico('b_farm')}{C.n('b_farm')}"],
+    ['พลังงาน', f"0 (จอมเวท +{N['energy']['mage']}) + {N['energy']['furnace']} ต่อ{ico('b_power')}{C.n('b_power')}"]], 'small', ['24%', '76%'])}
+<p>นักรบทุกตัวใช้อาหารราว 1 ใน 10 ของราคาทอง ถ้าจะซื้อนักรบแพงหลายตัวติดกันให้สร้างยุ้งฉางก่อน พลังงานใช้สร้างสิ่งก่อสร้างประจำเผ่าและให้สกิลบางอย่างทำงาน</p>
+<h2>หีบสมบัติ</h2>
+<p>เริ่มเกมมีหีบใกล้บ้านทุกคน 1 ใบ (ห่างเน็กซัส {lit['chestStartD']} ช่อง) ทุกท้ายรอบเกิดใหม่สูงสุด {lit['chestNew']} ใบ (บนแผนที่ไม่เกิน {lit['chestCap']}) เดินทับเพื่อเปิด:
+{lit['chestGoldOdds'] * 10}% ได้ทอง {lit['chestGoldLo']}–{lit['chestGoldLo'] + (lit['chestGoldN'] - 1) * lit['chestGoldStep']} · {(10 - lit['chestGoldOdds']) * 5}% {ico('die')}{TH['GOODS']['die']['n']} · {(10 - lit['chestGoldOdds']) * 5}% {ico('potion')}{TH['GOODS']['potion']['n']}</p>
+<h2>สิ่งก่อสร้างพื้นฐาน</h2>
+{table(['', 'ราคา', 'สูงสุด', 'เลือด', 'ผล'], [[f"{ico(u['k'])}{C.n(u['k'])}", f"{u['p']} ทอง", u.get('max', '–'), f(u['hp']), C.t(u['k'])] for u in N['basic']] +
+    [['หอ (ทุกเผ่า)', f"{N['towers'][0]['p']} ทอง", f"{K['TOWERS_GAME']} ต่อเกม", 'ตามเผ่า', f"ยิงศัตรูในระยะ {TW['towerR']} ช่อง"],
+     ['ประจำเผ่า', f"{UNITS['b_dragon']['p']} ทอง {UNITS['b_dragon']['f']} อาหาร {UNITS['b_dragon']['e']} พลังงาน", 1, f(UNITS['b_dragon']['hp']), 'ดูบทของแต่ละเผ่า']], 'small', ['26%', '17%', '10%', '10%', '37%'])}
+<p class="foot">สร้างได้เฉพาะช่องที่ห่างเน็กซัส {lit["buildMin"]}–{lit["buildMax"]} ช่อง</p>
+</div></div>'''
+
+asc_grid = ''.join(f'''<div class="ag"><div class="agh" style="--rc:{RCOL[rc]}">{ico(SK[rc] + '0')}<b>{RTH[rc]}</b></div>''' +
+                   ''.join(f'<div class="agp" style="--pc:{PCOL.get(C.CLS(k)["role"], "#888")}"><small>{PROLE.get(C.CLS(k)["role"], C.CLS(k)["role"])}</small>{C.CLS(k)["n"]}</div>' for k in C.paths(rc)) + '</div>' for rc in RC)
+ascension = f'''
+<p class="lead"><b>สายลอร์ด (Ascension)</b> คือระบบใหม่ของ Patch 4.0 ทุกเผ่ามี 3 สาย แต่ละสายเปลี่ยนลอร์ดของคุณเป็นคนละแบบ:
+ได้<b>พาสซีฟ</b>และ<b>อัลติร่างใหม่</b>ทันทีที่เลือก และได้<b>พลังขั้นสุด</b>เมื่อถึงเลทเกม การเลือกสายจึงเป็นการตัดสินใจที่ใหญ่ที่สุดของกลางเกม</p>
+<div class="flow big">{''.join(f'<div class="chip2 {c}"><b>{a}</b><br>{b}</div><div class="arr">→</div>' for a, b, c in [(f'รอบ {K["ASC_PICK"]}', 'การ์ดสาย 3 ใบขึ้นมา', 'hot'), ('เลือก หรือ ข้าม', 'ข้ามแล้วเลือกเทิร์นไหนก็ได้', ''), ('ได้ทันที', 'พาสซีฟ + อัลติร่างใหม่', ''), (f'รอบ {K["ASC_TOP"]}', 'พลังขั้นสุด', 'cool')])}<div class="chip2">ทั้งเกม<br>เลือกครั้งเดียว</div></div>
+<div class="two"><div>
+<h2>กติกาทีละข้อ</h2>
+{ol([f'ตั้งแต่รอบ {K["ASC_PICK"]} (เริ่มกลางเกม) การ์ดสาย 3 ใบของเผ่าคุณจะขึ้นในเทิร์นของคุณ',
+     '<b>เลือกเลย หรือกดข้าม</b> ก็ได้ ถ้าข้าม จะกดปุ่ม "เลือกสาย" ในเทิร์นไหนก็ได้ภายหลัง ไม่มีโทษการเลือกช้า นอกจากเสียเวลาที่ได้ใช้พลัง',
+     'เลือกได้<b>ครั้งเดียวทั้งเกม</b> เปลี่ยนไม่ได้',
+     '<b>คนอื่นเห็นสายของคุณตั้งแต่รอบถัดไป</b> ในรอบที่เลือก สายยังถูกซ่อน ใช้จังหวะนี้เปิดเกมใส่คนที่ยังไม่รู้',
+     'ได้พาสซีฟระดับกลางเกมและอัลติร่างใหม่ทันที ถ้าสายเพิ่มเลือดลอร์ด เลือดปัจจุบันเพิ่มตามสัดส่วน',
+     f'ตั้งแต่รอบ {K["ASC_TOP"]} ได้<b>พลังขั้นสุด</b> (capstone) อัตโนมัติ ถ้าเลือกสายครั้งแรกตอนรอบ {K["ASC_TOP"]} หรือหลังจากนั้น ได้พลังขั้นสุดทันที'])}
+<h2>ข้อจำกัดที่ทุกสายใช้ร่วมกัน</h2>
+{ul([f'ฮีลจากสายลงลอร์ดรวมกันไม่เกิน {f(K["CLS_HEAL"])} ต่อรอบ (บ่อน้ำ ยาเลือด และฮีลอื่นที่ไม่ใช่ของสายไม่นับ)',
+     f'สายที่ทำให้อัลติไม่โดนกฎแทงก์ ใส่เน็กซัสได้ไม่เกิน {C.pct(K["NEX_NOCUT"])} ของดาเมจ',
+     'บอทก็เลือกสายเหมือนคน และเลือกตามสถานการณ์ เช่นเจอหอเยอะจะชอบสายทลายป้อม'])}
+</div><div>
+<h2>3 บทบาทของสาย</h2>
+{table(['บทบาท', 'ทำอะไร', 'เลือกเมื่อ'], [
+    [f'<span class="pchip" style="--pc:{PCOL["Siege"]}">{PROLE["Siege"]}</span>', 'ลอร์ดถึกขึ้น ตีสิ่งก่อสร้างแรง บุกหอและกำแพง', 'ศัตรูตั้งหอแน่น หรือคุณนำอยู่และต้องการปิดเกม'],
+    [f'<span class="pchip" style="--pc:{PCOL["Assassin"]}">{PROLE["Assassin"]}</span>', 'ดาเมจระเบิด ล่าลอร์ดและแครี่แนวหลัง', 'ลอร์ดศัตรูโดดเดี่ยว เลือดน้อย หรือแนวหลังบาง'],
+    [f'<span class="pchip" style="--pc:{PCOL["Support"]}">{PROLE["Support"]}</span>', 'ฮีล โล่ คุมพื้นที่ ทำให้กองทัพอยู่ได้นาน', 'ศึกยืดเยื้อ เจอการตอด หรือกองทัพคุณใหญ่']], 'small', ['22%', '40%', '38%'])}
+<h2>เลือกเมื่อไหร่ดี</h2>
+{ul([f'<b>เลือกทันทีรอบ {K["ASC_PICK"]}</b> เมื่อรู้แล้วว่าจะเล่นทางไหน ได้ใช้พาสซีฟเร็ว และได้อัลติร่างใหม่ทันศึกกลางเกม',
+     '<b>ข้ามไว้ก่อน</b> เมื่อยังไม่รู้ว่าคู่แข่งจะเปิดสายอะไร (สายของเขาเปิดเผยรอบถัดไป) หรือรอดูว่าจะบุกหรือตั้งรับ',
+     '<b>เลือกกลางศึก</b>: เลือกก่อนทอยในเทิร์นที่จะบุก ศัตรูยังไม่เห็นสายในรอบนั้น',
+     f'อย่าข้ามนานเกินไป ทุกเทิร์นที่ไม่มีสายคือพาสซีฟที่หายไป ข้ามถึงรอบ {K["ASC_TOP"]} ได้ขั้นสุดทันทีก็จริง แต่เสียกลางเกมทั้งช่วง'])}
+</div></div>
+<h2>สายทั้ง 39 สายในหน้าเดียว</h2>
+<div class="agrid">{asc_grid}</div>'''
+
+twhp = ' · '.join(f"{ico(u['k'])}{f(u['hp'])}" for u in N['towers'])
+h1 = hexsvg(230, 210, size=15, marks=[(0, -4, '#ff6a4a', 'A')])
+h2 = hexsvg(230, 210, size=15, marks=[(0, -4, '#ff6a4a', 'A'), (1, -3, '#8fd16a', 'T')])
+h3 = hexsvg(230, 210, size=15, marks=[(1, -3, '#ff6a4a', '1'), (-2, 2, '#ff6a4a', '2'), (1, 0, '#ff6a4a', '3')])
+lc_ = sorted(round(N['races'][rc]['lord']['ph']['hp'][2] * K['CURSE_LORD']) for rc in N['races'])
+lcurse = f(lc_[0]) + '–' + f(lc_[-1])
+wall_rows = [[f"{ico(w['k'])}{C.n(w['k'])}", f"{ico('race_' + w['rc'])}<span style='color:{RCOL.get(w['rc'], '#ccc')}'>{RTH.get(w['rc'], w['rc'])}</span>", f"{w.get('gap')} ช่อง", f(w['hp']), f(w.get('arm', 0))] for w in N['walls']]
+gaps = sorted({w.get('gap') for w in N['walls']})
+towers = f'''
+<p class="lead">หอกับเน็กซัสคือแนวป้องกันหลักของทุกเผ่า Patch 4.0 เปลี่ยน 3 อย่างใหญ่: <b>สร้างหอได้แค่ {K['TOWERS_GAME']} หอต่อเกม</b> หอ<b>ยิงศัตรูที่เข้าระยะก่อน</b> (ไม่ใช่ตัวที่ใกล้สุด) และ<b>เน็กซัสทุกหลังมีกำแพงล้อม</b></p>
+{table(['', *phh()], [[f"{ico('b_tw_h')}หอยิง (ดาเมจจริง)"] + phv(TW['tower']), [f"{ico('b_core')}เน็กซัสยิง (ดาเมจจริง)"] + phv(TW['nexus']),
+    [f'ยืนหยัดครั้งสุดท้าย (×{K["FORT_POW"]}) หอ / เน็กซัส'] + [f'<span class="pv p{i}">{f(TW["tower"][i] * K["FORT_POW"])} / {f(TW["nexus"][i] * K["FORT_POW"])}</span>' for i in range(3)],
+    [f'ตัวคูณ ({src_th(TW["src"])})'] + phv(TW['m'], mf), ['บ่อน้ำฮีล / เทิร์นผู้เล่น'] + phv(N['FOUNT'])], 'num', ['34%', '22%', '22%', '22%'])}
+<div class="two"><div>
+<h2>{ico('b_tw_h')}หอ: {K['TOWERS_GAME']} หอต่อเกม</h2>
+{ul([f'ทุกเผ่าสร้างหอได้<b>รวม {K["TOWERS_GAME"]} หอตลอดเกม</b> ({N["towers"][0]["p"]} ทอง) หอที่พังแล้วสร้างแทนไม่ได้ จึงต้องเลือกจุดให้ดี',
+     f'<b>เดินเข้าระยะ = โดนทันที</b> (ทริปไวร์): ศัตรูที่เดินจากนอกระยะ {TW["towerR"]} ช่องเข้ามาโดนยิง 1 นัด เดินต่อในระยะไม่โดนซ้ำ',
+     '<b>ทุกรอบ</b>: ตอนเริ่มเทิร์นของเจ้าของ ยิง 1 นัด (ไม่ยิงรอบ 1)',
+     '<b>เล็งตัวที่เข้าระยะก่อน</b>: หอจำลำดับที่ศัตรูเดินเข้ามา แล้วยิงตัวที่มาถึงก่อนสุดที่ยังอยู่ในระยะ (ยูนิตก่อนสิ่งก่อสร้าง) ตัวแรกออกไปหรือตาย จึงไล่ไปตัวถัดไป',
+     '<b>หอยิงตัวบินไม่ได้ เน็กซัสยิงได้</b> ดาเมจเป็นดาเมจจริง ไม่สนเกราะและโล่'])}
+<div class="duo1">{h3}<div class="cap">ลำดับเข้า 1 → 2 → 3 : หอยิง 1 ก่อนเสมอ แม้ 3 จะใกล้กว่า</div></div>
+<h2>ใช้กฎ "มาก่อนโดนก่อน" ยังไง</h2>
+{ul(['<b>ฝ่ายบุก</b>: ส่งแทงก์เดินเข้าระยะ<b>เป็นตัวแรก</b> แทงก์จะรับกระสุนทุกนัดจนกว่าจะออกหรือตาย แครี่เดินตามเข้าทีหลังปลอดภัยกว่า',
+     '<b>ฝ่ายบุก</b>: อย่าเดินแทงก์ออกนอกระยะแล้วกลับเข้า จะเสียคิวและโดนทริปไวร์ซ้ำ',
+     '<b>ฝ่ายรับ</b>: ฆ่าหรือไล่ตัวแรกในคิวออก หอจะหันไปยิงตัวที่บางกว่าที่ตามมา',
+     '<b>ฝ่ายรับ</b>: วางหอให้ระยะทับกันกับเน็กซัส ศัตรูที่บุกเน็กซัสจะโดนสองชั้น'])}
+<h2>ยืนหยัดครั้งสุดท้าย</h2>
+<p>หอหรือเน็กซัสที่โดนศัตรูตีจนเลือดต่ำกว่า {C.pct(K['FORT_AT'])} ได้โล่ {C.pct(K['FORT_SH'])} ของเลือดเต็ม และ {K['FORT_T']} เทิร์นของเจ้าของ รับดาเมจน้อยลง {C.pct(K['FORT_CUT'])} ยิงแรง ×{K['FORT_POW']} เกิดครั้งเดียวต่อเกมต่อหลัง ตีให้ตายในทีเดียวจากเหนือ {C.pct(K['FORT_AT'])} จะข้ามไปเลย</p>
+<p class="foot">เลือดหอแต่ละเผ่า: {twhp} · เน็กซัส {f(nx['hp'])} (ไม่สเกล)</p>
+</div><div>
+<h2>กฎแทงก์</h2>
+<div class="duo"><div>{h1}<div class="cap bad">ไม่มีแทงก์ · เข้า {C.pct(K['UNTANKED'])}</div></div><div>{h2}<div class="cap good">มีแทงก์ (T) · เข้าเต็ม</div></div></div>
+{ul([f'ตีหอ/เน็กซัสจาก<b>นอกระยะ {TW["towerR"]} ช่อง</b> โดยไม่มียูนิตของเรายืนในระยะของมัน ดาเมจเหลือ {C.pct(K["UNTANKED"])}',
+     'ตัวแทงก์ต้องเป็นยูนิตจริงของเรา (ไม่ใช่สิ่งก่อสร้าง ไม่ใช่ซัมมอน) และต้องเป็นเป้าที่มันยิงได้ ตัวบินจึงแทงก์หอไม่ได้ แต่แทงก์เน็กซัสได้',
+     'อัลติ: นับจากตำแหน่งลอร์ด · ถังดินระเบิดนับจากจุดระเบิด จึงเข้าเต็มเสมอ',
+     f'ยืนหยัดซ้อนกับกฎแทงก์: ตีจากนอกระยะไม่มีแทงก์ = × {K["UNTANKED"]:g} × {1 - K["FORT_CUT"]:g}'])}
+<h2>{ico('b_wall_human')}กำแพงเน็กซัส (ใหม่ 4.0)</h2>
+<div class="duo">{''.join(f'<div>{wallsvg(g)}<div class="cap">ประตู {g} ช่อง</div></div>' for g in (gaps[0], gaps[-1]))}</div>
+<div class="hcap">เหลือง = เน็กซัส · ฟ้า = บ่อน้ำ · น้ำตาล = กำแพง · เขียว = ประตู</div>
+{ul([f'กำแพงล้อมเน็กซัสเป็นวงห่าง 2 ช่อง มี<b>ประตู</b>เป็นช่องว่างหันเข้ากลางแผนที่ กว้าง {gaps[0]}–{gaps[-1]} ช่องตามเผ่า',
+     'ยูนิตทุกฝ่ายเดินผ่านประตูได้ แต่<b>ไม่มีใครทำร้ายเน็กซัสได้จนกว่ากำแพงจะพังสักชิ้น</b>',
+     'กำแพงไม่ตีใคร และไม่สเกลตามช่วงเกม',
+     f'<b>คำสาปยังกัดเน็กซัสที่มีกำแพง</b> ตั้งแต่รอบ {K["CURSE"]}'])}
+</div></div>
+<h2>กำแพงของทั้ง 13 เผ่า</h2>
+{table(['กำแพง', 'เผ่า', 'ประตู', 'เลือด', 'เกราะ'], wall_rows, 'small', ['32%', '24%', '14%', '15%', '15%'])}
+<div class="two"><div>
+<h2>บุกเน็กซัสที่มีกำแพง</h2>
+{ol(['พังหอที่คุมทางเข้าก่อน (หอยิงทุกรอบ กำแพงไม่ยิง)',
+     'เลือก<b>กำแพงชิ้นที่อยู่นอกระยะหอที่เหลือ</b> และใกล้ฝั่งที่กองทัพคุณยืน ตีชิ้นเดียวพอ',
+     'ระหว่างตีกำแพง ให้แทงก์เข้าระยะเน็กซัสเป็นตัวแรกในคิว เพราะเน็กซัสยิงทุกรอบ',
+     'กำแพงพังแล้วตีเน็กซัสทันที ใช้อัลติและถังดินระเบิด (ระเบิดเข้าเต็มเพราะไม่โดนกฎแทงก์)'])}
+</div><div>
+<h2>บ่อน้ำและคำสาป</h2>
+{ul([f'บ่อน้ำ 6 ช่องที่ติดเน็กซัส ฮีลลอร์ดและนักรบของเจ้าของ {" / ".join(f(v) for v in N["FOUNT"])} ตอนเริ่มเทิร์นของ<b>ผู้เล่นทุกคน</b> (เกม 4 คนได้ 4 ครั้งต่อรอบ)',
+     f'<b>คำสาป</b>: ตั้งแต่รอบ {K["CURSE"]} ทุกท้ายรอบ เน็กซัสทุกหลังเสีย {C.pct(K["CURSE_CUT"])} ของเลือดเต็ม = {f(N["curseNexus"])} ต่อรอบ',
+     f'ลอร์ดที่เน็กซัสแตกแล้วโดนคำสาปแทน เริ่ม {C.pct(K["CURSE_LORD"])} ของเลือดเต็ม (ตอนเลท {lcurse}) แล้วเพิ่มอีก {C.pct(K["CURSE_UP"])} ทุกรอบ',
+     'คำสาปไม่ปลุกยืนหยัด โล่กันไม่ได้ และไม่มีอะไรฮีลเน็กซัส'])}
+</div></div>'''
+
+summons = f'''
+<p class="lead">หลายเผ่าสร้างยูนิตฟรีจากสกิล สิ่งก่อสร้าง หรือสายลอร์ด เรียกรวมว่า<b>ซัมมอน</b> Patch 4.0 ตั้งเพดานรวมให้ทุกเผ่าเท่ากัน เพื่อไม่ให้แผนที่เต็มไปด้วยตัวฟรี</p>
+<div class="two"><div>
+<h2>กติกาซัมมอน</h2>
+{ol([f'จะสร้างซัมมอนได้ก็ต่อเมื่อฝั่งคุณมี<b>นักรบบนสนามน้อยกว่า {K["SUMMON_CAP"]} ตัว</b> (นับทั้งนักรบที่ซื้อและซัมมอน ไม่นับลอร์ด)',
+     f'และมีซัมมอนอยู่ไม่ถึง {K["HIVE_CAP"]} ตัว (บางเผ่ามีเพดานของตัวเองต่ำกว่านี้อีก)',
+     f'นักรบที่ซื้อจากค่ายทหาร<b>ไม่ติดเพดานนี้</b> แต่ถ้ากองทัพมีนักรบครบ {K["SUMMON_CAP"]} ตัวแล้ว สกิลซัมมอนจะไม่ทำงาน',
+     '<b>ฮีลแบบพาสซีฟข้ามซัมมอน</b>: ออร่าฮีลและพาสซีฟฮีลของเผ่าไม่ฮีลตัวซัมมอน',
+     '<b>ซัมมอนแทงก์หอไม่ได้</b> ยืนในระยะหอก็ไม่นับเป็นตัวแทงก์',
+     f'ฆ่าซัมมอนได้ค่าหัวแค่ {f(lit["wildBounty"])} ทอง'])}
+</div><div>
+<h2>ผลต่อการเล่น</h2>
+{ul([f'เผ่าที่พึ่งซัมมอน (เช่นเอเลียน ไดโนเสาร์สายรัง ยมทูต และภูตพราย) อย่าซื้อนักรบจนครบ {K["SUMMON_CAP"]} ตัว เว้นที่ให้ซัมมอน',
+     'ซัมมอนเป็น "เนื้อ" ที่ดี ใช้บังกระสุนนักรบ ขวางทาง และเก็บสัตว์ป่า แต่ใช้แทงก์หอไม่ได้',
+     'ฝ่ายตรงข้าม: ฆ่าซัมมอนได้ทองน้อย ให้ความสำคัญกับนักรบจริงและลอร์ดก่อน ยกเว้นซัมมอนขวางทางสำคัญ',
+     'ซัมมอนไม่ได้ฮีลจากพาสซีฟ จึงละลายเร็วในศึกยาว'])}
+{note(f'สรุปสั้น: นักรบบนสนาม &lt; {K["SUMMON_CAP"]} และซัมมอน &lt; {K["HIVE_CAP"]} → ซัมมอนได้ · ฮีลพาสซีฟไม่ลงซัมมอน · ซัมมอนไม่แทงก์หอ')}
+</div></div>'''
+
+armors = [[f"{ico('hlord0')}ลอร์ดทุกเผ่า", f(C.L('human')['arm'])]] + [[f"{ico(k)}{C.n(k)}", f(UNITS[k]['armEff'])] for k in ('h_tank', 'f_tank', 'z_tank', 'k_tank') if k in UNITS and UNITS[k].get('armEff')] + [['นักรบไดโนเสาร์ตัวอื่น', f(lit['dinoArmor'])]]
 damage = f'''
 <div class="two"><div>
 <h2>ดาเมจของการตีหนึ่งครั้ง</h2>
 {ol([f'เริ่มจากดาเมจของยูนิตในช่วงนั้น (ค่าฐาน × ตัวคูณ)',
-     f'× {lit["might"]:g} ถ้ามีพวกที่มีออร่าเพิ่มดาเมจอยู่ใกล้ · × 2 ถ้าได้พรเซราฟีน',
-     f'× {lit["throneCut"]:g} ถ้าผู้ตียืนในเขต{C.n("b_dark")}ของศัตรู',
-     f'สุ่ม × {lit["dmgLo"]:g}–{lit["dmgLo"] + lit["dmgSpan"]:g} ทุกครั้ง · คริ × {N["CRIT"]:g} · {C.n("f_jung")} × {lit["frenzy"]} ถ้าเป้าเลือดต่ำกว่าครึ่ง',
-     f'หักเกราะของเป้า แต่ไม่ต่ำกว่า {N["LOW"]} (และไม่เกิน {f(N["TOP_HIT"] - 1)})',
+     f'× {lit["might"]:g} ถ้ามีพวกที่มีออร่าเพิ่มดาเมจอยู่ใกล้ · × 2 ถ้าได้พรเซราฟีน · โบนัสพาสซีฟเผ่าและสายลอร์ด',
+     f'× {lit["throneCut"]:g} ถ้าผู้ตียืนในเขต{ico("b_dark")}{C.n("b_dark")}ของศัตรู',
+     f'สุ่ม × {lit["dmgLo"]:g}–{lit["dmgLo"] + lit["dmgSpan"]:g} ทุกครั้ง · คริ × {N["CRIT"]:g}',
+     f'หักเกราะของเป้า แต่ไม่ต่ำกว่า {N["LOW"]}',
      'โล่ซับก่อน ที่เหลือจึงหักเลือด',
-     f'นักรบแฟรี่มีโอกาส {C.pct(lit["fairyDodge"])} หลบทั้งครั้ง (ดาเมจ 0)'])}
+     f'นักรบแฟรี่มีโอกาสหลบทั้งครั้ง {C.pct(lit["fairyDodge"])} (ดาเมจ 0)'])}
 <h2>เกราะ</h2>
 {table(['ใคร', 'ลดต่อครั้ง'], armors, 'small')}
+<p class="foot">เกราะไม่สเกลตามช่วง ตอนเลทเกราะจึงมีผลน้อยลงเมื่อเทียบกับดาเมจ</p>
+</div><div>
 <h2>ออร่าของนักรบ</h2>
 {ul([f'ออร่าชนิดเดียวกัน<b>ไม่ซ้อน</b> มีตัวเดียวในระยะก็ได้ผลเต็ม และไม่มีผลกับตัวเอง',
-     f'ฮีล: {f(lit["healAura"])} × ตัวคูณเลือดช่วงเกมของตัวที่ได้รับ ต่อตัวตอนเริ่มเทิร์นเรา (ฮีลลอร์ดด้วย) · โล่{C.n("d_sup")}: {f(lit["wardShield"])} ได้ใหม่ทุกต้นเทิร์นเรา',
+     f'ฮีล: {f(lit["healAura"])} × ตัวคูณเลือดช่วงเกม ต่อตัวตอนเริ่มเทิร์นเรา (ฮีลลอร์ดด้วย ไม่ฮีลซัมมอน) · โล่{C.n("d_sup")}: {f(lit["wardShield"])} ได้ใหม่ทุกต้นเทิร์นเรา',
      f'เพิ่มดาเมจ +{C.pct(lit["might"] - 1)} (ลอร์ดได้ด้วย แต่ไม่เพิ่มดาเมจอัลติ) · เพิ่มระยะ +1 ช่อง'])}
-</div><div>
-<h2>อะไรกันอะไรได้</h2>
-{table(['แหล่งดาเมจ', 'เกราะ<br>ลด', 'โล่<br>ซับ', 'แฟรี่<br>หลบ', 'ปีกแฟรี่<br>กัน'], matrix, 'small mtx', ['40%', '13%', '13%', '14%', '20%'])}
-<p class="foot">ปีกแฟรี่ = ลอร์ดแฟรี่ที่เปิดอัลติ หลบ {" / ".join(str(round(x*100))+"%" for x in lit["wingDodge"])} · แฟรี่หลบ = นักรบแฟรี่ (ไม่รวมลอร์ด)</p>
 <h2>สถานะ</h2>
-{table(['สถานะ', 'ผล'], [['ติดพิษ', f'{f(lit["poisonTick"])} ตอนเริ่มเทิร์นเจ้าของ {lit["poisonTurns"]} เทิร์น ทะลุเกราะ ตีซ้ำแค่รีเซ็ตเวลา (ไม่ซ้อน) ไม่ติดสิ่งก่อสร้างและเซราฟีน'],
-    ['มึนงง', 'เทิร์นถัดไปของมันเดินและตีไม่ได้ (ลอร์ดยังกดอัลติได้ แต่ขว้างระเบิดไม่ได้) เกิดจากแอมโมไนต์ ประตูดารา กลืนกิน'],
-    ['เปียกฝน', 'ดูบทเลวีอาธาน'], ['พร x2', f'ฆ่าเซราฟีนได้: ทุกยูนิตของคนฆ่าที่อยู่บนสนามตอนนั้น (รวมลอร์ด) ตีแรง 2 เท่าถาวร รวมดาเมจอัลติ (ยกเว้นฝน)'],
-    ['ยืนหยัดครั้งสุดท้าย', 'ของป้อมและเน็กซัส ดูหน้าถัดไป']], 'small', ['26%', '74%'])}
+{table(['สถานะ', 'ผล'], [['ติดพิษ', f'{f(lit["poisonTick"])} ตอนเริ่มเทิร์นเจ้าของ {lit["poisonTurns"]} เทิร์น ทะลุเกราะ ตีซ้ำแค่รีเซ็ตเวลา (ไม่ซ้อน)'],
+    ['มึนงง', 'เทิร์นถัดไปของมันเดินและตีไม่ได้'], ['ตรึง', 'เดินไม่ได้ แต่ยังตีได้'],
+    ['พร x2', 'ฆ่าเซราฟีนได้: ทุกยูนิตของคนฆ่าที่อยู่บนสนามตอนนั้นตีแรง 2 เท่าถาวร'],
+    ['ยุคดึกดำบรรพ์', f'ฝั่งไดโนเสาร์ตี ×{K["PRIME_POW"]:g} และรับดาเมจน้อยลง {C.pct(K["PRIME_CUT"])} (ไม่ลดดาเมจจริง อุกกาบาต และคำสาป)']], 'small', ['24%', '76%'])}
 <h2>อื่น ๆ ที่ควรรู้</h2>
-{ul([f'{C.n("m_mid")}ระเบิดโดนศัตรูทุกตัวที่ยืนติดเป้า {C.pct(lit["splash"])} ของดาเมจ',
-     'ลอร์ดตีก่อนแล้วค่อยกดอัลติได้ แต่กดอัลติแล้วตีหรือเดินต่อไม่ได้',
-     f'ยูนิตบิน: ข้ามทะเลเลือดได้ ป้อมไม่ยิง สัตว์ป่าและเซราฟีนไม่โจมตี แต่<b>เน็กซัสยิงได้</b>',
+{ul([f'ยูนิตระเบิดกระจายโดนศัตรูที่ยืนติดเป้า {C.pct(lit["splash"])} ของดาเมจ (ตัวที่ตีเป็นวงโค้ง {C.pct(lit["splashArc"])})',
+     'ยูนิตบิน: ข้ามทะเลเลือดได้ หอไม่ยิง สัตว์ป่าและเซราฟีนไม่โจมตี แต่<b>เน็กซัสยิงได้</b>',
      f'ตกทะเลเลือด (ตัวที่ว่ายไม่ได้) โดน {f(lit["splashSea"])} แล้วถูกซัดขึ้นฝั่ง'])}
 </div></div>'''
-page('WIKI', 'ดาเมจทำงานอย่างไร', damage, toc='ดาเมจทำงานอย่างไร')
 
-# ---------- wiki 4: defence
-TW = N['tw']
-nx = N['nexus']
-twhp = ' · '.join(f"{C.n(u['k'])} {f(u['hp'])}" for u in N['towers'])
-h1 = hexsvg(230, 210, size=15, marks=[(0, -4, '#ff6a4a', 'A')])
-h2 = hexsvg(230, 210, size=15, marks=[(0, -4, '#ff6a4a', 'A'), (1, -3, '#8fd16a', 'T')])
-lc_ = sorted(round(N['races'][rc]['lord']['ph']['hp'][2] * K['CURSE_LORD']) for rc in N['races'])
-lcurse = f(lc_[0]) + '–' + f(lc_[-1])
-defence = f'''
-{table(['', *phh()], [['ป้อมยิง (ดาเมจจริง)'] + phv(TW['tower']), ['เน็กซัสยิง (ดาเมจจริง)'] + phv(TW['nexus']),
-    [f'ตอนยืนหยัดครั้งสุดท้าย (×{K["FORT_POW"]})'] + [f'<span class="pv p{i}">{f(TW["tower"][i] * K["FORT_POW"])} / {f(TW["nexus"][i] * K["FORT_POW"])}</span>' for i in range(3)],
-    [f'ตัวคูณ ({src_th(TW["src"])})'] + phv(TW['m'], mf), ['บ่อน้ำฮีล / เทิร์นผู้เล่น'] + phv(N['FOUNT'])], 'num', ['34%', '22%', '22%', '22%'])}
-<div class="two"><div>
-<h2>ป้อมและเน็กซัสยิงเมื่อไหร่</h2>
-{ul([f'<b>เดินเข้าระยะ = โดนทันที</b>: ศัตรูที่เดินจากนอกระยะ {TW["towerR"]} ช่องเข้ามาในระยะโดนยิงหนึ่งนัด เดินต่อในระยะไม่โดนซ้ำ',
-     '<b>ทุกรอบ</b>: ตอนเริ่มเทิร์นของเจ้าของ ยิงหนึ่งนัด (ไม่ยิงรอบ 1)',
-     'เล็ง: ยูนิตก่อนสิ่งก่อสร้าง → ตัวที่ใกล้สุด → ตัวที่เลือดน้อยสุด ตัวแทงก์ที่ยืนหน้าจึงรับแทน',
-     '<b>ป้อมยิงตัวบินไม่ได้ เน็กซัสยิงได้</b> ลอร์ดแฟรี่ที่เปิดปีกไม่โดนทั้งคู่',
-     'วาร์ปด้วยประตูดาราไม่นับเป็นการเดินเข้า'])}
-<p class="foot">เลือดป้อม: {twhp} · เน็กซัส {f(nx['hp'])} (ไม่สเกล)</p>
-<h2>ยืนหยัดครั้งสุดท้าย</h2>
-<p>ป้อมหรือเน็กซัสที่โดนศัตรูตีจนเลือดต่ำกว่า {C.pct(K['FORT_AT'])} (เน็กซัส: ต่ำกว่า {f(nx['hp'] * K['FORT_AT'])}) ได้โล่ {C.pct(K['FORT_SH'])} ของเลือดเต็ม (เน็กซัส {f(nx['hp'] * K['FORT_SH'])})
-และ {K['FORT_T']} เทิร์นของเจ้าของ รับดาเมจน้อยลง {C.pct(K['FORT_CUT'])} ยิงแรง ×{K['FORT_POW']} เกิดครั้งเดียวต่อเกมต่อหลัง ตีให้ตายในทีเดียวจากเหนือ {C.pct(K['FORT_AT'])} จะข้ามไปเลย</p>
-</div><div>
-<h2>กฎแทงก์</h2>
-<div class="duo"><div>{h1}<div class="cap bad">ไม่มีแทงก์ · เข้า {C.pct(K['UNTANKED'])}</div></div><div>{h2}<div class="cap good">มีแทงก์ (T) · เข้าเต็ม</div></div></div>
-{ul([f'ตีป้อม/เน็กซัสจาก<b>นอกระยะ {TW["towerR"]} ช่อง</b> โดยไม่มียูนิตของเรายืนในระยะของมัน ดาเมจเหลือ {C.pct(K["UNTANKED"])}',
-     'ตัวแทงก์ต้องเป็นยูนิตจริงของเรา (ไม่ใช่สิ่งก่อสร้าง ไม่ใช่ตัวฟักฟรี) และต้องเป็นเป้าที่มันยิงได้ ตัวบินจึงแทงก์ป้อมไม่ได้ แต่แทงก์เน็กซัสได้',
-     '<b>ตัวบินที่บินเข้าไปยิงป้อมในระยะ ก็ยังโดนลด</b> ถ้าไม่มีแทงก์เดินดิน (ป้อมยิงมันไม่ได้ จึงไม่นับว่า "อยู่ในระยะ")',
-     'อัลติ: นับจากตำแหน่งลอร์ด · มังกร/ยอดหอดารา: นับจากตัวสิ่งก่อสร้าง · <b>ถังดินระเบิดนับจากจุดระเบิด จึงเข้าเต็มเสมอ</b>',
-     f'ยืนหยัดครั้งสุดท้ายซ้อนกับกฎแทงก์: ตีจากนอกระยะไม่มีแทงก์ = × {K["UNTANKED"]:g} × {1 - K["FORT_CUT"]:g}'])}
-<h2>บ่อน้ำและคำสาป</h2>
-{ul([f'6 ช่องที่ติดเน็กซัสคือบ่อน้ำ ฮีลลอร์ดและนักรบของเจ้าของ {" / ".join(f(v) for v in N["FOUNT"])} ตอนเริ่มเทิร์นของ<b>ผู้เล่นทุกคน</b> (เกม 4 คนได้ 4 ครั้งต่อรอบ)',
-     f'<b>คำสาป</b>: ตั้งแต่รอบ {K["CURSE"]} ทุกท้ายรอบ เน็กซัสทุกหลังเสีย {C.pct(K["CURSE_CUT"])} ของเลือดเต็ม = {f(N["curseNexus"])} ต่อรอบ ลอร์ดไม่โดน<b>ตราบที่เน็กซัสของเขายังอยู่</b>',
-     'คำสาปไม่ปลุกยืนหยัดครั้งสุดท้าย โล่ยืนหยัดกันไม่ได้ และไม่มีอะไรในเกมฮีลเน็กซัส',
-     f'ลอร์ดที่เน็กซัสแตกแล้วโดนคำสาปแทน เริ่ม {C.pct(K["CURSE_LORD"])} ของเลือดเต็มของลอร์ด (ตอนเลท {lcurse}) แล้วเพิ่มอีก {C.pct(K["CURSE_UP"])} ทุกรอบ ปีกแฟรี่ก็กันไม่ได้'])}
-</div></div>'''
-page('WIKI', 'ป้อม เน็กซัส บ่อน้ำ คำสาป', defence, toc='ป้อม เน็กซัส บ่อน้ำ คำสาป')
-
-# ---------- wiki 5: seraphine, creeps, shop
-G_ = N['GOODS']
 neutral = f'''
 <div class="two"><div>
 <h2>เซราฟีน เทวทูตกลางโถง</h2>
 {table(['ผู้เล่น', 'เลือด'], [[f"{s['n']} คน", f(s['hp'])] for s in N['sera']], 'small')}
 {ul([f'ตื่นที่จุดกลางแผนที่ตอนขึ้นรอบ {K["WAKE"]} โซนกลางหยุดจ่ายทองตั้งแต่ตอนนั้น',
      f'ไม่มีเกราะ ไม่สเกลตามช่วง ทุกท้ายรอบฮีล {f(lit["seraRegen"])} เดินได้ถึง {K["BOSS_WALK"]} ช่องไปหายูนิตเดินดินที่ใกล้สุด',
-     f'แล้วเผาทุกอย่างของผู้เล่นที่ไม่บินใน {lit["seraReach"]} ช่อง (รวมลอร์ดและสิ่งก่อสร้าง) {f(lit["seraHitLo"])}–{f(lit["seraHitLo"] + lit["seraHitSpan"])} ต่อตัว (หักเกราะ หลบได้)',
-     f'ฆ่าได้: {f(K["BOUNTY"])} ทอง + ทุกยูนิตของคนฆ่าที่อยู่บนสนามตอนนั้น (รวมลอร์ดและตัวที่นั่งบนม้า) ได้พร x2 ถาวร',
-     'ยูนิตที่ซื้อหลังเธอตายไม่ได้พร: ก่อนตีนัดสุดท้าย ซื้อยูนิตลงสนามก่อน',
-     f'{C.un("demon")}ใช้กับเธอไม่ได้ {C.un("dino")}ไม่กินเธอ ระเบิดไม่โดนเธอ'])}
+     f'แล้วเผาทุกอย่างของผู้เล่นที่ไม่บินใน {lit["seraReach"]} ช่อง {f(lit["seraHitLo"])}–{f(lit["seraHitLo"] + lit["seraHitSpan"])} ต่อตัว',
+     f'ฆ่าได้: {f(K["BOUNTY"])} ทอง + ทุกยูนิตของคนฆ่าที่อยู่บนสนามตอนนั้น ได้พร x2 ถาวร',
+     'ยูนิตที่ซื้อหลังเธอตายไม่ได้พร: ก่อนตีนัดสุดท้าย ซื้อยูนิตลงสนามก่อน'])}
+</div><div>
 <h2>สัตว์ป่า</h2>
-{table(['', 'เลือด', 'กัด', 'ทอง'], [[C.n(c['k']), f(c['hp']), f"{f(c['d'] * lit['dmgLo'])}–{f(c['d'] * (lit['dmgLo'] + lit['dmgSpan']))}", f(c['p'])] for c in N['creeps']], 'small')}
-<p>ทุกท้ายรอบ สัตว์ป่ากัดยูนิตเดินดินของผู้เล่นที่ยืนติดมัน 1 ตัว (เลือกยูนิตก่อนสิ่งก่อสร้าง แล้วตัวที่เลือดน้อยสุด) ตัวบินและตัวยิงไกลจึงฟาร์มได้ฟรี ตายแล้วเกิดใหม่ใน {K['CREEP_BACK']} รอบ ไม่สเกลตามช่วง</p>
-</div><div>
-<h2>ร้านค้า</h2>
-{table(['ของ', 'ราคา', 'ผล'], [[TH['GOODS'][k]['n'], f"{G_[k]['p']} ทอง", TH['GOODS'][k]['t']] for k in ('die', 'bomb', 'potion')], 'small', ['24%', '14%', '62%'])}
-<h2>ถังดินระเบิด ละเอียด</h2>
-{ul([f'ลอร์ดขว้างไปช่องที่ห่างไม่เกิน {lit["bombR"]} ช่อง ระเบิดช่องนั้นและ 6 ช่องรอบ ๆ {f(K["BOMB"])} ต่อตัว',
-     'โดนทุกอย่างในวง ทั้งของเรา ของศัตรู สิ่งก่อสร้าง และสัตว์ป่า ยกเว้นลอร์ดและเซราฟีน',
-     'ใช้สิทธิ์โจมตีของลอร์ด หักเกราะ นักรบแฟรี่หลบได้ ใส่ป้อม/เน็กซัสได้เต็มเพราะไม่โดนกฎแทงก์',
-     'ปาลงข้างตัวเองได้โดยลอร์ดไม่เจ็บ ใช้กวาดศัตรูที่รุมลอร์ดอยู่'])}
-<h2>ยาเลือดและลูกเต๋า</h2>
-{ul([f'ยาเลือดฮีลลอร์ด {" / ".join(f(lit["potionHeal"] * m) for m in TIER["all"]["hp"])} (ต้น / กลาง / เลทเกม) ไม่เสียเดินหรือการตี เริ่มเกมมี {N["startInv"]["potion"]} ขวด',
-     f'ลูกเต๋าต้องสาป: ทอยลูกแรกได้ 4–5 แล้วทอยเพิ่มเพื่อให้ถึง 6 (อัลติ) หรือรวม 9–11 แล้วทอยลูกที่ 3 เพื่อให้ถึง 12 (อัลติ 2 ครั้ง)',
-     f'{C.n("b_dragon")}ดูลูกเต๋าทุกลูก ลูกเพิ่มที่ออก {lit["dragonMinDie"]}–6 ก็ปลุกมังกรได้ ส่วน{C.n("b_den")}ฟักตามลูกแรกเท่านั้น'])}
+{table(['', 'เลือด', 'กัด', 'ทอง'], [[f"{ico(c['k'])}{C.n(c['k'])}", f(c['hp']), f"{f(c['d'] * lit['dmgLo'])}–{f(c['d'] * (lit['dmgLo'] + lit['dmgSpan']))}", f(c['p'])] for c in N['creeps']], 'small')}
+<p>ทุกท้ายรอบ สัตว์ป่ากัดยูนิตเดินดินของผู้เล่นที่ยืนติดมัน 1 ตัว ตัวบินและตัวยิงไกลจึงฟาร์มได้ฟรี ตายแล้วเกิดใหม่ใน {K['CREEP_BACK']} รอบ ไม่สเกลตามช่วง</p>
+<h2>ใครควรฆ่าเซราฟีน</h2>
+{ul(['เผ่าที่มีอัลติดาเมจเป็นเปอร์เซ็นต์หรือดาเมจหลายเป้า ลดเลือดเธอได้เร็ว',
+     'อย่ารีบตีถ้ายังเก็บนัดสุดท้ายไม่ได้ คนที่ตีนัดสุดท้ายได้ทุกอย่าง',
+     'เก็บอัลติไว้ปิดนัดสุดท้าย และซื้อยูนิตลงสนามก่อนปิด'])}
 </div></div>'''
-page('WIKI', 'เซราฟีน สัตว์ป่า ร้านค้า', neutral, toc='เซราฟีน สัตว์ป่า ร้านค้า')
 
-# ---------- wiki 5b: relics + fallen nexus
-RL = N['relic']
-REL_TH = {k: TH['GOODS'][k]['n'] for k in ('gate', 'raid', 'feather', 'dawn')}
-def reln(k): return f"{REL_TH[k]} <small class='mm'>({G_[k]['n']})</small>"
-raid_l = ' / '.join(f(v * RL['raidHalf']) for v in RL['raid'])
-relics = f'''
-<div class="note">แท็บ<b>ของวิเศษ</b> แท็บใหม่ในร้าน Patch 3.2 ของแพง แต่เปลี่ยนเกมได้</div>
+items = f'''
+<p class="lead">ร้านค้ามี 2 แท็บ: <b>เครื่องมือ</b> (ราคาถูก ใช้บ่อย) และ<b>ของวิเศษ</b> (แพง เปลี่ยนเกมได้) ของทุกชิ้นใช้ได้ทุกเผ่า</p>
+{table(['ของ', 'ราคา', 'ผล (ข้อความในเกม)'], [[f"{bigico(k, 'iico')}<b>{TH['GOODS'][k]['n']}</b>", f"{G_[k]['p']} ทอง", TH['GOODS'][k]['t']] for k in ('die', 'bomb', 'potion', 'gate', 'raid', 'feather', 'dawn')], 'small items', ['26%', '11%', '63%'])}
 <div class="two"><div>
-<h2>ของวิเศษ (Relics)</h2>
-{table(['ของ', 'ราคา', 'ผลโดยย่อ'], [
-  [reln('gate'), f"{G_['gate']['p']} ทอง", f"ลอร์ดวาร์ปไปช่องว่างข้างสิ่งก่อสร้างของเรา ใช้ซ้ำได้ทุก {RL['GATE_CD']} รอบ"],
-  [reln('raid'), f"{G_['raid']['p']} ทอง", f"มาร์กช่อง ต้นเทิร์นหน้าระเบิดรัศมี {RL['RAID_R']} ช่อง"],
-  [reln('feather'), f"{G_['feather']['p']} ทอง", f"ลอร์ดตายแล้วฟื้นข้างเน็กซัส {C.pct(RL['FEATHER'])} เลือด"],
-  [reln('dawn'), f"{G_['dawn']['p']} ทอง", "อัลติเพิ่ม 1 ครั้งในเทิร์นนี้ เลทเกมเท่านั้น"]], 'small', ['34%', '14%', '52%'])}
-<h3>{REL_TH['raid']}</h3>
-{table(['', PHN[0], PHN[1], PHN[2]], [['นักรบ', *[f(v) for v in RL['raid']]], ['ลอร์ด / สิ่งก่อสร้าง', *[f(v * RL['raidHalf']) for v in RL['raid']]]], 'small')}
-{ul([f"ดาเมจ {f(RL['RAID'])} × ตัวคูณอัลติทั่วไป ({' / '.join(mf(x) for x in TIER['all']['ult'])}) ลอร์ดโดนครึ่งเดียว แล้วหักเกราะ · สิ่งก่อสร้างไม่โดนเลย",
-     f"วางได้ทุกช่องบนแผนที่ ยกเว้นช่องป้อมหรือเน็กซัส ต้องทอยแล้ว ห้ามรอบพักรบ วางได้ 1 ลูกต่อเทิร์น ระเบิดตอน<b>เริ่มเทิร์นถัดไปของเรา</b> ทุกคนเห็นมาร์ก ศัตรูจึงมีเทิร์นหนีออกจากวง",
-     "โดนเฉพาะของศัตรู ไม่โดนพวกเรา สัตว์ป่า หรือเซราฟีน นับจากจุดระเบิดจึงไม่โดนกฎแทงก์ (ยืนหยัดยังลดได้) นักรบแฟรี่หลบได้ ลอร์ดแฟรี่ที่กางปีกไม่โดน",
-     "ถ้าเจ้าของตายก่อนถึงเทิร์น มาร์กหายไป"])}
+<h2>{ico('bomb')}ถังดินระเบิด ละเอียด</h2>
+{ul([f'ลอร์ดขว้างไปช่องที่ห่างไม่เกิน {lit["bombR"]} ช่อง ระเบิดช่องนั้นและ 6 ช่องรอบ ๆ {f(K["BOMB"])} ต่อตัว',
+     'โดนทุกอย่างในวง ทั้งของเราและศัตรู ยกเว้นลอร์ดและเซราฟีน · ใช้สิทธิ์โจมตีของลอร์ด',
+     'ใส่หอ/เน็กซัสได้เต็มเพราะไม่โดนกฎแทงก์ เหมาะปิดหอที่เหลือเลือดน้อย หรือตีกำแพง'])}
+<h2>{ico('potion')}ยาเลือด และ {ico('die')}ลูกเต๋า</h2>
+{ul([f'ยาเลือดฮีลลอร์ด {" / ".join(f(lit["potionHeal"] * m) for m in TIER["all"]["hp"])} (ต้น / กลาง / เลท) ไม่เสียเดินหรือการตี เริ่มเกมมี {N["startInv"]["potion"]} ขวด',
+     f'ลูกเต๋าต้องสาปคือ "อัลติที่ซื้อได้" ราคา {G_["die"]["p"]} ทอง เก็บไว้ใช้เทิร์นบุกสำคัญ'])}
 </div><div>
-<h3>{REL_TH['gate']}</h3>
-{ul([f"หลังทอย ลอร์ดวาร์ปไปช่องพื้นว่างที่ติดสิ่งก่อสร้างหลังไหนก็ได้ของเรา (เน็กซัส ป้อม ค่ายทหาร ฯลฯ) เดินที่เหลือหมด แต่ยังตีได้",
-     f"ใช้แล้วรอ {RL['GATE_CD']} รอบถึงใช้ม้วนต่อไปได้ ถ้าปลายทางอยู่ในระยะป้อมศัตรู ป้อมยิงทริปไวร์",
-     "ใช้หนีกลับบ่อน้ำตอนลอร์ดเลือดต่ำ หรือโผล่ข้างป้อมหน้าบ้านเพื่อเข้าตีทันที"])}
-<h3>{REL_TH['feather']}</h3>
-{ul([f"ลอร์ดตาย: เผาขนนก 1 อัน ลอร์ดฟื้นข้างเน็กซัสด้วย {C.pct(RL['FEATHER'])} ของเลือดเต็ม ล้างพิษ เปียก มึนงง ปีก หมดเดินและตีในเทิร์นนั้น",
-     "ซื้อได้ 1 ครั้งต่อเกม ซื้อไม่ได้และใช้ไม่ได้ถ้าเน็กซัสแตกแล้ว (หรือไม่มีช่องว่างข้างเน็กซัส)"])}
-<h3>{REL_TH['dawn']}</h3>
-{ul([f"ซื้อได้เฉพาะ{PHN[RL['dawnPhase']]} 1 ครั้งต่อเกม กดหลังทอย ลอร์ดต้องอยู่บนสนาม ได้อัลติเพิ่ม 1 ครั้งไม่ว่าแต้มเท่าไร (หมดเมื่อจบเทิร์น)",
-     f"ใช้กับอัลติที่ต้องการจังหวะ เช่น ฝนชั้นที่ 3 ของเลวีอาธาน หรือต้องการอัลติ 2 ครั้งในเทิร์นเดียว"])}
-<h2>เมื่อเน็กซัสแตก</h2>
-{ul(["<b>ยังไม่ตกรอบ</b> เล่นต่อจนลอร์ดตาย สิ่งก่อสร้างอื่นและนักรบยังอยู่",
-     "บ่อน้ำแห้ง และสร้างสิ่งก่อสร้างเพิ่มไม่ได้ ยังซื้อนักรบได้ถ้ามีค่ายทหาร",
-     f"ตั้งแต่รอบ {K['CURSE']} ลอร์ดโดนคำสาป เริ่ม {C.pct(K['CURSE_LORD'])} ของเลือดเต็ม (ตอนเลท {lcurse}) แล้วเพิ่มอีก {C.pct(K['CURSE_UP'])} ทุกรอบ ขนนกฟีนิกซ์ใช้ไม่ได้แล้ว",
-     "ฝ่ายบุก: เน็กซัสแตกยังไม่จบ ต้องตามฆ่าลอร์ด แต่ลอร์ดที่ไม่มีบ่อน้ำฮีลยากขึ้นมาก"])}
+<h2>ของวิเศษ</h2>
+{ul([f"{ico('gate')}<b>{TH['GOODS']['gate']['n']}</b>: วาร์ปลอร์ดไปข้างสิ่งก่อสร้างของเรา ใช้ซ้ำได้ทุก {N['relic']['GATE_CD']} รอบ ใช้หนีกลับบ่อน้ำ หรือโผล่ข้างหอหน้าบ้านเพื่อบุก",
+     f"{ico('raid')}<b>{TH['GOODS']['raid']['n']}</b>: มาร์กช่อง ระเบิดรัศมี {N['relic']['RAID_R']} ต้นเทิร์นหน้า {' / '.join(f(v) for v in N['relic']['raid'])} (ลอร์ดครึ่งเดียว) ทุกคนเห็นมาร์ก ใช้ไล่ศัตรูออกจากจุดหรือปิดตัวที่หนีไม่ได้",
+     f"{ico('feather')}<b>{TH['GOODS']['feather']['n']}</b>: ลอร์ดตายแล้วฟื้นข้างเน็กซัส {C.pct(N['relic']['FEATHER'])} เลือด 1 ครั้งต่อเกม ใช้ไม่ได้ถ้าเน็กซัสแตก",
+     f"{ico('dawn')}<b>{TH['GOODS']['dawn']['n']}</b>: อัลติเพิ่ม 1 ครั้งในเทิร์นนั้น เลทเกมเท่านั้น 1 ครั้งต่อเกม"])}
 </div></div>'''
-page('WIKI', 'ของวิเศษ และเมื่อเน็กซัสแตก', relics, toc='ของวิเศษ และเมื่อเน็กซัสแตก')
 
-# ---------- wiki 6: roles + glossary
 role_tbl = [
-    ['ป่า', 'เก็บหีบ ล่าสัตว์ป่าตัวเล็ก ป่วนหลังบ้าน', 'เก็บหีบใหม่ ล้วงซัพ/แครี่ ช่วยรุมเซราฟีน', 'ตัวพลีชีพ ขวางทาง', mf(TIER['role']['Jungle']['hp'][0]) + ' → ' + mf(TIER['role']['Jungle']['hp'][2])],
-    ['ซัพพอร์ต', 'ประคองลอร์ดยึดกลาง ฟาร์มโกเลม', 'ยืนแนวหลัง ให้ออร่าคลุมทีม', 'ยื้อลอร์ด ต่อระยะให้แครี่', 'เลือด ' + mf(TIER['role']['Support']['hp'][2]) + ' ตอนเลท'],
-    ['มิด', 'คุมกลางแผนที่ ตีระยะกลาง', 'ตัวทำเกมตอนแย่งเซราฟีน', 'แถวสองคู่แครี่ คุมด้วยสถานะ', 'ตัวคูณทั่วไป'],
-    ['แครี่', 'ยังเบา (ดาเมจ ' + mf(TIER['role']['Carry']['d'][0]) + ')', 'แหล่งดาเมจหลัก', 'ตัวปิดเกม ยิงป้อมโดยมีแทงก์', 'ดาเมจ ' + mf(TIER['role']['Carry']['d'][2]) + ' ตอนเลท'],
-    ['แทงก์', 'ยังไม่จำเป็น เว้นแต่โดนบุกเร็ว', 'ค้ำหน้า บล็อกทาง', 'หัวใจการบุก: ยืนในระยะป้อมรับกระสุน', 'เลือด ' + mf(TIER['role']['Tank']['hp'][2]) + ' ตอนเลท'],
-]
-gloss = [['อัลติ (ultimate)', f'ท่าไม้ตายของลอร์ด ทุก {lit["ultEvery"]} แต้มของผลรวมลูกเต๋า = 1 ครั้ง'], ['ทริปไวร์', 'นัดที่ป้อม/เน็กซัสยิงทันทีเมื่อศัตรูเดินเข้าระยะ'],
-         ['กฎแทงก์', f'ตีป้อมจากนอกระยะโดยไม่มีพวกยืนในระยะ เหลือ {C.pct(K["UNTANKED"])}'], ['ยืนหยัดครั้งสุดท้าย (Last Stand)', 'โล่และพลังพิเศษของป้อม/เน็กซัสตอนเลือดต่ำ'],
-         ['บ่อน้ำ (fountain)', '6 ช่องติดเน็กซัสที่ฮีลยูนิตเรา'], ['คำสาป (Curse)', f'ตั้งแต่รอบ {K["CURSE"]} เน็กซัสเสียเลือดทุกรอบ'],
-         ['พร x2', 'บัฟตีแรง 2 เท่าจากการฆ่าเซราฟีน'], ['ตัวฟัก / ซัมมอน', f'{C.n("a_jung")}ที่{C.n("b_den")}ฟักให้ฟรี'],
-         ['ดาเมจจริง (true damage)', 'ไม่หักเกราะ โล่ซับไม่ได้ หลบไม่ได้'], ['ฆ่าทันที (doom)', 'ตายเลยไม่ว่าเลือดเท่าไร'],
-         ['ออร่า', 'ผลที่นักรบให้พวกรอบตัว (ฮีล โล่ ดาเมจ ระยะ)'], ['คริ (critical)', f'ดาเมจ ×{N["CRIT"]:g} ตามโอกาสของยูนิต'],
-         ['สิ่งก่อสร้างประจำเผ่า', 'สิ่งก่อสร้างพิเศษ 1 หลังต่อเผ่า'], ['พักรบ', 'รอบที่ 1 ที่ห้ามตี']]
-roles = f'''
-<h2>5 สายของนักรบ</h2>
-{table(['สาย', PHN[0], PHN[1], PHN[2], 'ตัวคูณเด่น'], role_tbl, 'small', ['11%', '24%', '24%', '24%', '17%'])}
-<p>ทุกเผ่ามีนักรบครบ 5 สาย (ป่า ซัพพอร์ต มิด แครี่ แทงก์) ตัวคูณแยกตามสายทำให้ป่าแรงตอนต้นแต่ตกตอนเลท แครี่บางตอนต้นแต่แรงที่สุดตอนเลท และแทงก์ถึกตามแครี่ทัน</p>
+    [f"{ico('h_jung')}ป่า", 'เก็บหีบ ล่าสัตว์ป่าตัวเล็ก ป่วนหลังบ้าน', 'เก็บหีบใหม่ ล้วงซัพ/แครี่', 'ตัวพลีชีพ ขวางทาง', mf(TIER['role']['Jungle']['hp'][0]) + ' → ' + mf(TIER['role']['Jungle']['hp'][2])],
+    [f"{ico('h_sup')}ซัพพอร์ต", 'ประคองลอร์ดยึดกลาง', 'ยืนแนวหลัง ให้ออร่าคลุมทีม', 'ยื้อลอร์ด ต่อระยะให้แครี่', 'เลือด ' + mf(TIER['role']['Support']['hp'][2])],
+    [f"{ico('h_mid')}มิด", 'คุมกลางแผนที่ ตีระยะกลาง', 'ตัวทำเกมตอนแย่งเซราฟีน', 'แถวสองคู่แครี่', 'ตัวคูณทั่วไป'],
+    [f"{ico('h_carry')}แครี่", 'ยังเบา (ดาเมจ ' + mf(TIER['role']['Carry']['d'][0]) + ')', 'แหล่งดาเมจหลัก', 'ตัวปิดเกม ยิงหอโดยมีแทงก์', 'ดาเมจ ' + mf(TIER['role']['Carry']['d'][2])],
+    [f"{ico('h_tank')}แทงก์", 'ยังไม่จำเป็น เว้นโดนบุกเร็ว', 'ค้ำหน้า บล็อกทาง', 'หัวใจการบุก: เข้าระยะหอเป็นตัวแรก', 'เลือด ' + mf(TIER['role']['Tank']['hp'][2])]]
+gplan = f'''
+<p class="lead">ทุกเผ่ามีแผนของตัวเอง (ส่วนที่ 3) แต่โครงของเกมเหมือนกันทุกเผ่า: <b>ต้นเกมสร้างเศรษฐกิจ กลางเกมเลือกสายและแย่งเซราฟีน เลทเกมบุกหอ ทลายกำแพง ปิดเน็กซัสหรือฆ่าลอร์ด</b></p>
+<div class="plan">
+<div class="pl p0"><div class="plh">{PHN[0]} <small>{PHR[0]}</small></div><p>{'</p><p>'.join([
+    f'<b>รอบ 1 (พักรบ)</b>: ซื้อตัวป่า ซัพพอร์ต และ{ico("b_farm")}ยุ้งฉางหรือ{ico("b_power")}เตาตามเผ่า เดินลอร์ดไปโซนกลางรับ +{K["ZONE_PAY"]} ทอง',
+    'เก็บหีบหน้าบ้านด้วยตัวป่า ฟาร์มสัตว์ป่าด้วยตัวยิงไกล (สัตว์ป่ากัดเฉพาะตัวที่ยืนติด)',
+    f'ตั้งหอ 1 หอที่ทางเข้าหลัก (มีแค่ {K["TOWERS_GAME"]} หอทั้งเกม อย่าใช้หมดเร็วถ้ายังไม่ถูกกดดัน)',
+    f'รอบ {K["WAKE"]} เซราฟีนตื่น: ถอยจากกลาง หรือเตรียมกองทัพรุม'])}</p></div>
+<div class="pl p1"><div class="plh">{PHN[1]} <small>{PHR[1]}</small></div><p>{'</p><p>'.join([
+    f'<b>รอบ {K["ASC_PICK"]}: การ์ดสาย</b> ดูหอศัตรู ลอร์ดศัตรู และกองทัพของเราก่อนเลือก ข้ามได้ถ้ายังไม่แน่ใจ',
+    'ซื้อแครี่และแทงก์ตัวหลัก จัดแถว แทงก์หน้า ซัพกลาง แครี่หลัง',
+    'แย่งเซราฟีนเมื่อปิดนัดสุดท้ายได้แน่ พร x2 ทำให้ชนะเลทเกม',
+    'เริ่มกดดันหอที่อ่อนที่สุดของศัตรูที่อ่อนที่สุด'])}</p></div>
+<div class="pl p2"><div class="plh">{PHN[2]} <small>{PHR[2]}</small></div><p>{'</p><p>'.join([
+    f'<b>รอบ {K["ASC_TOP"]}: พลังขั้นสุด</b> คือจังหวะบุกใหญ่ แครี่และแทงก์สเกลสูงสุด',
+    'บุกหอด้วยแทงก์เข้าระยะก่อน → พังหอ → ตีกำแพงชิ้นเดียว → ปิดเน็กซัส',
+    f'รอบ {K["CURSE"]} คำสาปกัดเน็กซัสทุกหลัง: ฝ่ายที่เน็กซัสยังอยู่ได้เปรียบ ฝ่ายที่เน็กซัสแตกต้องจบเกมให้เร็ว',
+    'ลอร์ดตาย = แพ้ เก็บยาเลือด และขนนกฟีนิกซ์ถ้ามีทอง'])}</p></div>
+</div>
 <div class="two"><div>
 <h2>หลักการเล่นที่ใช้ได้ทุกเผ่า</h2>
 {ul(['<b>เดินก่อน ตีทีหลัง</b>: ตีแล้วเดินต่อไม่ได้ จัดตำแหน่งให้เสร็จก่อนกดตี',
-     '<b>รุมทีละตัว</b>: ศัตรูมีฮีลต้นเทิร์นหลายแบบ ดาเมจกระจายจะหายไปหมด ฆ่าให้ขาดเพื่อเอาค่าหัว',
-     '<b>อย่าเดินออกนอกระยะป้อมแล้วกลับเข้าใหม่</b> ในเทิร์นเดียว จะโดนทริปไวร์ซ้ำ',
-     '<b>หมุนเวียนบ่อน้ำ</b>: ตัวเจ็บถอยมายืนบ่อน้ำ ตัวเลือดเต็มออกไปยืนแทน',
-     '<b>ระวังปุ่ม AUTO</b>: บอทเดินเข้าหาตัวใกล้สุดและอาจเดินเข้าระยะป้อมฟรี',
-     '<b>ลอร์ดตาย = แพ้</b> แม้เน็กซัสเลือดเต็ม เก็บยาเลือดไว้เสมอ'])}
+     '<b>รุมทีละตัว</b>: ศัตรูมีฮีลต้นเทิร์นหลายแบบ ดาเมจกระจายจะหายหมด ฆ่าให้ขาดเพื่อเอาค่าหัว',
+     '<b>คิวหอ</b>: ให้แทงก์เข้าระยะหอเป็นตัวแรก และอย่าเดินออกแล้วเข้าใหม่',
+     '<b>หมุนเวียนบ่อน้ำ</b>: ตัวเจ็บถอยมายืนบ่อน้ำ ตัวเลือดเต็มออกไปแทน',
+     f'<b>เว้นที่ให้ซัมมอน</b> ถ้าเผ่าของคุณมีซัมมอน (เพดาน {K["SUMMON_CAP"]} นักรบ)',
+     '<b>ลอร์ดตาย = แพ้</b> แม้เน็กซัสเลือดเต็ม'])}
+<h2>เมื่อตามหลัง</h2>
+{ul(['รายได้ตามความจนช่วยคุณอยู่แล้ว อย่าเสียยูนิตฟรี ตั้งรับในระยะหอและเน็กซัส',
+     'รอให้ผู้นำโดนคนอื่นรุม แล้วเก็บค่าหัวจากศึกของเขา',
+     'ใช้สายซัพพอร์ตหรือสายที่ตั้งรับเก่งเพื่อยื้อถึงเลทเกม',
+     f'คำสาปรอบ {K["CURSE"]} กัดเน็กซัสทุกหลังเท่ากัน แต่คนที่เน็กซัสแตกแล้วเสียเลือดลอร์ดแทน'])}
 </div><div>
-<h2>อภิธานศัพท์</h2>
-{table(['คำ', 'ความหมาย'], gloss, 'small gl', ['36%', '64%'])}
+<h2>5 สายของนักรบ</h2>
+{table(['สาย', PHN[0], PHN[1], PHN[2], 'เด่น'], role_tbl, 'small', ['16%', '22%', '22%', '24%', '16%'])}
 </div></div>'''
-page('WIKI', 'สายนักรบ หลักการเล่น และศัพท์', roles, toc='สายนักรบ หลักการเล่น และศัพท์')
+
+sec('howto', 'HOW TO READ', 'วิธีอ่านคู่มือเล่มนี้', howto)
+sec('basics', 'ส่วนที่ 1', 'พื้นฐานและเป้าหมาย', basics, toc='พื้นฐานและเป้าหมาย')
+sec('turn', 'ส่วนที่ 1', 'เทิร์นและลูกเต๋า', turn, toc='เทิร์นและลูกเต๋า')
+sec('phases', 'ส่วนที่ 1', 'ช่วงเกมและตัวคูณ', phases, toc='ช่วงเกมและตัวคูณ')
+sec('econ', 'ส่วนที่ 1', 'เศรษฐกิจ: ทอง อาหาร พลังงาน', econ, toc='เศรษฐกิจ')
+sec('asc', 'ส่วนที่ 1', 'ระบบสายลอร์ด (Ascension)', ascension, toc='ระบบสายลอร์ด (Ascension)')
+sec('towers', 'ส่วนที่ 1', 'หอ เน็กซัส และกำแพง', towers, toc='หอ เน็กซัส และกำแพง')
+sec('summon', 'ส่วนที่ 1', f'ซัมมอนและเพดาน {K["SUMMON_CAP"]} ตัว', summons, toc=f'ซัมมอนและเพดาน {K["SUMMON_CAP"]} ตัว')
+sec('damage', 'ส่วนที่ 1', 'ดาเมจทำงานอย่างไร', damage, toc='ดาเมจทำงานอย่างไร')
+sec('neutral', 'ส่วนที่ 1', 'เซราฟีนและสัตว์ป่า', neutral, toc='เซราฟีนและสัตว์ป่า')
+sec('items', 'ส่วนที่ 1', 'ไอเท็มและของวิเศษ', items, toc='ไอเท็มและของวิเศษ')
+sec('gplan', 'ส่วนที่ 1', 'แผนการเล่นทั่วไป', gplan, toc='แผนการเล่นทั่วไป')
+
+# ================================================================ PART 2: OVERVIEW
+ov = []
+for rc in RC:
+    P = PROSE.get(rc) or {}
+    R = N['races'][rc]
+    curve = P.get('curve', ('?', '?', '?'))
+    units = ''.join(ico(u['k']) for u in sorted(R['units'], key=lambda u: ROLE_ORDER.index(u['role']) if u['role'] in ROLE_ORDER else 9) if u.get('p'))
+    pch = ''.join(f'<span class="pchip sm" style="--pc:{PCOL.get(C.CLS(k)["role"], "#888")}">{C.CLS(k)["n"]}</span>' for k in C.paths(rc))
+    ov.append(f'''<div class="ovc" style="--rc:{RCOL[rc]}"><div class="ovh">{bigico(SK[rc] + '0', 'ovl')}<div><b>{RTH[rc]}</b><span class="en">{R['n']}</span><div>{stars(DIFF[rc])}</div></div></div>
+<div class="ovm">{P.get('motto', '<i>ยังไม่มีคำอธิบาย</i>')}</div>
+<div class="ovp"><b>{TH['RACE'][rc]['pas']}</b> {TH['RACE'][rc]['pt']}</div>
+<div class="ovu">{units}</div>
+<div class="ovcv">{''.join(f'<span class="p{i}">{curve[i]}</span>' for i in range(3))}</div>
+<div class="ovpc">{pch}</div></div>''')
+overview = f'''<p>ทุกเผ่าในหน้าเดียว: ไอคอนลอร์ดและนักรบ ความยาก (★ ง่าย · ★★ กลาง · ★★★ ยาก) พาสซีฟเผ่า ความแรงตามช่วง <span class="pv p0">ต้น</span> / <span class="pv p1">กลาง</span> / <span class="pv p2">เลท</span> และสายลอร์ดทั้ง 3</p>
+<div class="ovgrid">{''.join(ov)}</div>
+<p class="foot">ความยากเป็นความเห็นของผู้เขียน: ต้องคิดลำดับ ตำแหน่ง และจังหวะมากแค่ไหน ไม่ใช่ตัวเลขในเกม</p>'''
+sec('overview', 'ส่วนที่ 2', 'ภาพรวม 13 เผ่า', overview, toc='ภาพรวม 13 เผ่า')
 
 
-# ---------------------------------------------------------------- race chapters
+# ================================================================ PART 3: RACES
 def walk_txt(u, rc):
-    if u.get('walk'):
-        return f"{u['walk']} ช่องเสมอ"
+    if u.get('walk'): return f"{u['walk']} ช่องเสมอ"
     s = 'แต้มทอย' if not u.get('spd') else f"{u['spd']}× แต้มทอย"
     return s + (' +1' if rc == 'fish' else '')
 
@@ -496,218 +588,212 @@ def stat_cell(vals, m, i):
     return f'<span class="pv p{i}">{f(vals[i])}</span><small class="mm">{mf(m[i])}</small>'
 
 
+def role_tip(P, k):
+    nm = C.n(k)
+    for item in P.get('roles', []):
+        if isinstance(item, (list, tuple)) and len(item) >= 2 and nm in strip(item[0]):
+            return item[1]
+    return ''
+
+
 def unit_card(u, rc, tip):
-    T = TH['KIND'][u['k']]
+    T = TH['KIND'].get(u['k'], {})
     hp_t, d_t = u['tier']['hp'], u['tier']['d']
     rows = [[f"เลือด<small class='mm'>{src_th(hp_t['src'])}</small>"] + [stat_cell(u['ph']['hp'], hp_t['m'], i) for i in range(3)],
             [f"ดาเมจ<small class='mm'>{src_th(d_t['src'])}</small>"] + [stat_cell(u['ph']['d'], d_t['m'], i) for i in range(3)]]
     if u.get('cr'):
         rows.append([f"คริ ×{N['CRIT']:g}"] + [f'<span class="pv p{i}">{f(u["ph"]["d"][i] * N["CRIT"])}</span>' for i in range(3)])
-    chips = [f"ระยะ {u['r']}" if u['r'] else 'ตีไม่ได้', f"เดิน {walk_txt(u, rc)}"]
+    chips = [f"ระยะ {u['r']}" if u.get('r') else 'ตีไม่ได้', f"เดิน {walk_txt(u, rc)}"]
     if u.get('cr'): chips.append(f"คริ {C.pct(u['cr'])}")
     if u.get('armEff'): chips.append(f"เกราะ {f(u['armEff'])}")
     if u.get('fly'): chips.append('บินได้')
     if rc == 'fairy': chips.append(f"หลบ {C.pct(lit['fairyDodge'])}")
+    if not u.get('p'): chips.append('ซัมมอน')
     ch = ''.join(f'<span class="chip">{c}</span>' for c in chips)
-    return f'''<div class="ucard"><div class="uh"><div><b>{T['n']}</b><span class="en">{u['n']}</span></div>{tag(ROLE[u['role']], 'r')}</div>
-<div class="uc">{u['p']} ทอง · {u['f']} อาหาร</div><div class="chips">{ch}</div>
+    cost = f"{u['p']} ทอง · {u.get('f', 0)} อาหาร" if u.get('p') else 'เกิดฟรี (ซัมมอน)'
+    return f'''<div class="ucard"><div class="uh">{bigico(u['k'], 'uico')}<div class="un"><b>{T.get('n', u['n'])}</b><span class="en">{u['n']}</span><div class="uc">{cost}</div></div>{tag(ROLE.get(u['role'], u['role']), 'r')}</div>
+<div class="chips">{ch}</div>
 {table(['', 'ต้น', 'กลาง', 'เลท'], rows, 'ust', ['25%', '25%', '25%', '25%'])}
-<p class="ut">{T['t']}</p><p class="tip"><b>วิธีใช้</b> {tip}</p></div>'''
+<p class="ut">{T.get('t', u.get('t', ''))}</p>{f'<p class="tip"><b>วิธีใช้</b> {tip}</p>' if tip else ''}</div>'''
 
 
-def ult_examples(rc):
-    X, L = C.ULT(rc), C.L(rc)
-    arm = C.L('human')['arm']
-    std = C.L('human')['ph']['hp']          # a lord on the general tier
-    rows = []
-    if rc == 'human':
-        rows.append(['ต่อเป้า'] + [f"{f(X['flat'][i])} + {C.pf(X['pct'][i])}%" for i in range(3)])
-        rows.append([f'ลอร์ดเลือดเต็ม (เลือด {" / ".join(f(v) for v in std)}, หักเกราะ {f(arm)})'] + phv([X['flat'][i] + X['pct'][i] / 100 * std[i] - arm for i in range(3)]))
-        s4 = N['sera'][-1]['hp']
-        rows.append([f'เซราฟีน 4 คน เลือดเต็ม {f(s4)}'] + phv([X['flat'][i] + X['pct'][i] / 100 * s4 for i in range(3)]))
-        rows.append([f'ป้อมเลือดเต็ม {f(UNITS["b_tw_h"]["hp"])} ไม่มีแทงก์ (× {K["UNTANKED"]:g})'] + phv([(X['flat'][i] + X['pct'][i] / 100 * UNITS['b_tw_h']['hp']) * K['UNTANKED'] for i in range(3)]))
-    elif rc == 'demon':
-        rows.append(['นักรบ / สัตว์ป่า'] + ['ตายทันที'] * 3)
-        rows.append([f'ลอร์ดเลือดเต็ม ({" / ".join(f(v) for v in std)})'] + phv([math.ceil(v / 4) for v in std]))
-        rows.append(['ลอร์ดปีศาจเลือดเต็ม'] + phv([math.ceil(v / 4) for v in L['ph']['hp']]))
-    elif rc == 'beast':
-        rows.append(['ต่อเป้า'] + phv(X['dmg']))
-        rows.append([f'ลอร์ด (เกราะ {f(arm)})'] + phv([max(N['LOW'], v - arm) for v in X['dmg']]))
-        rows.append([f"{C.n('z_tank')} (เกราะ {f(UNITS['z_tank']['armEff'])})"] + phv([max(N['LOW'], v - UNITS['z_tank']['armEff']) for v in X['dmg']]))
-        rows.append([f'ป้อม/เน็กซัส ไม่มีแทงก์ (× {K["UNTANKED"]:g})'] + phv([v * K['UNTANKED'] for v in X['dmg']]))
-    elif rc == 'mage':
-        rows.append(['ดาวตกต่อเป้า'] + phv(X['dmg']))
-        rows.append([f'ลอร์ด (เกราะ {f(arm)})'] + phv([v - arm for v in X['dmg']]))
-        rows.append([f"ตัวคูณ ({src_th(L['tier']['ult']['src'])})"] + phv(L['tier']['ult']['m'], mf))
-    elif rc == 'dino':
-        rows.append(['นักรบ / สัตว์ป่าใน 2 ช่อง'] + ['ถูกกิน'] * 3)
-        rows.append(['ลอร์ดศัตรูใน 2 ช่อง'] + phv(X['lordDmg']))
-        rows.append([f'หลังหักเกราะลอร์ด {f(arm)}'] + phv([v - arm for v in X['lordDmg']]))
-        rows.append([f"ตัวอย่างฮีล: กิน{C.n('h_tank')}เลือดเต็ม"] + phv([C.hp('h_tank', i) for i in range(3)]))
-    elif rc == 'fish':
-        rows.append(['เปียก 1 ชั้น / เทิร์น'] + phv(X['soak']))
-        rows.append(['เปียก 2 ชั้น / เทิร์น'] + phv([v * 2 for v in X['soak']]))
-        rows.append(['น้ำท่วม (ชั้นที่ 3)'] + phv(X['flood']))
-        rows.append([f'น้ำท่วมใส่ลอร์ด (หักเกราะ {f(arm)})'] + phv([v - arm for v in X['flood']]))
-    elif rc == 'fairy':
-        rows.append(['บินนาน'] + [f"{X['wing']} เทิร์น"] * 3)
-        rows.append(['ดาเมจที่รับระหว่างบิน'] + ['0'] * 3)
-    return table(['', *phh()], rows, 'num ex', ['37%', '21%', '21%', '21%'])
-
-
-def ult_short(rc, i):
-    X = C.ULT(rc)
-    return {'human': lambda: f"{f(X['flat'][i])} + {C.pf(X['pct'][i])}%", 'demon': lambda: f"ฆ่านักรบ / ลอร์ด −{f(X['lordPct'])}%",
-            'beast': lambda: f"{f(X['dmg'][i])} ทั้งแผนที่", 'mage': lambda: f"ดาวตก {f(X['dmg'][i])}", 'dino': lambda: f"ใส่ลอร์ด {f(X['lordDmg'][i])}",
-            'fish': lambda: f"ชั้นละ {f(X['soak'][i])} ท่วม {f(X['flood'][i])}", 'fairy': lambda: f"บิน {X['wing']} เทิร์น"}[rc]()
-
-
-def race_pages(rc):
-    R, P = N['races'][rc], PROSE[rc]
-    L, X = R['lord'], R['ult']
-    Tn = RTH[rc]
-    col = RCOL[rc]
-    chap = f'บทที่ {RC.index(rc) + 1} · {Tn}'
-    # page A: opener + lord
+def lord_card(rc):
+    L = C.L(rc)
     lrows = [[f"เลือด<small class='mm'>{src_th(L['tier']['hp']['src'])}</small>"] + [stat_cell(L['ph']['hp'], L['tier']['hp']['m'], i) for i in range(3)],
              [f"ดาเมจ<small class='mm'>{src_th(L['tier']['d']['src'])}</small>"] + [stat_cell(L['ph']['d'], L['tier']['d']['m'], i) for i in range(3)],
              [f"คริ ×{N['CRIT']:g}"] + [f'<span class="pv p{i}">{f(L["ph"]["d"][i] * N["CRIT"])}</span>' for i in range(3)],
              [f"อัลติ<small class='mm'>{src_th(L['tier']['ult']['src'])}</small>"] + phv(L['tier']['ult']['m'], mf)]
-    items = [('ลอร์ด', L['ph']['hp'])] + [(TH['KIND'][u['k']]['n'], u['ph']['hp']) for u in R['units']]
-    curve = ''.join(f'<div class="cvb p{i}"><span>{PHN[i]}</span><b>{P["curve"][i]}</b></div>' for i in range(3))
-    A = f'''
-<div class="rhead" style="border-color:{col}"><div class="rmotto">{P['motto']}</div></div>
+    return box(f"{bigico(SK[rc] + '0', 'lico')}ลอร์ด{RTH[rc]}", table(['', 'ต้น', 'กลาง', 'เลท'], lrows, 'ust big', ['28%', '24%', '24%', '24%']) +
+               f"<div class='chips'><span class='chip'>ระยะ {L['r']}</span><span class='chip'>คริ {C.pct(L['cr'])}</span><span class='chip'>เกราะ {f(L['arm'])}</span><span class='chip'>อัลติ: {C.un(rc)}</span></div>", 'lord')
+
+
+def ult_table(rc, P):
+    try:
+        rows = P['ult_rows'](C) if callable(P.get('ult_rows')) else P.get('ult_rows')
+    except Exception as e:
+        print(f'gen: ult_rows({rc}) raised {e!r}', file=sys.stderr)
+        rows = None
+    if not rows:
+        return note('ยังไม่มีตารางตัวเลขอัลติของเผ่านี้', 'bad')
+    return table(['', *phh()], [[r[0]] + [f'<span class="pv p{i}">{r[i + 1]}</span>' for i in range(3)] for r in rows], 'num ex', ['37%', '21%', '21%', '21%'])
+
+
+def path_section(rc, k, P):
+    c = C.CLS(k)
+    pc = PCOL.get(c['role'], '#888')
+    pp = (P.get('paths') or {}).get(k) or {}
+    stats = c.get('stats') or {}
+    statchips = []
+    if isinstance(stats.get('hp'), (int, float)): statchips.append(f"เลือดลอร์ด ×{stats['hp']:g}")
+    if isinstance(stats.get('dodge'), (int, float)): statchips.append(f"หลบ {C.pct(stats['dodge'])}")
+    head = f'''<div class="phd">{bigico(SK[rc] + '0', 'pico')}<div class="pht"><div class="phr">{PROLE.get(c['role'], c['role'])} · {c['tag']}</div>
+<div class="phn">{c['n']} <span class="en">{c['en'].get('n', '')}</span></div></div><div class="phs">{''.join(f'<span class="chip">{s}</span>' for s in statchips)}</div></div>'''
+    tiers = f'''<div class="ptier">
+<div class="pt"><div class="pth"><span class="pv p1">รอบ {K['ASC_PICK']}+</span> พาสซีฟ</div><p>{c['t1']}</p></div>
+<div class="pt"><div class="pth"><span class="pv p1">รอบ {K['ASC_PICK']}+</span> อัลติ: {c['un'] or C.un(rc)}</div><p>{c['ut']}</p></div>
+<div class="pt"><div class="pth"><span class="pv p2">รอบ {K['ASC_TOP']}+</span> ขั้นสุด: {c['cn']}</div><p>{c['t2']}</p></div></div>
+<div class="pgb"><span class="good">✓ {c['good']}</span><span class="bad">✗ {c['bad']}</span></div>'''
+    if not pp:
+        body = note('ยังไม่มีแผนการเล่นของสายนี้', 'bad')
+    else:
+        body = f'''<p class="lead">{pp.get('how', '')}</p>
+{note('<b>เลือกสายนี้เมื่อ</b> ' + str(pp.get('pick_when', '')), 'pick')}
+<div class="two"><div><h3>แผนการเล่นของสาย</h3>{ol(esc_list(pp.get('plan', [])), 'build')}</div>
+<div><h3>คอมโบ</h3>{ul(esc_list(pp.get('combos', [])), 'good')}<h3>ศัตรูรับมือสายนี้ยังไง</h3>{ul(esc_list(pp.get('counter', [])), 'bad')}</div></div>'''
+    return f'<div class="path" style="--pc:{pc}">{head}{tiers}{body}</div>'
+
+
+def race_chapter(i, rc):
+    R, P = N['races'][rc], PROSE.get(rc)
+    L, X = R['lord'], R['ult']
+    Tn = RTH[rc]; col = RCOL[rc]
+    chap = f'บทที่ {i + 1} · {Tn}'
+    sid = f'r_{rc}'
+    if not P:
+        sec(sid, R['n'].upper(), f"{ico('race_' + rc, 'h1i')}{Tn} <span class='en'>{R['n']}</span>", note('ยังไม่มีเนื้อหาของเผ่านี้ (prose/' + rc + '.py ยังไม่มา)', 'bad') + lord_card(rc), toc=f'{i + 1}. {Tn}', cls='race', chap=chap)
+        return
+    src_note = '' if RACES.SOURCE.get(rc) == 'prose' else note('เนื้อหาบทนี้ยังเป็นของคู่มือ 3.2 (prose ใหม่ยังไม่มา) บางตัวเลขอาจเก่า', 'bad')
+    curve = ''.join(f'<div class="cvb p{j}"><span>{PHN[j]}</span><b>{P["curve"][j]}</b></div>' for j in range(3)) if P.get('curve') else ''
+    items_ = [('ลอร์ด', L['ph']['hp'])] + [(TH['KIND'].get(u['k'], {}).get('n', u['n']), u['ph']['hp']) for u in R['units']]
+    feat = ''.join(bigico(k, 'feat') for k in (P.get('icons') or [])[:10] if os.path.exists(os.path.join(HERE, 'icons', k + '.png')))
+    opener = f'''{src_note}
+<div class="rhead" style="--rc:{col}">{bigico('race_' + rc, 'rico')}{bigico(SK[rc] + '0', 'rico')}<div><div class="rmotto">{P.get('motto', '')}</div><div class="feat">{feat}</div></div></div>
+<p class="lead">{P.get('identity', '')}</p>
 <div class="two"><div>
-<p class="lead">{P['identity']}</p>
-{box(f"พาสซีฟเผ่า · {TH['RACE'][rc]['pas']} <span class='en'>{R['pas']}</span>", f"<p>{TH['RACE'][rc]['pt']}</p>", 'pas')}
+{box(f"พาสซีฟเผ่า · {TH['RACE'][rc]['pas']} <span class='en'>{R.get('pas', '')}</span>", f"<p>{TH['RACE'][rc]['pt']}</p>", 'pas')}
 <h2>ความแรงตามช่วงเกม</h2><div class="curve">{curve}</div>
-<h2>จุดแข็ง</h2>{ul(P['strengths'], 'good')}
-<h2>จุดอ่อน</h2>{ul(P['weaknesses'], 'bad')}
+<h2>จุดแข็ง</h2>{ul(P.get('strengths', []), 'good')}
+<h2>จุดอ่อน</h2>{ul(P.get('weaknesses', []), 'bad')}
 </div><div>
-{box(f"ลอร์ด{Tn}", table(['', 'ต้น', 'กลาง', 'เลท'], lrows, 'ust big', ['28%', '24%', '24%', '24%']) +
-     f"<div class='chips'><span class='chip'>ระยะ {L['r']}</span><span class='chip'>คริ {C.pct(L['cr'])}</span><span class='chip'>เกราะ {f(L['arm'])}</span><span class='chip'>อัลติ: {C.un(rc)}</span></div>", 'lord')}
-{bars(items, 'เลือดสูงสุด ต้น / กลาง / เลท')}
+{lord_card(rc)}
+{bars(items_, 'เลือดสูงสุด ต้น / กลาง / เลท')}
 </div></div>'''
-    page(Tn.upper() if False else R['n'].upper(), f"{Tn} <span class='en'>{R['n']}</span>", A, chap=chap, toc=f'{RC.index(rc) + 1}. {Tn}', cls='race', sub=TH['RACE'][rc]['t'])
-    # page B: ultimate
-    B = f'''
-<div class="ultq"><b>ข้อความในเกม</b> {TH['ULT'][L['skin']]['t']}</div>
+    sec(sid, R['n'].upper(), f"{ico('race_' + rc, 'h1i')}{Tn} <span class='en'>{R['n']}</span>", opener, toc=f'{i + 1}. {Tn}', cls='race', chap=chap, sub=TH['RACE'][rc]['t'])
+    ult = f'''
+<div class="ultq">{bigico(SK[rc] + '0', 'lico')}<div><b>ข้อความในเกม</b> {C.ut(rc)}</div></div>
 <div class="two"><div>
-<h2>ทำงานยังไง ทีละขั้น</h2>{ol(P['ult_steps'], 'steps')}
-{ult_diagram(rc)}
-<div class="note">ทุกอัลติต้องมีผลรวมลูกเต๋าในเทิร์นครบ {lit['ultEvery']} ต่อหนึ่งครั้ง ใช้ในรอบพักรบไม่ได้ และนับเป็นการโจมตีของลอร์ด</div>
+<h2>ทำงานยังไง ทีละขั้น</h2>{ol(P.get('ult_steps', []), 'steps')}
+{note(f'ทุกอัลติต้องมีผลรวมลูกเต๋าในเทิร์นครบ {lit["ultEvery"]} ต่อหนึ่งครั้ง ใช้ในรอบพักรบไม่ได้ เมื่อเลือกสายลอร์ด อัลติจะเปลี่ยนเป็นร่างของสาย (ดูหน้าสายลอร์ด)')}
 </div><div>
-<h2>ตัวเลขตามช่วงเกม</h2>{ult_examples(rc)}
-<p class="foot">ตัวเลขตัวอย่างไม่รวมการสุ่ม พร x2 และบัลลังก์รัตติกาล</p>
-<h2>เคล็ดลับ</h2>{ul(P['ult_tips'])}
-<h2>ศัตรูรับมือเผ่านี้ยังไง</h2>{ul(P['counter'], 'bad')}
+<h2>ตัวเลขตามช่วงเกม</h2>{ult_table(rc, P)}
+<p class="foot">ไม่รวมการสุ่ม พร x2 และโบนัสอื่น</p>
+<h2>เคล็ดลับ</h2>{ul(P.get('ult_tips', []))}
+<h2>ศัตรูรับมือเผ่านี้ยังไง</h2>{ul(P.get('counter', []), 'bad')}
 </div></div>'''
-    page('ULTIMATE', f"อัลติ: {C.un(rc)} <span class='en'>{X['n']}</span>", B, chap=chap, cls='race')
-    # page C: units
-    tips = {nm: t for nm, t in P['roles']}
-    us = sorted(R['units'], key=lambda u: ROLE_ORDER.index(u['role']))
-    cards = ''.join(unit_card(u, rc, tips.get(TH['KIND'][u['k']]['n'], '')) for u in us)
-    ditems = [('ลอร์ด', L['ph']['d'])] + [(TH['KIND'][u['k']]['n'], u['ph']['d']) for u in us]
-    C_ = f'<div class="ugrid">{cards}<div class="ucard chartcell">{bars(ditems, "ดาเมจต่อครั้ง ต้น / กลาง / เลท")}<p class="foot">ยังไม่รวมคริ ออร่า หรือพร x2</p></div></div>'
-    page('WARRIORS', f'นักรบ{Tn}ทั้ง 5', C_, chap=chap, cls='race')
-    # page D: structures + build + phase plan
-    sig, tw = R['sig'], R['tower']
-    D = f'''
-<div class="two"><div>
-{box(f"{TH['KIND'][sig['k']]['n']} <span class='en'>{sig['n']}</span>", f"<div class='chips'><span class='chip'>{sig['p']} ทอง</span><span class='chip'>{sig['f']} อาหาร</span><span class='chip'>{sig['e']} พลังงาน</span><span class='chip'>เลือด {f(sig['hp'])}</span><span class='chip'>สร้างได้ 1</span></div><p class='ut'>{TH['KIND'][sig['k']]['t']}</p><p>{P['sig_tip']}</p>", 'sig')}
-</div><div>
-{box(f"{TH['KIND'][tw['k']]['n']} <span class='en'>{tw['n']}</span>", f"<div class='chips'><span class='chip'>{tw['p']} ทอง</span><span class='chip'>เลือด {f(tw['hp'])}</span><span class='chip'>สร้างได้ {tw['max']}</span><span class='chip'>ระยะ {tw['r']}</span></div>" +
-     table(['', 'ต้น', 'กลาง', 'เลท'], [['ยิง'] + phv(N['tw']['tower']), ['ยืนหยัด'] + phv([v * K['FORT_POW'] for v in N['tw']['tower']])], 'ust', ['28%', '24%', '24%', '24%']) +
-     f"<p class='foot'>ยืนหยัดครั้งสุดท้ายเมื่อต่ำกว่า {f(tw['hp'] * K['FORT_AT'])} ได้โล่ {f(tw['hp'] * K['FORT_SH'])}</p>", 'sig')}
-</div></div>
-<h2>ลำดับการสร้างแนะนำ</h2>{ol(P['build'], 'build')}
-<h2>คอมโบและเทคนิค</h2>{ul(P['combos'], 'good')}
-<h2>แผนการเล่นตามช่วงเกม</h2>
-<div class="plan">{''.join(f'<div class="pl p{i}"><div class="plh">{PHN[i]} <small>{PHR[i]}</small></div><p><b>ภาพรวม</b> {P["phase"][i][0]}</p><p><b>ไมโคร</b> {P["phase"][i][1]}</p><p class="kn"><b>ตัวเลขช่วงนี้</b> ลอร์ด {f(L["ph"]["hp"][i])} เลือด · ตี {f(L["ph"]["d"][i])} · อัลติ {ult_short(rc, i)} · ป้อมศัตรูยิง {f(N["tw"]["tower"][i])} เน็กซัส {f(N["tw"]["nexus"][i])}</p></div>' for i in range(3))}</div>'''
-    page('PLAY GUIDE', f'สิ่งก่อสร้างและแผนการเล่น', D, chap=chap, cls='race')
-    # page E: matchups
-    E_ = f'''<h2>คู่แข่ง: ได้เปรียบ</h2>{ul([f"<b>{a}</b> — {b}" for a, b in P['good']], 'good')}
-<h2>คู่แข่ง: ต้องระวัง</h2>{ul([f"<b>{a}</b> — {b}" for a, b in P['bad']], 'bad')}'''
-    return E_
+    sec(sid + '_ult', 'ULTIMATE', f"อัลติ: {C.un(rc)} <span class='en'>{X.get('n', '')}</span>", ult, cls='race', chap=chap)
+    us = sorted(R['units'], key=lambda u: (not u.get('p'), ROLE_ORDER.index(u['role']) if u['role'] in ROLE_ORDER else 9))
+    cards = ''.join(unit_card(u, rc, role_tip(P, u['k'])) for u in us)
+    ditems = [('ลอร์ด', L['ph']['d'])] + [(TH['KIND'].get(u['k'], {}).get('n', u['n']), u['ph']['d']) for u in us]
+    sig, tw = R.get('sig'), R.get('tower')
+    wall = next((w for w in N['walls'] if w['rc'] == rc), None)
+    struct = ''
+    if sig:
+        struct += box(f"{bigico(sig['k'], 'sico')}{C.n(sig['k'])} <span class='en'>{sig['n']}</span>", f"<div class='chips'><span class='chip'>{sig['p']} ทอง</span><span class='chip'>{sig.get('f', 0)} อาหาร</span><span class='chip'>{sig.get('e', 0)} พลังงาน</span><span class='chip'>เลือด {f(sig['hp'])}</span><span class='chip'>สร้างได้ 1</span></div><p class='ut'>{C.t(sig['k'])}</p><p>{P.get('sig_tip', '')}</p>", 'sig')
+    if tw:
+        struct += box(f"{bigico(tw['k'], 'sico')}{C.n(tw['k'])} <span class='en'>{tw['n']}</span>", f"<div class='chips'><span class='chip'>{tw['p']} ทอง</span><span class='chip'>เลือด {f(tw['hp'])}</span><span class='chip'>{K['TOWERS_GAME']} หอต่อเกม</span><span class='chip'>ระยะ {tw['r']}</span></div><p class='ut'>{C.t(tw['k'])}</p>" +
+                      table(['', 'ต้น', 'กลาง', 'เลท'], [['ยิง'] + phv(N['tw']['tower']), ['ยืนหยัด'] + phv([v * K['FORT_POW'] for v in N['tw']['tower']])], 'ust', ['28%', '24%', '24%', '24%']), 'sig')
+    if wall:
+        struct += box(f"{bigico(wall['k'], 'sico')}{C.n(wall['k'])} <span class='en'>{wall['n']}</span>", f"<div class='chips'><span class='chip'>ประตู {wall.get('gap')} ช่อง</span><span class='chip'>เลือด {f(wall['hp'])}</span><span class='chip'>เกราะ {f(wall.get('arm', 0))}</span></div><p class='ut'>{C.t(wall['k'])}</p>", 'sig')
+    U_ = f'''<div class="ugrid">{cards}<div class="ucard chartcell">{bars(ditems, "ดาเมจต่อครั้ง ต้น / กลาง / เลท")}<p class="foot">ยังไม่รวมคริ ออร่า หรือพร x2</p></div></div>
+<h2>สิ่งก่อสร้างประจำเผ่า หอ และกำแพง</h2><div class="sgrid">{struct}</div>'''
+    sec(sid + '_units', 'WARRIORS', f'นักรบ{Tn}และสิ่งก่อสร้าง', U_, cls='race', chap=chap)
+    roles_extra = [f"<b>{x[0]}</b> {x[1]}" for x in P.get('roles', []) if isinstance(x, (list, tuple)) and len(x) >= 2]
+    phase = P.get('phase') or []
+    BP = f'''
+<div class="two"><div><h2>ลำดับการสร้างแนะนำ</h2>{ol(P.get('build', []), 'build')}</div>
+<div><h2>คอมโบและเทคนิค</h2>{ul(P.get('combos', []), 'good')}</div></div>
+<h2>บทบาทของนักรบแต่ละตัว</h2>{ul(roles_extra)}
+<h2>สามช่วงของเกม</h2>
+<div class="plan">{''.join(f'<div class="pl p{j}"><div class="plh">{PHN[j]} <small>{PHR[j]}</small></div><p><b>ภาพรวม</b> {phase[j][0]}</p><p><b>ไมโคร</b> {phase[j][1]}</p><p class="kn"><b>ตัวเลขช่วงนี้</b> ลอร์ด {f(L["ph"]["hp"][j])} เลือด · ตี {f(L["ph"]["d"][j])} · หอศัตรูยิง {f(N["tw"]["tower"][j])} เน็กซัส {f(N["tw"]["nexus"][j])}</p></div>' for j in range(min(3, len(phase))))}</div>'''
+    sec(sid + '_build', 'PLAY GUIDE', 'ลำดับการสร้าง คอมโบ และสามช่วงเกม', BP, cls='race', chap=chap, newpage=False)
+    plan = P.get('plan') or []
+    if plan:
+        gp = '<div class="gplan">' + ''.join(f'<div class="gp"><div class="gpn" style="--rc:{col}">{j + 1}</div><div><h3>{x[0]}</h3><p>{x[1]}</p></div></div>' for j, x in enumerate(plan) if isinstance(x, (list, tuple)) and len(x) >= 2) + '</div>'
+    else:
+        gp = note('ยังไม่มีแผนการเล่นทั้งเกมของเผ่านี้', 'bad')
+    sec(sid + '_plan', 'GAME PLAN', f"{ico(SK[rc] + '0', 'h1i')}แผนการเล่น{Tn}", gp, cls='race', chap=chap)
+    ph = f'''<p>ลอร์ด{Tn}เลือกได้ 1 ใน 3 สายตั้งแต่รอบ {K['ASC_PICK']} (ข้ามแล้วเลือกทีหลังได้) พลังขั้นสุดตั้งแต่รอบ {K['ASC_TOP']} ข้อความในกรอบคือข้อความในเกม ส่วนแผนการเล่นด้านล่างเป็นคำแนะนำ</p>''' + \
+        ''.join(path_section(rc, k, P) for k in C.paths(rc))
+    sec(sid + '_paths', 'ASCENSION', f'สายลอร์ด{Tn}', ph, cls='race', chap=chap)
+    def mrow(x):
+        a, b = (x[0], x[1]) if isinstance(x, (list, tuple)) else (x, '')
+        return f"<b>{a}</b> — {b}"
+    mu = f'''<div class="two"><div><h2>ได้เปรียบ</h2>{ul([mrow(x) for x in P.get('good', [])], 'good')}</div>
+<div><h2>ต้องระวัง</h2>{ul([mrow(x) for x in P.get('bad', [])], 'bad')}</div></div>'''
+    sec(sid + '_mu', 'MATCHUPS', f'คู่แข่งของ{Tn}', mu, cls='race', chap=chap, newpage=False)
 
 
-# put matchups at the bottom of page D to keep 4 pages per race
-for rc in RC:
-    extra = race_pages(rc)
-    b = PAGES[-4]['body']; i = b.rindex('</div></div>')
-    PAGES[-4]['body'] = b[:i] + extra + b[i:]
+for i, rc in enumerate(RC):
+    race_chapter(i, rc)
 
-# ---------------------------------------------------------------- appendix
+# ================================================================ APPENDIX
 allrows = []
 for rc in RC:
-    for u in sorted(N['races'][rc]['units'], key=lambda u: ROLE_ORDER.index(u['role'])):
-        allrows.append([f"<b style='color:{RCOL[rc]}'>{RTH[rc]}</b>", TH['KIND'][u['k']]['n'], ROLE[u['role']], f"{u['p']}/{u['f']}",
+    for u in sorted(N['races'][rc]['units'], key=lambda u: ROLE_ORDER.index(u['role']) if u['role'] in ROLE_ORDER else 9):
+        if not u.get('p'): continue
+        allrows.append([f"<span style='color:{RCOL[rc]}'>{RTH[rc]}</span>", f"{ico(u['k'])}{TH['KIND'].get(u['k'], {}).get('n', u['n'])}", ROLE[u['role']], f"{u['p']}/{u.get('f', 0)}",
                         ' / '.join(f(v) for v in u['ph']['hp']), ' / '.join(f(v) for v in u['ph']['d']), u['r'],
                         ' '.join(x for x in [f"คริ {C.pct(u['cr'])}" if u.get('cr') else '', f"เกราะ {f(u['armEff'])}" if u.get('armEff') else '', 'บิน' if u.get('fly') else ''] if x)])
 cols = ['เผ่า', 'นักรบ', 'สาย', 'ทอง/อาหาร', 'เลือด ต้น / กลาง / เลท', 'ดาเมจ ต้น / กลาง / เลท', 'ระยะ', 'อื่น ๆ']
-wd = ['9%', '15%', '8%', '9%', '22%', '18%', '5%', '14%']
-page('APPENDIX', 'ตารางรวมนักรบทั้งหมด (1/2)', table(cols, allrows[:20], 'app', wd), toc='ตารางรวมนักรบทั้งหมด')
-ult_sum = []
-for rc in RC:
-    X = C.ULT(rc)
-    s = {'human': lambda: ' / '.join(f"{f(X['flat'][i])}+{C.pf(X['pct'][i])}%" for i in range(3)),
-         'demon': lambda: f"นักรบตาย · ลอร์ด −{f(X['lordPct'])}% ของที่เหลือ",
-         'beast': lambda: ' / '.join(f(v) for v in X['dmg']) + ' ทั้งแผนที่',
-         'mage': lambda: ' / '.join(f(v) for v in X['dmg']) + ' + มึนงง',
-         'dino': lambda: 'กินนักรบ · ลอร์ด ' + ' / '.join(f(v) for v in X['lordDmg']),
-         'fish': lambda: 'ชั้นละ ' + ' / '.join(f(v) for v in X['soak']) + ' · ท่วม ' + ' / '.join(f(v) for v in X['flood']),
-         'fairy': lambda: f"บิน {X['wing']} เทิร์น หลบ {round(lit['wingDodge'][0]*100)}–{round(lit['wingDodge'][2]*100)}%"}[rc]()
-    ult_sum.append([f"<b style='color:{RCOL[rc]}'>{RTH[rc]}</b>", C.un(rc), s])
-page('APPENDIX', 'ตารางรวมนักรบทั้งหมด (2/2) และอัลติ', table(cols, allrows[20:], 'app', wd) + '<h2>อัลติทั้ง 7 (ต้น / กลาง / เลท)</h2>' + table(['เผ่า', 'อัลติ', 'ตัวเลข'], ult_sum, 'small', ['14%', '20%', '66%']))
+wd = ['11%', '20%', '8%', '9%', '20%', '17%', '5%', '10%']
+sec('app_units', 'APPENDIX', 'ตารางรวมนักรบทั้ง 13 เผ่า', table(cols, allrows, 'app', wd), toc='ภาคผนวก: ตารางรวมนักรบ')
 
-# ascendancy proposals
-asc_intro = '''<div class="warn">ข้อเสนอ ยังไม่อยู่ในเกม · ไม่มีตัวเลขเพราะยังไม่ได้ออกแบบค่าจริง</div>
-<p>ข้อเสนอ "สายอาชีพลอร์ด" (Lord Ascendancy) จากสองเอกสารออกแบบ: ของ Claude และของ Gemini ทั้งคู่เสนอแนวเดียวกันคือ <b>เลือก 1 ใน 3 สายเมื่อเริ่มกลางเกม</b> ได้พาสซีฟและอัลติแบบใหม่ทันที แล้ว<b>ปลดล็อกความสามารถขั้นสุดท้ายอัตโนมัติเมื่อเริ่มเลทเกม</b> ตารางนี้สรุปแนวคิดของทั้ง 42 สายแบบสั้น ๆ</p>'''
-def asc_tbl(rc):
-    rows = [[f"<b>{a['name']}</b><br><small class='mm'>{a['by']} · {a['role']}</small>", a['mid'], a['ult'], a['late']] for a in ASC if a['race'] == rc]
-    return f"<h3 style='color:{RCOL[rc]}'>{RTH[rc]}</h3>" + table(['สาย', 'กลางเกม (พาสซีฟ)', 'อัลติใหม่', 'เลทเกม'], rows, 'asc', ['22%', '26%', '26%', '26%'])
-for i, grp in enumerate([RC[0:2], RC[2:4], RC[4:6], RC[6:7]]):
-    body = (asc_intro if i == 0 else '<div class="warn">ข้อเสนอ ยังไม่อยู่ในเกม</div>') + ''.join(asc_tbl(rc) for rc in grp)
-    page('PROPOSAL', f'ข้อเสนอสายอาชีพลอร์ด ({i + 1}/4)', body, toc='ข้อเสนอสายอาชีพลอร์ด (ยังไม่อยู่ในเกม)' if i == 0 else None)
-
-# corrections + credits
-corr = [
-    f"ตัวคูณช่วงเกม: ร่างเดิมใช้ค่าเก่า ({'×1.35 / ×1.7'}) ค่าจริงตอนนี้คือ เลือด/ดาเมจ {' / '.join(mf(x) for x in TIER['all']['hp'])} อัลติ {' / '.join(mf(x) for x in TIER['all']['ult'])} ป้อม {' / '.join(mf(x) for x in TIER['all']['tw'])} และมีกฎตามสายกับลอร์ดบางเผ่าเพิ่ม",
-    f"คำสาป: ร่างเดิมบอกเริ่มรอบ 16 แรงขึ้นทุกรอบ และกัดลอร์ดด้วย ค่าจริงคือเริ่มรอบ {K['CURSE']} กัดเน็กซัส {C.pct(K['CURSE_CUT'])} ({f(N['curseNexus'])}) ต่อรอบคงที่ ลอร์ดโดนเฉพาะเมื่อเน็กซัสของเขาแตกแล้ว",
-    f"ยาเลือด: ร่างเดิม 80 ทอง ฮีล 8,000 ค่าจริง {G_['potion']['p']} ทอง ฮีล {f(lit['potionHeal'])}",
-    "รายได้รอบ 1: ร่างเดิมบอกที่นั่งแรกไม่ได้เงิน ค่าจริงคือรอบ 1 ไม่มีใครได้รายได้",
-    "ถังดินระเบิดใส่ป้อม: ร่างเดิมบอกโดนกฎแทงก์ถ้าลอร์ดยืนไกล ค่าจริงนับจากจุดระเบิด จึงไม่โดนลดเลย",
-    f"ตัวบินยิงป้อมในระยะ: ร่างเดิมบอกได้ดาเมจเต็ม ค่าจริงยังโดนลดเหลือ {C.pct(K['UNTANKED'])} ถ้าไม่มีแทงก์เดินดิน",
-    "ปีกแฟรี่กับคำสาป: ร่างเดิมแนะนำใช้ปีกหลบคำสาป ค่าจริงปีกกันคำสาปไม่ได้ และคำสาปกัดลอร์ดเฉพาะตอนเน็กซัสแตกแล้ว",
-    f"ประตูดารา: ข้อความในเกมเขียน {f(lit['starDmg'])} แต่ลอร์ดจอมเวทมีตัวคูณเฉพาะ ดาเมจจริง {' / '.join(f(v) for v in C.ULT('mage')['dmg'])}",
-]
+stale = [rc for rc in RC if RACES.SOURCE.get(rc) != 'prose']
 credits = f'''
-<h2>ร่างคู่มือที่แก้ตามโค้ดจริง</h2>
-<p>แผนการเล่นในเล่มนี้ดัดแปลงจากร่างของ Gemini แล้วตรวจกับ core.js ทีละข้อ จุดที่ร่างเดิมไม่ตรงกับเกมตอนนี้:</p>
-{ul(corr)}
+<h2>เกี่ยวกับเล่มนี้</h2>
+{ul(['ตัวเลขทุกตัวดึงจาก core.js ของ Patch 4.0 ตอนสร้างเล่ม ด้วย macOS JavaScriptCore (tools/handbook/dump.js และ ult/*.js ของแต่ละเผ่า)',
+     'ชื่อยูนิต อัลติ พาสซีฟ และข้อความของสายลอร์ดทั้งหมดมาจาก lang-th.js ของเกม',
+     'ไอคอนทุกตัวมาจากภาพย่อของเกมเอง',
+     'Patch 4.0 ยังเป็นรุ่นทดสอบ สายลอร์ดยังใหม่และกำลังปรับสมดุล ตัวเลขอาจเปลี่ยน รันสร้างเล่มใหม่ได้ทุกเมื่อ'])}
+{note('บทที่ยังใช้เนื้อหาเก่าหรือยังไม่มีเนื้อหา: ' + ', '.join(RTH[r] for r in stale), 'bad') if stale else ''}
+{note('ULT ERROR: ' + '<br>'.join(E(e) for e in ULT_ERR), 'bad') if ULT_ERR else ''}
 <h2>เครดิต</h2>
-{ul(['Written and built by Claude (Opus 5.5) agent',
-     'Play guide drafted by Gemini (gemini-4-neon-xhigh)',
-     'Ascendancy proposals by Claude and Gemini (gemini-4-carbon-high)',
-     'Ascendancy summary table condensed by Gemini (gemini-4-carbon-high) via the agy CLI, checked by Claude',
-     'Numbers: dumped from core.js (Patch 3.2 branch) with macOS JavaScriptCore · Thai names from lang-th.js',
+{ul(['Written and built by Claude (Opus 5.5) agents: one infra agent and six race agents working in parallel',
+     'Patch 4.0 main line (new Lord models, ult reworks, Nexus walls, 2 towers a game) by Mumenrider404',
      'Fonts: Sarabun, Krub · Printed with headless Google Chrome'])}
 <h2>สร้างใหม่</h2>
 <p>รัน <code>sh tools/handbook/build.sh</code> ในโฟลเดอร์เกม ตัวเลขทั้งหมดจะดึงจาก core.js ล่าสุดโดยอัตโนมัติ</p>'''
-page('CREDITS', 'หมายเหตุและเครดิต', credits, toc='หมายเหตุและเครดิต')
+sec('credits', 'CREDITS', 'หมายเหตุและเครดิต', credits, toc='หมายเหตุและเครดิต')
 
-# ---------------------------------------------------------------- render
-toc_rows = [(p['toc'], i + 1) for i, p in enumerate(PAGES) if p.get('toc')]
-toc_html = '<div class="toc">' + ''.join(f'<div class="tr"><span>{t}</span><i></i><b>{n}</b></div>' for t, n in toc_rows) + '</div>'
-out = []
-for i, p in enumerate(PAGES):
-    if p.get('cls') == 'cover':
-        out.append(f'<section class="page cover">{p["body"]}</section>')
-        continue
-    body = p['body'].replace('%%TOC%%', toc_html)
-    sub = f'<div class="sub">{p["sub"]}</div>' if p.get('sub') else ''
-    out.append(f'''<section class="page {p.get('cls', '')}"><div class="top">{tag(p['tag'])}<span class="chap">{p.get('chap', '')}</span></div>
-<h1>{p['title']}</h1>{sub}<div class="body">{body}</div><div class="foot2"><span>Blood Isles · คู่มือตัวละคร Patch 3.2</span><b>{i + 1}</b></div></section>''')
+# ================================================================ RENDER
+toc_html = '<div class="toc">'
+for s in SECS:
+    if not s.get('toc'): continue
+    sid = s['id']
+    if sid == 'basics': toc_html += '<div class="tp">ส่วนที่ 1 · กติกาและระบบ</div>'
+    if sid == 'overview': toc_html += '<div class="tp">ส่วนที่ 2 · ภาพรวม</div>'
+    if sid == 'r_human': toc_html += '<div class="tp">ส่วนที่ 3 · คู่มือรายเผ่า</div>'
+    if sid == 'app_units': toc_html += '<div class="tp">ภาคผนวก</div>'
+    rc = sid[2:] if sid.startswith('r_') else None
+    toc_html += f'<div class="tr"><span>{(ico(SK[rc] + "0") if rc else "") + s["toc"]}</span><i></i><b>{PAGEMAP.get(sid, "")}</b></div>'
+toc_html += '</div>'
+
+out = [f'<section class="cover">{COVER}</section>']
+for s in SECS:
+    body = s['body'].replace('%%TOC%%', toc_html)
+    sub = f'<div class="sub">{s["sub"]}</div>' if s.get('sub') else ''
+    out.append(f'''<section class="sec {s.get('cls', '')} {'np' if s['newpage'] else ''}" id="{s['id']}">{mk(s['id'])}<div class="top">{tag(s['tag'])}<span class="chap">{s.get('chap', '')}</span></div>
+<h1>{s['title']}</h1>{sub}<div class="body">{body}</div></section>''')
 CSS = open(os.path.join(HERE, 'book.css')).read()
-open(os.path.join(OUT, 'book.html'), 'w').write(f'<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>Blood Isles คู่มือตัวละคร 3.2</title><style>{CSS}</style></head><body>{"".join(out)}</body></html>')
-print('pages', len(PAGES))
+open(os.path.join(OUT, 'book.html'), 'w').write(f'<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>Blood Isles คู่มือตัวละคร 4.0</title><style>{CSS}</style></head><body>{"".join(out)}</body></html>')
+print('sections', len(SECS), 'stale:', stale or '-', file=sys.stderr)

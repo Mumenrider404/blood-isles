@@ -1,9 +1,10 @@
-@page { size: A4; margin: 0 }
+@page { size: A4; margin: 11mm 12mm 13mm; background: #111113;
+  @bottom-left { content: "Blood Isles · คู่มือตัวละคร Patch 4.0"; color: #6f665a; font-size: 7.5pt; font-family: Sarabun }
+  @bottom-right { content: counter(page); color: #e8b04a; font-size: 8.5pt; font-weight: 700; font-family: Sarabun } }
+@page cover { margin: 0; @bottom-left { content: none } @bottom-right { content: none } }
+html { background: #111113 } body { margin: 0; padding: 0; background: #111113 }
 * { box-sizing: border-box }
-html, body { margin: 0; padding: 0; background: #0d0d0f }
 body { font-family: Sarabun, 'Sukhumvit Set', Tahoma, sans-serif; color: #e9e3d6; font-size: 9.6pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact }
-.page { width: 210mm; height: 297mm; overflow: hidden; position: relative; padding: 11mm 12mm 13mm; background: radial-gradient(120% 60% at 50% 0%, #1b1716 0%, #111113 55%, #0e0e10 100%); page-break-after: always; break-after: page }
-.page:last-child { page-break-after: auto }
 h1, h2, h3, .cv-t, .cv-s, .bt, .plh { font-family: Krub, Sarabun, sans-serif }
 h1 { color: #e8b04a; font-size: 21pt; font-weight: 600; margin: 2mm 0 1mm; line-height: 1.25 }
 h1 .en, .bt .en, .uh .en { color: #8c8171; font-size: .55em; font-weight: 400; margin-left: 6px; font-family: Sarabun }
@@ -15,8 +16,6 @@ p { margin: 1mm 0 }
 .chap { color: #8c8171; font-size: 8.5pt; letter-spacing: .5px }
 .tag { display: inline-block; background: #7c1d19; color: #f3d9b0; font-size: 7.6pt; font-weight: 700; letter-spacing: 1px; padding: 1px 7px; border-radius: 3px }
 .tag.r { background: #2b2520; color: #e8b04a; border: 1px solid #5a4630; letter-spacing: 0 }
-.foot2 { position: absolute; left: 12mm; right: 12mm; bottom: 6mm; display: flex; justify-content: space-between; color: #6f665a; font-size: 7.5pt; border-top: 1px solid #2a2420; padding-top: 1.5mm }
-.foot2 b { color: #e8b04a }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; text-align: center }
 .duo svg { width: 100%; height: auto }
@@ -80,7 +79,7 @@ table.ex td:first-child { font-size: 8.4pt }
 .ultq b { color: #e8b04a; margin-right: 2mm }
 /* unit grid */
 .ugrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 2mm }
-.ucard { background: #17141299; border: 1px solid #3a2f22; border-radius: 5px; padding: 2mm 2.6mm; height: 80mm; overflow: hidden }
+.ucard { background: #17141299; border: 1px solid #3a2f22; border-radius: 5px; padding: 2mm 2.6mm; break-inside: avoid }
 .uh { display: flex; justify-content: space-between; align-items: flex-start } .uh b { font-size: 12pt; color: #e8b04a; font-family: Krub }
 .uc { color: #a89a85; font-size: 8.2pt }
 .ut { color: #cfc4b0; font-size: 8.4pt; margin: 1mm 0 .5mm; line-height: 1.4 }
@@ -95,18 +94,6 @@ svg.chart .cv { fill: #9d9384; font-size: 6.5px; font-family: Sarabun }
 .pl .plh { padding: 1.2mm 2.5mm; font-weight: 600; font-size: 10.5pt; color: #111 } .pl.p2 .plh { color: #f2efff }
 .pl .plh small { font-weight: 400; font-size: 7.5pt }
 .pl p { padding: 0 2.5mm; margin: 1.2mm 0 }
-/* cover */
-.page.cover { background: radial-gradient(90% 55% at 50% 30%, #3a1512 0%, #1a0e0d 45%, #0b0b0d 100%); display: flex; flex-direction: column; justify-content: space-between; padding: 16mm 16mm 14mm }
-.cv-mid { text-align: center; margin-top: 30mm }
-.cv-t { font-size: 54pt; color: #e8b04a; font-weight: 600; letter-spacing: 2px; text-shadow: 0 0 24px #7c1d1988 }
-.cv-th { font-size: 20pt; color: #c9a36a; margin-top: -3mm }
-.cv-s { font-size: 26pt; color: #f3e7cf; margin-top: 12mm }
-.cv-d { color: #b9ab94; font-size: 11pt; margin-top: 3mm }
-.cv-chips { margin-top: 12mm; display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5mm }
-.rchip { border: 1.5px solid; border-radius: 14px; padding: .5mm 4mm; font-size: 11pt; font-weight: 600; background: #0e0e10aa }
-.cv-ph { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm }
-.cvp { border-radius: 5px; padding: 3mm; color: #111; text-align: center } .cvp b { display: block; font-size: 14pt; color: inherit; font-family: Krub } .cvp span { font-size: 9pt }
-.cv-foot { text-align: center; color: #7d7365; font-size: 8.5pt }
 .race h1 { margin-top: 1mm }
 
 .ph3 b, .lg b, .cvp b { color: inherit }
@@ -121,3 +108,85 @@ table.tier td { padding: .75mm 1.6mm }
 .arr { color: #e8b04a; font-weight: 700 }
 svg.chart .ct { font-size: 9px } svg.chart .cl { font-size: 7.5px } svg.chart .cv { font-size: 6px }
 .pl p.kn { color: #b9ab94; font-size: 8pt; border-top: 1px dashed #3a2f22; padding-top: 1mm }
+
+/* ---------- 4.0 flowing layout ---------- */
+.sec.np { break-before: page }
+.sec:not(.np) { margin-top: 6mm }
+.mk { position: absolute; font-size: 2px; color: #121214; line-height: 1 }
+.sec { position: relative }
+h1 { break-after: avoid } h2, h3 { break-after: avoid }
+.box, .ucard, .path .phd, .pt, .gp, .ovc, .ag, table tr, .pl, .note, li { break-inside: avoid }
+table.app tr, table.small tr { break-inside: avoid }
+img.ico { height: 1.45em; width: 1.45em; object-fit: contain; vertical-align: -.38em; margin-right: .25em; filter: drop-shadow(0 0 1px #000) }
+img.ico.big { height: 11mm; width: 11mm; vertical-align: middle }
+img.ico.h1i { height: 1.25em; width: 1.25em; vertical-align: -.25em; margin-right: 2mm }
+img.ico.uico { height: 15mm; width: 15mm; margin-right: 2mm; background: radial-gradient(#2a2420, #17141200 70%); border-radius: 50% }
+img.ico.lico { height: 12mm; width: 12mm; margin-right: 2mm; vertical-align: middle }
+img.ico.sico { height: 11mm; width: 11mm; margin-right: 2mm; vertical-align: middle }
+img.ico.rico { height: 22mm; width: 22mm; margin-right: 2mm }
+img.ico.feat { height: 9mm; width: 9mm; margin: 0 1mm 0 0 }
+img.ico.pico { height: 14mm; width: 14mm; margin-right: 2mm }
+img.ico.iico { height: 9mm; width: 9mm; margin-right: 1.5mm; vertical-align: middle }
+img.ico.ovl { height: 15mm; width: 15mm; margin-right: 2mm }
+.uh { display: flex; align-items: center; gap: 1mm } .uh .un { flex: 1 } .uh .un b { display: block; line-height: 1.2 } .uh .en { margin-left: 0; font-size: 7.5pt; color: #8c8171 }
+.ugrid .ucard.chartcell { break-inside: avoid }
+.sgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm } .sgrid .box { margin: 0 }
+.rhead { display: flex; align-items: center; gap: 2mm; border-left: 5px solid var(--rc); background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 18%, transparent), transparent 70%); padding: 2mm 3mm; margin: 1mm 0 3mm }
+.rhead .rmotto { font-size: 13pt; color: #f3e7cf }
+.lead { font-size: 10.2pt; line-height: 1.6 }
+.ultq { display: flex; gap: 2mm; align-items: flex-start }
+/* cover */
+.cover { page: cover; height: 296mm; padding: 14mm 14mm 12mm; display: flex; flex-direction: column; justify-content: space-between;
+  background: radial-gradient(90% 50% at 50% 26%, #3a1512 0%, #1a0e0d 45%, #0b0b0d 100%); overflow: hidden }
+.cv-top { display: flex; justify-content: space-between; align-items: center } .cv-tr { color: #a89a85; font-size: 10pt }
+.cv-mid { text-align: center; margin-top: 8mm }
+.cv-t { font-size: 52pt; color: #e8b04a; font-weight: 600; letter-spacing: 2px; text-shadow: 0 0 24px #7c1d1988; font-family: Krub }
+.cv-th { font-size: 19pt; color: #c9a36a; margin-top: -3mm }
+.cv-s { font-size: 27pt; color: #f3e7cf; margin-top: 6mm; font-family: Krub }
+.cv-d { color: #b9ab94; font-size: 10.5pt; margin-top: 2mm }
+.cv-lords { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm 2mm; margin: 4mm 6mm }
+.cv-lords .cvl:nth-child(11) { grid-column: 2 }
+.cvl { text-align: center; border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); border-radius: 8px; padding: 1.5mm 1mm; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc) 22%, transparent), #0e0e1088 70%) }
+.cvl img.ico.lordico { height: 22mm; width: 22mm; margin: 0 }
+.cvl b { display: block; color: var(--rc); font-size: 10.5pt; font-family: Krub } .cvl small { display: block; color: #a89a85; font-size: 7.5pt; line-height: 1.2 }
+.cv-ph { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm }
+.cvp { border-radius: 5px; padding: 2.5mm; color: #111; text-align: center } .cvp b { display: block; font-size: 13pt; color: inherit; font-family: Krub } .cvp span { font-size: 9pt }
+.cv-foot { text-align: center; color: #7d7365; font-size: 8.5pt }
+/* toc */
+.toc .tp { color: #e8b04a; font-family: Krub; font-weight: 600; margin: 2.5mm 0 .5mm; font-size: 10pt; border-bottom: 1px solid #3a2f22 }
+.toc .tr { margin: .3mm 0; font-size: 9.2pt } .toc img.ico { height: 1.3em; width: 1.3em }
+/* path chips */
+.pchip { display: inline-block; border: 1.5px solid var(--pc); color: var(--pc); border-radius: 10px; padding: 0 2.5mm; font-weight: 700; font-size: 8.6pt; background: color-mix(in srgb, var(--pc) 12%, transparent) }
+.pchip small { color: #a89a85; font-weight: 400 } .pchip.sm { font-size: 7.4pt; padding: 0 1.6mm; margin: .4mm .6mm 0 0; font-weight: 600 }
+.agrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.5mm }
+.ag { border: 1px solid #3a2f22; border-radius: 5px; padding: 1.2mm 1.6mm; background: #17141299 }
+.agh { color: var(--rc); font-family: Krub; font-size: 9.5pt; border-bottom: 1px solid #2a2420; margin-bottom: .6mm } .agh b { color: var(--rc) }
+.agp { border-left: 3px solid var(--pc); padding-left: 1.5mm; margin: .6mm 0; font-size: 8pt; line-height: 1.25 } .agp small { display: block; color: var(--pc); font-size: 6.8pt }
+/* overview */
+.ovgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm }
+.ovc { border: 1px solid #3a2f22; border-top: 3px solid var(--rc); border-radius: 5px; padding: 1.8mm 2.4mm; background: #17141299; font-size: 8.2pt; line-height: 1.4 }
+.ovh { display: flex; align-items: center } .ovh b { color: var(--rc); font-size: 12pt; font-family: Krub } .ovh .en { margin-left: 2mm; color: #8c8171; font-size: 7.5pt }
+.ovm { color: #f3e7cf; margin: .8mm 0 } .ovp { color: #b9ab94; font-size: 7.8pt } .ovp b { color: #e8b04a }
+.ovu img.ico { height: 8mm; width: 8mm; margin: .5mm .8mm 0 0 }
+.ovcv { display: flex; gap: 1mm; margin: .8mm 0 } .ovcv span { flex: 1; text-align: center; border-radius: 3px; font-size: 7.6pt; color: #111; padding: .2mm 0 }
+.ovcv .p0 { background: #e9b860 } .ovcv .p1 { background: #e07a44 } .ovcv .p2 { background: #6d60d8; color: #f2efff }
+.stars { color: #e8b04a; font-size: 9pt; letter-spacing: 1px } .stars i { color: #3a3128; font-style: normal }
+/* path sections */
+.path { border: 1px solid color-mix(in srgb, var(--pc) 45%, #3a2f22); border-left: 4px solid var(--pc); border-radius: 6px; padding: 2.5mm 3mm; margin: 3mm 0 5mm; background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 9%, transparent), transparent 45mm) }
+.phd { display: flex; align-items: center; gap: 1mm; margin-bottom: 1.5mm }
+.pht { flex: 1 } .phr { color: var(--pc); font-size: 8.4pt; font-weight: 700; letter-spacing: .3px } .phn { font-family: Krub; font-size: 15pt; color: #f3e7cf; line-height: 1.25 } .phn .en { color: #8c8171; font-size: 8.5pt }
+.ptier { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2mm }
+.pt { background: #15121099; border: 1px solid #3a2f22; border-top: 2px solid var(--pc); border-radius: 4px; padding: 1.4mm 2mm; font-size: 8.3pt; line-height: 1.42 }
+.pth { font-weight: 700; color: #f3e7cf; font-size: 8.6pt; margin-bottom: .5mm }
+.pgb { display: flex; gap: 3mm; margin: 1.5mm 0; font-size: 8.4pt } .pgb .good { color: #8fd16a } .pgb .bad { color: #ff8a70 }
+.note.pick { border-left-color: var(--pc, #e8b04a) }
+.note.bad { border-left-color: #ff6a4a; color: #ffb9a6 }
+/* game plan */
+.gplan { counter-reset: gp }
+.gp { display: flex; gap: 3mm; margin: 0 0 3mm; background: #17141299; border: 1px solid #3a2f22; border-radius: 5px; padding: 2mm 3mm }
+.gpn { flex: none; width: 9mm; height: 9mm; border-radius: 50%; background: var(--rc); color: #111; font-family: Krub; font-weight: 700; font-size: 13pt; display: flex; align-items: center; justify-content: center }
+.gp h3 { margin: 0 0 .8mm; color: #e8b04a } .gp p { margin: 0; line-height: 1.6 }
+.flow.big .chip2 { font-size: 8.6pt; padding: 1.5mm 2.5mm } .flow.big { margin: 3mm 0 }
+.duo1 { width: 62%; margin: 0 auto; text-align: center } .duo1 svg { width: 100% }
+table.items td { vertical-align: middle }
+.plan { break-inside: auto }

@@ -33,7 +33,7 @@ const lit = {
   demonHeal: grab(kill, /G\.P\[by\]\.rc === 'demon'[^}]*Math\.min\(Math\.round\(([\d.]+ \* S) \* tierU\(l, 'hp'\)\), l\.mx - l\.hp\)/, 'demon heal'),
   dinoArmor: grab(armor, /rcOf\(u\) === 'dino'[^?]*\? (\d+) :/, 'dino armor'),
   wingDodge: typeof WING_DODGE !== 'undefined' ? WING_DODGE : null,
-  fairyDodge: grab(hurt, /rcOf\(v\) === 'fairy'[^;]*Math\.random\(\) < ([\d.]+)\)/, 'fairy dodge'),
+  fairyDodge: grab(dodgeOf, /: ([\d.]+) \}$/, 'fairy dodge'),
   potionHeal: grab(potHeal, /Math\.round\(([\d.]+ \* S) \* TIER\.all\.hp/, 'potion'),
   wellLord: grab(shrines, /x\.well\) \{[^}]*Math\.min\(([\d.]+ \* S), l\.mx/, 'well lord'),
   wellUnit: grab(shrines, /dist\(u\.pos, b\.pos\) <= x\.well && u\.hp < u\.mx\) \{ const h = Math\.min\(([\d.]+ \* S)/, 'well unit'),
@@ -42,7 +42,8 @@ const lit = {
   dragonMinDie: grab(wake, /lastDie\(\) >= (\d+)/, 'dragon die'),
   spireDmg: grab(shoot, /blast\(b\.pos, spireArea\(k\), ([\d.]+),/, 'spire') * S,
   spireRest: grab(shoot, /b\.cd = G\.round \+ (\d+)/, 'spire cd'),
-  splash: grab(attack, /hurt\(o, dmg\(([\d.]+)\)/, 'splash'),
+  splash: grab(attack, /hurt\(o, dmg\(x\.pierce \? WY_PIERCE : x\.arc \? [\d.]+ : ([\d.]+)\)/, 'splash'),
+  splashArc: grab(attack, /hurt\(o, dmg\(x\.pierce \? WY_PIERCE : x\.arc \? ([\d.]+) :/, 'splash arc'),
   frenzy: grab(attack, /x\.frenzy && v\.hp < v\.mx \/ 2 \? (\d+) : 1/, 'frenzy'),
   might: grab(power, /near\(u, 'might'\) \? ([\d.]+) : 1/, 'might'),
   dmgLo: grab(attack, /\* \(([\d.]+) \+ Math\.random\(\) \* [\d.]+\)/, 'spread lo'),
@@ -59,17 +60,13 @@ const lit = {
   chestGoldOdds: grab(move, /if \(x < (\d+)\)/, 'chest odds'),
   splashSea: grab(splash, /hurt\(u, ([\d.]+ \* S) \+ armor\(u\), -1\)/, 'flood sea'),
   /* ultimates */
-  kingsFlat: grab(ultGo, /\(id === 'hlord' \? (\d+) : \d+\) \* S/, 'kings flat') * S,
-  orbital: grab(ultGo, /\(id === 'hlord' \? \d+ : (\d+)\) \* S/, 'orbital') * S,
-  kingsPct: grab(ultGo, /id === 'hlord' \? ([\d.]+) \* Math\.max/, 'kings pct'),
-  damnDiv: grab(ultGo, /Math\.ceil\(v\.hp \/ (\d+)\)/, 'damnation'),
+  damnPct: grab(ultGo, /Math\.ceil\(v\.hp \* \(c\?\.lordPct \|\| ([\d.]+)\)\)/, 'damnation'),
   starDmg: grab(ultGo, /for \(const \[vid\] of fall\)[^;]*;[^;]*;[^;]*hurt\(v, ([\d.]+ \* S) \* \(u\.x2/, 'star'),
   starR: grab(ultGo, /dist\(v\.pos, k\) <= (\d+)\)\.map/, 'star r'),
   gangR: grab(gang, /dist\(a\.pos, u\.pos\) <= (\d+)/, 'gang r'),
-  devourLord: grab(ultGo, /dist\(u\.pos, v\.pos\) <= \d+\) hurt\(v, ([\d.]+ \* S) \* \(u\.x2/, 'devour lord'),
   devourR: grab(prey, /dist\(u\.pos, v\.pos\) <= (\d+)/, 'prey r'),
   roarR: grab(roarAt, /dist\(u\.pos, v\.pos\) <= (\d+)/, 'roar r'),
-  damnR: grab(ultSpots, /k === 'dlord'[^;]*dist\(u\.pos, v\.pos\) <= (\d+)/, 'damn r'),
+  damnR: grab(ultSpots, /k === 'dlord'[^;]*dist\(u\.pos, v\.pos\) <= \(c\?\.rng \|\| (\d+)\)/, 'damn r'),
   soak: grab(begin, /hurt\(u, ([\d.]+ \* S) \* n \* tierOf\('flord'/, 'soak'),
   flood: grab(ultGo, /hurt\(v, ([\d.]+ \* S) \* tierOf\(id, 'ult'\), me, 1\) \} \} return true/, 'flood'),
   rainTurns: grab(ultGo, /G\.rain = \{ o: me, t: (\d+) \}/, 'rain t'),
@@ -83,13 +80,13 @@ const lit = {
   chestNew: grab(seaPhase, /for \(let i = 0; i < (\d+) && free\.length/, 'chest new'),
   chestCap: grab(seaPhase, /G\.chest\.length < (\d+)/, 'chest cap'),
   wildBounty: grab(reward, /v\.wild \? (\d+) :/, 'wild bounty'),
-  throneCut: grab(weak, /darkTiles\(b\.pos\)\.has\(u\.pos\)\) \? ([\d.]+) : 1/, 'throne'),
+  throneCut: grab(weak, /darkTiles\(b\.pos\)\.has\(u\.pos\)\) \? ([\d.]+) :/, 'throne'),
   throneTiles: grab(darkTiles, /slice\(0, (\d+)\)/, 'throne tiles'),
   dragonLine: grab(lines, /for \(let i = 0; i < (\d+); i\+\+\)/, 'dragon line'),
   spireTiles: grab(spireArea, /slice\(0, (\d+)\)/, 'spire tiles'),
 };
 
-const UNIT_KEYS = ['hp', 'd', 'r', 'cr', 'arm', 'spd', 'walk', 'fly', 'heal', 'ward', 'might', 'sight', 'venom', 'shock', 'splash', 'regen', 'frenzy', 'ride', 'p', 'f', 'e', 'max', 'wave', 'well'];
+const UNIT_KEYS = ['gap', 'wall', 'tower', 'sig', 'b', 'hp', 'd', 'r', 'cr', 'arm', 'spd', 'walk', 'fly', 'heal', 'ward', 'might', 'sight', 'venom', 'shock', 'splash', 'regen', 'frenzy', 'ride', 'p', 'f', 'e', 'max', 'wave', 'well'];
 function unitRow(k) {
   const x = KIND[k], o = { k, n: x.n, role: x.role || null, rc: x.rc || null, t: x.t || '' };
   for (const key of UNIT_KEYS) if (x[key] !== undefined) o[key] = x[key];
@@ -111,11 +108,9 @@ for (const rc of Object.keys(RACE)) {
   };
   const um = p => tierOf(sk, 'ult', p);
   const ult = { n: ULT[sk].n, t: ULT[sk].t };
-  if (sk === 'hlord') Object.assign(ult, { flat: by(p => R0(lit.kingsFlat * um(p))), pct: by(p => +(lit.kingsPct * um(p) * 100).toFixed(2)) });
-  if (sk === 'dlord') Object.assign(ult, { lordPct: 100 / lit.damnDiv, r: lit.damnR });
-  if (sk === 'alord') Object.assign(ult, { dmg: by(p => R0(lit.orbital * um(p))) });
+  if (sk === 'dlord') Object.assign(ult, { lordPct: lit.damnPct * 100, r: lit.damnR });
   if (sk === 'mlord') Object.assign(ult, { dmg: by(p => R0(lit.starDmg * um(p))), r: lit.starR, gang: lit.gangR });
-  if (sk === 'zlord') Object.assign(ult, { lordDmg: by(p => R0(lit.devourLord * um(p))), eatR: lit.devourR, roarR: lit.roarR });
+  if (sk === 'zlord') Object.assign(ult, { eatR: lit.devourR, roarR: lit.roarR });
   if (sk === 'flord') Object.assign(ult, { soak: by(p => R0(lit.soak * um(p))), flood: by(p => R0(lit.flood * um(p))), turns: lit.rainTurns, max: lit.soakMax });
   if (sk === 'ylord') Object.assign(ult, { wing: lit.wing });
   const units = Object.keys(KIND).filter(k => KIND[k].role && KIND[k].rc === rc).map(unitRow);
@@ -144,4 +139,18 @@ o.startInv.f = grab(newGame, /rc: s\.rc \|\| pickRace\(\), f: (\d+)/, 'start foo
 o.startInv.potion = grab(newGame, /inv: \{[^}]*potion: (\d+)/, 'start potion');
 o.relic = { RAID: RAID * S, RAID_R, GATE_CD, FEATHER, raidHalf: grab(raids, /\? ([\d.]+) : 1\)/, 'raid half'), raid: by(p => R0(RAID * S * TIER.all.ult[p])), dawnPhase: grab(why, /k === 'dawn' && phaseOf\(G\.round\) < (\d)/, 'dawn phase') };
 o.nexusFallCurse = /u\.k === 'lord' && !built\(u\.o, 'b_core'\)\.length/.test(seaPhase.toString());
-print(JSON.stringify(o));
+/* Patch 4.0: Ascension paths (CLS), generic. Texts are English here; th.js carries the Thai ones */
+const CLS_TXT = ['n', 'tag', 'role', 't1', 'un', 'ut', 'cn', 't2', 'good', 'bad', 'hint', 'soon'];
+o.CLS = {};
+for (const k of Object.keys(CLS)) {
+  const c = CLS[k], row = { key: k, rc: c.rc, stats: {} };
+  for (const f of CLS_TXT) if (c[f] !== undefined) row[f] = c[f];
+  for (const f of Object.keys(c)) if (!CLS_TXT.includes(f) && f !== 'rc' && (typeof c[f] === 'number' || typeof c[f] === 'string')) row.stats[f] = c[f];
+  o.CLS[k] = row;
+}
+o.paths = {}; for (const rc of Object.keys(RACE)) o.paths[rc] = pathsOf(rc);
+Object.assign(o.K, { TOWERS_GAME, SUMMON_CAP, CAP, ASC_PICK, ASC_TOP, PRIME_POW, PRIME_CUT, CLS_HEAL, NEX_NOCUT, WING_DODGE });
+o.walls = Object.keys(KIND).filter(k => KIND[k].wall).map(unitRow);
+o.skins = SKIN;
+/* print is split out (print.js) so tools/handbook/ult/*.js can add numbers first; a bare load still prints */
+if (typeof NOPRINT === 'undefined') print(JSON.stringify(o));

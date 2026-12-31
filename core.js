@@ -11,6 +11,7 @@ const RACE = {
   fairy: { n: 'Fairies', one: 'Fairy', t: 'Quick wings and old forest magic', pas: 'Fae Grace', pt: 'Every warrior dodges 25% of hits' },
   wyrm: { n: 'Ashwyrms', one: 'Ashwyrm', t: 'Elder drakes forged in magma and gold', pas: 'Dragon Hoard', pt: 'At the start of your turn, every 250 gold you hold (up to 750) gives your Lord and warriors 10% more damage and 150 armor until your next turn' }, /* RACE: wyrm */
   elf: { n: 'Eclipse Elves', one: 'Elf', t: 'Blindfolded hunters of the dead sun', pas: 'Deadeye Grace', pt: 'A unit that strikes with no enemy beside it deals 600 more (840 mid game, 1,080 late), then may step 1 more tile' }, /* RACE: elf */
+  reaper: { n: 'Ashen Reapers', one: 'Reaper', t: 'Skeletal judges with scales of ash and cold iron scythes', pas: 'Mortal Sentence', pt: 'Enemies your Lord and warriors hit are Withered for a round: every heal on them is halved. An enemy warrior they leave at 1,200 life or less is reaped at once (1,680 mid game, 2,160 late)' }, /* RACE: reaper */
 };
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
@@ -106,6 +107,16 @@ const KIND = {
   e_tank: { n: 'Ironbark Glaiveguard', role: 'Tank', rc: 'elf', p: 360, f: 36, hp: 58, d: 6, r: 2, arm: 1, halt: 1, t: 'Strikes from 2 tiles. Every hit on him deals 400 less. The first enemy each turn that steps beside him takes 1,200 (more later) and must stop' },
   e_jung: { n: 'Dusk Panther', role: 'Jungle', rc: 'elf', p: 120, f: 12, hp: 8, d: 4, r: 1, spd: 2, cr: 0.25, hams: 1, t: 'Runs twice the roll. 25% critical. Its bite slows the target by 2 tiles on its next turn (it still walks at least 1)' },
   /* === END RACE: elf === */
+  /* === RACE: reaper === Ashen Reapers (research/race-reaper.md). r_shade is a summon only: no rc and no price keep it out of the shop */
+  b_bell: { n: 'Belfry of Ash', b: 1, sig: 1, rc: 'reaper', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Every warrior that dies anywhere on the map adds a Toll, up to 4. At the start of your turn, at 3 Tolls the bell rings: 15 energy, your Lord heals 2,400, and the enemy warrior or Lord with the least life on the map takes 2,000' },
+  b_tw_r: { n: 'Gallows Obelisk', b: 1, tower: 1, rc: 'reaper', p: 250, max: 2, hp: 65, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  r_sup: { n: 'Hourglass Deacon', role: 'Support', rc: 'reaper', p: 210, f: 21, hp: 17, d: 3, r: 2, fx: 'arcane', t: 'Allies within 2 tiles get a 2,400 shield at the start of your turn, more in mid and late game. When an enemy is reaped within 4 tiles, allies within 2 tiles of him heal 1,600' },
+  r_mid: { n: 'Twin-Scythe Harvester', role: 'Mid', rc: 'reaper', p: 320, f: 32, hp: 18, d: 7, r: 2, cr: 0.2, arc: 1, t: 'Strikes from 2 tiles. The swing also cuts up to 2 more enemies beside the target, within 2 tiles of him, for 70%' },
+  r_carry: { n: 'Pale Lantern Arbiter', role: 'Carry', rc: 'reaper', p: 400, f: 40, hp: 13, d: 8, r: 4, cr: 0.15, fx: 'arcane', t: 'Its lantern beam reaches 4 tiles and adds 8% of the life the target has lost, at most 2,400 (more in mid and late game). Not on structures' },
+  r_tank: { n: 'Grave-Chain Warden', role: 'Tank', rc: 'reaper', p: 380, f: 38, hp: 68, d: 7, r: 1, arm: 1, t: 'Every hit on him deals 400 less. Enemies standing beside him walk at most 2 tiles and cannot ride or use a Blood Gate' },
+  r_jung: { n: 'Soulhound', role: 'Jungle', rc: 'reaper', p: 110, f: 11, hp: 9, d: 4, r: 1, spd: 2, t: 'Runs twice the roll, 2 tiles more while an enemy below half life is within 6 tiles. Bites Withered enemies for 600 more' },
+  r_shade: { n: 'Scythe Shade', neu: 1, p: 0, hp: 9, d: 5, r: 1, fly: 1, t: 'Raised by the bell of judgement. Flies. Fades after 2 rounds. A summon: worth 50 gold and never tanks towers' },
+  /* === END RACE: reaper === */
 };
 const GOODS = {
   die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
@@ -118,7 +129,7 @@ const GOODS = {
   dawn: { n: 'Second Dawn', cat: 'relics', p: 900, inv: 1, t: 'Your Lord gains one more ultimate this turn, whatever the roll. Late game only. One per game' },
 };
 for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= S }
-const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord' }, LORDS = Object.values(SKIN);
+const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord', reaper: 'rlord' }, LORDS = Object.values(SKIN);
 /* ultimates belong to the Lords alone and wake only on a roll of 6 */
 const ULT = {
   hlord: { n: 'Kingsfall', t: 'Cleave an enemy next to you for three times your damage plus 15% of the life it has left. After a kill the Lord leaps on at the next enemy within 3 tiles by itself, and a kill gives the ultimate back for this turn. Never a building. On a turn you roll a single 6, it becomes the Cross of Ruin: an X cut across the whole isle, every warrior on it dies and a Lord loses a tenth of its life' },
@@ -130,6 +141,7 @@ const ULT = {
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and dodges 90% of hits (80% in mid game, 70% in late game). No stuns, and towers cannot aim at her' },
   wlord: { n: 'Cataclysm Breath', t: 'Your Lord soars to any tile within 5 and breathes fire on it and the 6 tiles around it: 6,400 to every enemy there (more in mid and late game). She lands on the nearest free tile. The ground stays molten for 2 rounds: enemies that start their turn on it burn for 1,600 and have no armor while they stand in it' }, /* RACE: wyrm */
   elord: { n: 'Umbral Eclipse', t: 'Any tile within 6. A dome of night, 2 tiles wide, holds for 2 rounds. Every enemy in it takes 4,800 (6,960 in mid game, 9,120 in late game) and is rooted for its next turn. Your units in the dome always have Deadeye Grace, and enemies outside it cannot strike them from more than 2 tiles away' }, /* RACE: elf */
+  rlord: { n: "Death's Verdict", t: 'A bell of judgement tolls on any tile within 4. Every enemy within 2 tiles of it takes 4,400 (6,380 mid game, 8,360 late) plus 20% of the life it has lost, at most 8,000 more on a Lord. Not structures. Up to 2 warriors it kills rise as your Scythe Shades for 2 rounds' }, /* RACE: reaper */
 };
 /* Patch 3.2 game phases. Early: rounds 1-7, Mid: 8-15, Late: 16+. Each stat is [early, mid, late] multipliers on the base numbers.
    lookup order: TIER.k[kind] > TIER.role[role] > TIER.all. hp scales Lords and warriors (life keeps its percentage when the phase turns),
@@ -157,7 +169,7 @@ const phaseOf = r => r >= PHASE_AT[1] ? 2 : r >= PHASE_AT[0] ? 1 : 0;
 /* k is a KIND key, or a Lord's skin (hlord, dlord ...) which falls back to TIER.k.lord */
 const tierOf = (k, stat, ph) => (TIER.k[k]?.[stat] || (k in ULT ? TIER.k.lord?.[stat] : 0) || TIER.role[KIND[k]?.role]?.[stat] || TIER.all[stat])[ph ?? phaseOf(G.round)];
 const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, ph);
-const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord' };
+const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord', reaper: 'rlord' };
 /* === RACE: mech === */
 /* Kilnforged, steam war engines (research/new-races-proposal-gemini.md 2.5; what was built: research/race-mech.md). Unit prefix k_, Lord klord.
    Siege Pistons: a unit that attacks before it walks this turn is braced: that blow x1.3 and a shield (u.ksh) until your next turn.
@@ -1026,8 +1038,121 @@ function eLunar(l, v) { const lone = !G.U.some(x => x !== v && x.o === v.o && !i
   if (me && !me.crit && Math.random() < (.5 - KIND.lord.cr) / (1 - KIND.lord.cr)) { me.crit = 1; m *= CRIT }
   return m * (1 + armor(v) / Math.max(1, (weapons(l)[0].d + eGrace(l, v)) * weak(l) * (me?.crit ? CRIT : 1))) }
 /* === /ASC: elf === */
+/* === RACE: reaper === Ashen Reapers (research/race-reaper.md). Everything the race does lives here; the engine calls in through
+   one-line hooks marked "RACE: reaper" (ev, hurt, kill, begin, speed, attack, canRide, gateSpots, ultSpots, ultGo, botStep).
+   Mortal Sentence: a blow from a Reaper unit (SRC, not a structure) leaves the target Withered until the Reaper seat's next turn
+   (u.wth = { r: round, t: seat }); ev() halves every heal on a Withered unit. An enemy warrior it leaves at 1,200 x the phase tier
+   or less is reaped (a doom blow labelled Reaped). Scythe Shades are summons: u.wild, u.rttl turns left, R_SHADE alive per seat */
+const R_CUT = 3 * S, R_ULT = 11 * S, R_PCT = .2, R_LCAP = 20 * S, R_WALL = 25 * S, R_CLAIM = 9 * S, R_SH = 6 * S, R_DEACON = 4 * S, R_SCENT = 1.5 * S, R_DRAIN = .08, R_DCAP = 6 * S,
+  R_TOLL = 3, R_TMAX = 4, R_KNELL = 5 * S, R_BELL = 6 * S, R_SHADE = 6, R_CHAIN = 2, R_FERRY = 4 * S;
+const rPath = i => i >= 0 && G?.asc ? CLS[G.P[i]?.cls]?.ult || null : null; /* 'crumble' | 'guill' | 'rise' once a path is chosen */
+const rWithered = u => !!u?.wth && (G.round < u.wth.r || (G.round === u.wth.r && G.turn < u.wth.t));
+const rCut = by => Math.round(R_CUT * TIER.all.hp[phaseOf(G.round)] * (rPath(by) === 'guill' ? 1.5 : 1)); /* Guillotine Edge: +50% */
+const rChained = u => !!u && u.o >= 0 && !isB(u) && G.U.some(t => t.k === 'r_tank' && t.o !== u.o && t.o >= 0 && dist(t.pos, u.pos) === 1); /* Shackle of Dust */
+/* a heal event on a Withered unit gives half back (called from ev, after the heal was added) */
+function rWither(o) { if (!G || !(o.d > 0)) return o; const u = G.U.find(x => x.id === o.u); if (!u || !rWithered(u)) return o; const b = Math.floor(o.d / 2); if (b <= 0) return o; u.hp -= b; return { ...o, d: o.d - b, wth: 1 } }
+/* hurt() hook: v survived a blow from seat `by` (a Reaper seat) */
+function rMark(v, by) {
+  if (!SRC || SRC.o !== by || !SRC.k || isB(SRC) || isB(v) || isLev(v) || v.o === by) return;
+  v.wth = { r: G.round + (rPath(by) === 'rise' ? 2 : 1), t: by }; if (v.o < 0) return;
+  if (v.k === 'lord') { const l = lordOf(by); if (SRC === l && rPath(by) === 'guill' && topOn(l) && v.hp < R_CLAIM) rReap(v, by, "Headsman's Claim"); return } /* Phoenix Feather still saves her (kill) */
+  if (v.hp <= rCut(by)) rReap(v, by, 'Reaped') }
+function rReap(v, by, lbl) { const d = Math.max(0, v.hp); if (G.P[by]) G.P[by].dmg = (G.P[by].dmg || 0) + d; ev('hurt', { u: v.id, d, crit: 'doom', lbl }); v.hp = 0; say(`${name(v)} was reaped`);
+  for (const s of G.U.filter(s => s.k === 'r_sup' && s.o === by && dist(s.pos, v.pos) <= 4)) for (const a of army(by)) if (dist(a.pos, s.pos) <= 2 && a.hp < a.mx) { const h = Math.min(Math.round(R_DEACON * tierU(a, 'hp')), a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) } }
+/* Reaping Arc: up to 2 more enemies beside the target and within 2 of the Harvester, least life first */
+const rArc = (u, v) => G.U.filter(o => o !== v && foe(u, o) && !isB(o) && dist(o.pos, v.pos) === 1 && dist(o.pos, u.pos) <= 2).sort((a, b) => a.hp - b.hp).slice(0, 2);
+/* flat blow bonuses as a multiplier on the attack: Soulhound bite on the Withered, Lantern beam on the life lost */
+function rHit(u, v, w) { if (u.o < 0 || G.P[u.o]?.rc !== 'reaper' || !(w?.d > 0)) return 1; let a = 0;
+  if (u.k === 'r_jung' && rWithered(v)) a += R_SCENT * tierU(u, 'd');
+  if (u.k === 'r_carry' && !isB(v)) a += Math.min(R_DCAP * TIER.all.d[phaseOf(G.round)], R_DRAIN * Math.max(0, v.mx - v.hp));
+  return 1 + a / (w.d * weak(u)) }
+/* speed() hook: Scent of the Dying (+2 walk), then Shackle of Dust caps the walk at 2 */
+function rWalk(u, b) { if (!G || !b || isB(u)) return b;
+  if (u.k === 'r_jung' && G.U.some(f => f.o >= 0 && f.o !== u.o && !isB(f) && f.hp < f.mx / 2 && dist(f.pos, u.pos) <= 6)) b += 2;
+  return rChained(u) ? Math.min(b, R_CHAIN) : b }
+/* a Scythe Shade rises on or near tile k0 for `ttl` of its owner's turns */
+function rShade(o, k0, ttl, avoid) { if (mine(o).filter(u => u.wild).length >= R_SHADE) return null;
+  const k = [k0, ...NB[k0], ...NB[k0].flatMap(x => NB[x])].find(x => x !== avoid && G.t[x] === LAND && !at(x) && !G.chest.includes(x)); if (k === undefined) return null;
+  const u = add('r_shade', o, k); u.wild = 1; u.rttl = ttl; u.mv = 99; u.at = 99; ev('spawn', { u: u.id }); ev('stun', { u: u.id, s: 'Risen' }); return u }
+/* begin() hook, every seat: Shades fade; Reaper seats: Deferred Fate shields, the Belfry rings at 3 Tolls */
+function rTurn(me) { const p = G.P[me];
+  for (const u of mine(me).filter(u => u.rttl !== undefined)) if (u.rttl-- <= 0) { G.U.splice(G.U.indexOf(u), 1); ev('die', { u: u.id }); say(`${name(u)} fades`) }
+  if (p.rc !== 'reaper' || G.over !== null) return;
+  for (const s of mine(me).filter(s => s.k === 'r_sup')) for (const a of army(me)) if (a !== s && a.k !== 'lord' && dist(a.pos, s.pos) <= 2) { a.sh = Math.max(a.sh || 0, Math.round(R_SH * tierU(a, 'hp'))); ev('ward', { u: a.id }) } /* not on the Lord: it would soak the Curse */
+  for (const b of built(me, 'b_bell')) { if (G.over !== null || (b.toll || 0) < R_TOLL) continue; b.toll -= R_TOLL; p.e += 15; ev('fx', { k: 'r_knell', at: b.pos, u: b.id, p: me }); say(`${p.n}'s Belfry of Ash tolls`);
+    const l = lordOf(me); if (l && G.U.includes(l) && l.hp < l.mx) { const h = Math.min(R_BELL, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) }
+    if (peace()) continue; const t = G.U.filter(v => v.o >= 0 && v.o !== me && !isB(v)).sort((a, c) => a.hp - c.hp)[0];
+    if (t) { ev('atk', { u: b.id, v: t.id, far: true, fx: 'arcane', from: b.pos, to: t.pos, crit: 0 }); SRC = b; hurt(t, R_KNELL, me, 1, 0, 'Death Knell'); SRC = null } } }
+/* kill() hook: a warrior (not a summon) died. Every Belfry on the map gains a Toll; Undying Tithe raises a Ferryman's own fallen */
+function rDeath(v) { if (v.o < 0 || isB(v) || v.k === 'lord' || v.wild) return;
+  for (const b of G.U.filter(b => b.k === 'b_bell')) b.toll = Math.min(R_TMAX, (b.toll || 0) + 1);
+  const o = v.o, l = lordOf(o); if (G.P[o]?.rc !== 'reaper' || rPath(o) !== 'rise' || !l || !topOn(l) || !G.U.includes(l) || dist(l.pos, v.pos) > 3 || l.tithe === G.round) return;
+  if (rShade(o, v.pos, 1, v.load ? v.pos : null)) { l.tithe = G.round; say(`${name(v)} rises again as a Scythe Shade`) } }
+/* Death's Verdict: legal tiles are within 4 of the Lord with a target within 2 (Crumbling Mausoleum: enemy towers and Nexuses too;
+   Mass Rising: allies too, to shield them) */
+const rTarget = (u, v, c) => foe(u, v) && (!isB(v) || (c === 'crumble' && DEF(v)));
+function rSpots(u) { const c = rPath(u.o), L = G.U.filter(v => rTarget(u, v, c) || (c === 'rise' && v.o === u.o && !isB(v)));
+  return G.t.map((x, k) => k).filter(k => G.t[k] !== VOID && dist(k, u.pos) <= 4 && L.some(v => dist(v.pos, k) <= 2)) }
+const rHits = (u, k) => { const c = rPath(u.o); return G.U.filter(v => rTarget(u, v, c) && dist(v.pos, k) <= 2) };
+function rVerdict(u, k, hits, me) {
+  const c = rPath(me), t = tierOf('rlord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), pct = c === 'guill' ? .3 : R_PCT, cap = (c === 'guill' ? 25 * S : R_LCAP) * t, fall = []; let n = 0;
+  if (c === 'crumble' && topOn(u)) rSilence(u);
+  for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const from = v.pos;
+    if (isB(v)) { NOCUT = 1; try { hurt(v, Math.min(R_WALL, (15 * S * t + .15 * Math.max(0, v.mx - v.hp)) * m), me, 1) } finally { NOCUT = 0 } continue } /* Crumbling Mausoleum: no untanked cut, a Nexus keeps NEX_NOCUT */
+    const miss = Math.max(0, v.mx - v.hp) * pct; hurt(v, R_ULT * t * m + (v.k === 'lord' || isLev(v) ? Math.min(cap, miss) : miss), me, 1);
+    if (!G.U.includes(v)) { n++; if (v.k !== 'lord' && v.o >= 0 && fall.length < (c === 'rise' ? 4 : 2)) fall.push(from) } }
+  if (G.over !== null) return true;
+  if (c === 'rise') { while (fall.length < 2) fall.push(k); const sh = Math.round(8 * S * t); for (const a of army(me)) if (a.k !== 'lord' && dist(a.pos, k) <= 2) { a.sh = Math.max(a.sh || 0, sh); ev('ward', { u: a.id }) } }
+  let raised = 0; for (const f of fall) if (rShade(me, f, 2)) raised++;
+  if (raised) say(`${raised} Scythe Shade${raised > 1 ? 's' : ''} rose for ${G.P[me].n}`);
+  if (c === 'guill' && n && G.U.includes(u)) u.mv = Math.min(u.mv, Math.max(0, speed(u) - 3)); /* Final Guillotine: a kill frees 3 tiles of walk */
+  return true }
+/* Silent Sanctuary (Mausoleum Warden capstone): enemy structures in Last Stand within 3 of the Lord keep a 10% shield, not 20% */
+function rSilence(l) { if (!G.U.includes(l)) return; for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== l.o && b.fort && dist(b.pos, l.pos) <= 3)) { const cap = Math.round(.1 * b.mx); if (b.fort.sh > cap) { b.fort.sh = cap; ev('stun', { u: b.id, s: 'Silenced' }) } } }
+/* bots: the tile whose circle is worth the most (kills, Lords, structures for the Warden, allies for the Ferryman) */
+function rBotUlt(l, S1, foes) { const me = l.o, c = rPath(me), t = tierOf('rlord', 'ult'), pct = c === 'guill' ? .3 : R_PCT, cap = (c === 'guill' ? 25 * S : R_LCAP) * t, cut = rCut(me);
+  const val = k => { let s = 0; for (const v of G.U) { if (dist(v.pos, k) > 2) continue;
+      if (v.o === me) { if (c === 'rise' && !isB(v) && v.k !== 'lord') s += 400 + Math.min(8 * S * t, v.mx) / 10; continue }
+      if (!rTarget(l, v, c)) continue;
+      if (isB(v)) { s += Math.min(R_WALL, 15 * S * t) * (v.k === 'b_core' ? .5 : 1) * 1.2; continue }
+      const d = R_ULT * t + Math.min(v.k === 'lord' || isLev(v) ? cap : 1e9, Math.max(0, v.mx - v.hp) * pct) - armor(v), left = v.hp - d, dead = left <= 0 || (v.o >= 0 && v.k !== 'lord' && left <= cut);
+      s += Math.min(v.hp, Math.max(0, d)) * (v.k === 'lord' ? 2 : isLev(v) ? .5 : v.o < 0 ? .3 : 1) + (dead ? (v.k === 'lord' ? 1e6 : isLev(v) ? 3e5 : (KIND[v.k]?.p || 50) * 20 + (v.o >= 0 ? 4000 : 0)) : 0) } /* a kill also raises a Shade */
+    return s };
+  return S1.map(k => [val(k), k]).sort((a, b) => b[0] - a[0])[0][1] }
+/* the unit panel: Withered, a Shade's last rounds */
+const rStat = s => (rWithered(s) ? ', Withered' : '') + (s.rttl !== undefined ? `, Fades in ${s.rttl + 1} turn${s.rttl ? 's' : ''}` : '') + (s.k === 'b_bell' ? `, Tolls ${s.toll || 0} of ${R_TMAX}` : '');
+/* === END RACE: reaper === */
+
+/* === ASC: reaper === */
+Object.assign(CLS, {
+  r_warden: { rc: 'reaper', n: 'Mausoleum Warden', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, arm: 1 * S, ult: 'crumble',
+    t1: 'Lord life +15%, armor +400. Your Lord hits structures 25% harder', un: 'Crumbling Mausoleum', ut: 'The bell also strikes enemy towers and Nexuses in the circle: 6,000 (more in mid and late game) plus 15% of the life they have lost, at most 10,000, with no cut for an untanked blow. A Nexus takes half',
+    cn: 'Silent Sanctuary', t2: 'Enemy towers and Nexuses within 3 tiles of your Lord raise a Last Stand shield of only 10% of their life, not 20%', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and fast assassins',
+    hint: "Death's Verdict: Crumbling Mausoleum. Tap a red tile within 4. Towers and Nexuses in the circle are struck too",
+    on: {
+      hitMul: (l, u, v) => { if (DEF(v) && topOn(l)) rSilence(l); return u === l && isB(v) ? 1.25 : undefined },
+      begin: l => { if (topOn(l)) rSilence(l) },
+    } },
+  r_headsman: { rc: 'reaper', n: 'Pale Executioner', tag: 'Carry · Assassin', role: 'Assassin', lordR: 1, ult: 'guill',
+    t1: 'Mortal Sentence reaps enemy warriors at 2,520 life or less (3,240 in late game). Your Lord strikes from 2 tiles', un: 'Final Guillotine', ut: "Death's Verdict adds 30% of the life each enemy has lost, not 20% (at most 14,500 on a Lord, 19,000 in late game). If it kills, your Lord may walk 3 more tiles",
+    cn: "Headsman's Claim", t2: 'An enemy Lord your Lord leaves below 3,600 life is executed at once. A Phoenix Feather still saves her', good: 'Strong vs wounded Lords and thin backlines', bad: 'Weak vs towers and full-life tanks',
+    hint: "Death's Verdict: Final Guillotine. Tap a red tile within 4. Wounded enemies are worth the most",
+    score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6) ? 2 : 0,
+    on: {
+      march: (l, foes) => { const w = foes.filter(f => f.k === 'lord' && G.U.includes(f) && f.hp < f.mx * .5 && dist(f.pos, l.pos) <= 9); return l.hp > l.mx * .55 && w.length ? w : undefined },
+    } },
+  r_ferry: { rc: 'reaper', n: 'Ferryman of Souls', tag: 'Support · Control', role: 'Support', ult: 'rise',
+    t1: 'Withered lasts 2 rounds. Allies within 2 tiles of your Lord heal 1,600 at the start of your turn, more in mid and late game', un: 'Mass Rising', ut: 'Up to 4 Scythe Shades rise from the fallen, and at least 2 even if nothing dies. Allies in the circle gain a 3,200 shield (more in mid and late game). You may aim at a circle that holds only allies',
+    cn: 'Undying Tithe', t2: 'Once a round, when one of your warriors (not a summon) dies within 3 tiles of your Lord, it rises as a Scythe Shade for 1 round', good: 'Strong vs long fights and healers', bad: 'Weak vs burst on the Lord and siege',
+    hint: "Death's Verdict: Mass Rising. Tap a tile within 4. Enemies in the circle are judged, allies shielded, Shades rise",
+    score: me => army(me).length >= 6 ? 1.5 : 0,
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= 2 && u.hp < u.mx) { const h = Math.min(Math.round(R_FERRY * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } },
+    } },
+});
+/* === /ASC: reaper === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
-const ev = (t, o) => EV.push({ t, ...o });
+const ev = (t, o) => EV.push({ t, ...(t === 'heal' ? rWither(o) : o) }); /* RACE: reaper: a heal on a Withered unit is halved */
 const R = n => Math.floor(Math.random() * n);
 const K = (c, r) => r * W + c, C = k => [k % W, (k / W) | 0];
 const cube = k => { const [c, r] = C(k), q = c - ((r - (r & 1)) >> 1); return [q, r] };
@@ -1169,6 +1294,7 @@ function begin(first) {
   eBegin(me); /* RACE: elf. roots, slows and haste take hold as their owner's turn opens; the elf's own domes tick down */
   auras(me); fountains(); raids(me); towers(me); shrines(me);
   wyTurn(me); /* RACE: wyrm. Dragon Hoard count, embers, Vault heat, molten ground */
+  rTurn(me); /* RACE: reaper: Shades fade, Deacon shields, the Belfry rings */
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
   for (const u of [...mine(me)]) if (u.psn && kPsn(u)) delete u.psn; /* RACE: mech, no poison */
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
@@ -1189,7 +1315,7 @@ const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.
 const roll = () => { if (G.roll || G.over !== null) return false; /* the path pick can wait: choose it on any later turn */ G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
 const moreWhy = () => { const p = cur(); return !G.roll ? 'Roll first' : swings() >= DICE_TURN ? `Already ${DICE_TURN} dice this turn` : (p.dice || 0) >= DICE_GAME ? `All ${DICE_GAME} extra dice of this game are used` : !p.inv.die ? 'No Cursed Die left' : '' };
 const reroll = () => { const p = cur(); if (moreWhy() || G.over !== null) return false; p.inv.die--; p.dice = (p.dice || 0) + 1; const n = throwDie(); say(`${p.n} threw another die and got ${n}. Total ${G.roll}`); return true };
-const speed = u => KIND[u.k].walk || eWalk(u, G.roll * (KIND[u.k].spd || 1) * (u.dst >= 3 ? 2 : 1) + (rcOf(u) === 'fish' ? 1 : 0) + (kOver(u) ? 2 : 0)); /* RACE: mech, Overclock */ /* eWalk: elf root, slow, haste (RACE: elf) */
+const speed = u => rWalk(u, KIND[u.k].walk || eWalk(u, G.roll * (KIND[u.k].spd || 1) * (u.dst >= 3 ? 2 : 1) + (rcOf(u) === 'fish' ? 1 : 0) + (kOver(u) ? 2 : 0))); /* RACE: mech, Overclock */ /* eWalk: elf root, slow, haste (RACE: elf) */ /* RACE: reaper: Soulhound scent, Shackle of Dust */
 const left = u => G.roll && !isB(u) ? Math.max(0, speed(u) - u.mv) : 0;
 /* the 15 floor tiles nearest to the throne */
 const darkTiles = p => new Set(G.t.map((x, k) => k).filter(k => k !== p && G.t[k] !== VOID).sort((a, b) => dist(a, p) - dist(b, p) || a - b).slice(0, 15));
@@ -1232,7 +1358,7 @@ const hellAt = u => !!G.hell && u.o === G.hell.o && !isB(u) && G.U.some(s => s.k
 const primeAt = u => !!G.prime && u.o === G.prime.o && !isB(u);
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1) * (hellAt(u) ? 2 : 1) * (primeAt(u) ? 2 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u) + eReach(u), fx: KIND[u.k].fx || kFx(u) }]; /* RACE: mech, kReach / kFx */ /* eReach: the elf Lord's glaive (RACE: elf) */
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u) + eReach(u) + (u.k === 'lord' ? clsOf(u)?.lordR || 0 : 0), fx: KIND[u.k].fx || kFx(u) }]; /* RACE: mech, kReach / kFx */ /* eReach: the elf Lord's glaive (RACE: elf) */ /* lordR: a path's extra Lord reach (Pale Executioner) */
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
 const armor = u => isLev(u) ? 0 : wyArm(u, (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0)) + kArmor(u); /* wyArm: RACE wyrm (Hoard, ember, sunder, molten) */ /* RACE: mech, Blast Bulwark */
@@ -1254,13 +1380,15 @@ function hurt(v, d, by, par, crit, lbl, tru) {
   if (!tru && crit !== 'doom' && crit !== 'fall' && lbl !== 'Curse') { if (hellAt(v)) d = Math.max(LOW, Math.round(d / 2)); if (primeAt(v)) d = Math.max(LOW, Math.round(d / 2)) } /* Hell and the Primeval Age halve blows; true damage, meteors and the Curse stay whole */
   if (!tru && v.ksh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.ksh, d); v.ksh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 } /* RACE: mech, brace shield: never the Curse */
   if (by >= 0 && by !== v.o && G.P[by]) G.P[by].dmg = (G.P[by].dmg || 0) + Math.min(d, Math.max(0, v.hp)); /* damage dealt, for the Stats graphs */
-  v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0 && !(G.asc && crit !== 'doom' && lbl !== 'Curse' && by !== v.o && clsHook(v.o, 'save', v, by))) kill(v, by); /* save: a path may spare a dying unit (Golden Tribute) */
+  v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp > 0 && by >= 0 && G.P[by]?.rc === 'reaper') rMark(v, by); /* RACE: reaper: Withered, and the reap */
+  if (v.hp <= 0 && !(G.asc && crit !== 'doom' && lbl !== 'Curse' && by !== v.o && clsHook(v.o, 'save', v, by))) kill(v, by); /* save: a path may spare a dying unit (Golden Tribute) */
   else if (DEF(v) && !v.forted && by >= 0 && by !== v.o && v.hp < FORT_AT * v.mx) fortify(v); /* only an enemy's blow wakes Last Stand, never the Curse */
   return d;
 }
 const reward = v => v.k === 'lord' || v.k === 'b_core' ? HEAD : v.wild ? 50 : KIND[v.k].p;
 function kill(v, by) {
   if (!G.U.includes(v)) return; G.U.splice(G.U.indexOf(v), 1); ev('die', { u: v.id }); say(by >= 0 ? `${G.P[by].n} killed ${name(v)}` : `${name(v)} perished`);
+  rDeath(v); /* RACE: reaper: Belfry Tolls, Undying Tithe */
   if (isLev(v)) { if (by >= 0) { G.P[by].g += BOUNTY; for (const u of army(by)) { u.x2 = 1; if (u.load) u.load.x2 = 1 } ev('big', { s: `${G.P[by].n} slew Seraphine`, d: '1,000 gold. Every warrior they have on the field now strikes twice as hard' }) } return }
   if (isCreep(v)) { const c = (G.camps || []).find(c => c.k === v.camp); if (c) c.back = G.round + CREEP_BACK }
   if (v.wall) { const c = G.U.find(u => u.o === v.o && u.k === 'b_core'); if (c && !c.breach) { c.breach = 1; ev('big', { s: `${G.P[v.o].n}'s wall is breached`, d: 'Their Nexus can be struck now' }) } }
@@ -1268,7 +1396,7 @@ function kill(v, by) {
   if (v.k === 'b_core') { const p = G.P[v.o]; p.nexusOut = G.round; /* for the Stats graphs */ ev('big', { s: `${p.n}'s Nexus is shattered`, d: 'Their fountain runs dry and they can build no more. Slay their Lord to finish them' }) } /* Patch 3.2: the Nexus no longer ends a player */
   else if (v.k === 'lord') {
     const p = G.P[v.o], c = built(v.o, 'b_core')[0], k = c && nearFree(c);
-    if (p.inv.feather > 0 && c && k !== undefined) { p.inv.feather--; for (const x of ['psn', 'soak', 'st', 'wing', 'load', 'souls']) delete v[x]; v.mx = lordMx(v); v.hp = Math.round(v.mx * FEATHER); v.pos = k; v.mv = 99; v.at = 99; G.U.push(v); ev('fx', { k: 'phoenix', at: k, u: v.id }); ev('spawn', { u: v.id }); ev('heal', { u: v.id, d: v.hp }); ev('big', { s: `${p.n}'s Lord rises again`, d: 'The Phoenix Feather burns away. She stands beside the Nexus with 30% life' }); return }
+    if (p.inv.feather > 0 && c && k !== undefined) { p.inv.feather--; for (const x of ['psn', 'soak', 'st', 'wing', 'load', 'souls', 'wth']) delete v[x]; v.mx = lordMx(v); v.hp = Math.round(v.mx * FEATHER); v.pos = k; v.mv = 99; v.at = 99; G.U.push(v); ev('fx', { k: 'phoenix', at: k, u: v.id }); ev('spawn', { u: v.id }); ev('heal', { u: v.id, d: v.hp }); ev('big', { s: `${p.n}'s Lord rises again`, d: 'The Phoenix Feather burns away. She stands beside the Nexus with 30% life' }); return }
     p.alive = 0; p.out = G.round; p.g = 0; ev('big', { s: `${p.n} has fallen`, d: 'The Lord is dead. The whole warband crumbles to ash' });
     for (const u of mine(v.o)) { G.U.splice(G.U.indexOf(u), 1); ev('die', { u: u.id }) }
     G.raids = (G.raids || []).filter(r => r.o !== v.o);
@@ -1278,7 +1406,7 @@ function kill(v, by) {
   if (v.egg && v.k !== 'lord' && G.over === null) { const o = v.egg.by; if (G.P[o]?.alive && lordOf(o) && canSummon(o) && !at(v.pos) && G.t[v.pos] === LAND) { const b = add('a_spawn', o, v.pos); b.wild = 1; b.mv = b.at = 99; /* a summon: SUMMON_CAP, never tanks, Regrowth skips it */ ev('fx', { k: 'hatch', at: v.pos }); ev('spawn', { u: b.id }); ev('stun', { u: b.id, s: 'Hatched' }); say(`A Hatchling bursts out of ${name(v)}`) } }
 }
 /* the rider takes one ally up and sets it down again */
-const canRide = (r, v) => KIND[r.k]?.ride && !r.load && r.o === G.turn && !!G.roll && v.o === r.o && v !== r && !isB(v) && KIND[v.k].role !== 'Tank' && !v.load && dist(r.pos, v.pos) === 1;
+const canRide = (r, v) => KIND[r.k]?.ride && !r.load && r.o === G.turn && !!G.roll && v.o === r.o && v !== r && !isB(v) && KIND[v.k].role !== 'Tank' && !v.load && dist(r.pos, v.pos) === 1 && !rChained(r) && !rChained(v); /* RACE: reaper: Shackle of Dust */
 function pickUp(r, v) { if (!canRide(r, v)) return false; G.U.splice(G.U.indexOf(v), 1); r.load = v; v.pos = r.pos; ev('die', { u: v.id, ride: 1 }); say(`${name(v)} climbed up behind ${name(r)}`); return true }
 const dropSpots = r => r?.load && r.o === G.turn && !!G.roll ? NB[r.pos].filter(k => G.t[k] === LAND && !at(k)) : [];
 function setDown(r, k) { if (!dropSpots(r).includes(k)) return false; const u = r.load; delete r.load; u.pos = k; u.mv = 99; G.U.push(u); ev('spawn', { u: u.id }); tripwire(u, [r.pos, k]); return true }
@@ -1291,11 +1419,11 @@ function autoFight(me) { if (G.over !== null || !G.roll || peace()) return 0; le
   return n }
 function attack(u, v) {
   if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) || eSure(u, v) ? 1 : 0, kb = kStill(u) ? K_BRACE * (kAnc(v) ? K_ANC : 1) : 0; u.at = (u.at || 0) + 1; u.mv = 99; u.kb = kb ? 1 : 0; /* RACE: mech, kb: braced blow */ /* eSure: Twin-Crescent Shot (RACE: elf) */
-  const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : x.pierce ? wyPierce(u, v) : []; /* pierce: RACE wyrm */
+  const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : x.pierce ? wyPierce(u, v) : x.arc ? rArc(u, v) : []; /* pierce: RACE wyrm */ /* arc: Reaping Arc (RACE: reaper) */
   ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash || !!(kb && x.shrap), from: u.pos, to: v.pos, crit, brace: kb ? 1 : 0 });
-  const dmg = m => (w.d + eGrace(u, v)) * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * wyMul(u, v) * (kb || 1) * m;
+  const dmg = m => (w.d + eGrace(u, v)) * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * wyMul(u, v) * (kb || 1) * rHit(u, v, w) * m; /* rHit: RACE: reaper */
   SRC = u; hurt(v, dmg(1), u.o, 0, crit); if (u.dst >= 1 && !G.U.includes(v) && v.k !== 'lord') feast(u, v);
-  for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(x.pierce ? WY_PIERCE : .6), u.o, 1);
+  for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(x.pierce ? WY_PIERCE : x.arc ? .7 : .6), u.o, 1);
   if (isK(u) && G.over === null) kHit(u, v, kb, dmg); /* RACE: mech */
   SRC = null; if (G.over === null) wyAtk(u, v); /* RACE: wyrm */
   if (x.venom && G.U.includes(v) && !isB(v) && !isLev(v) && !kPsn(v)) { /* RACE: mech, kPsn */ v.psn = { n: 3, by: u.o }; ev('venom', { u: v.id }) }
@@ -1338,6 +1466,7 @@ function ultSpots(u) {
   if (k === 'wlord') return wySpots(u); /* RACE: wyrm */
   if (k === 'klord') return kSpots(u); /* RACE: mech */
   if (k === 'elord') return G.t.map((x, i) => i).filter(i => G.t[i] !== VOID && dist(i, u.pos) <= E_ULT_R); /* RACE: elf */
+  if (k === 'rlord') return rSpots(u); /* RACE: reaper */
   return G.U.filter(v => foe(u, v)).map(v => v.pos);
 }
 /* Damnation stacks: the demon Lord grows, and drinks half the life of each kill */
@@ -1359,6 +1488,7 @@ function ultGo(u, k, id, me) {
   else if (id === 'wlord') { const Z = wyZone(k); hits = G.U.filter(v => foe(u, v) && Z.includes(v.pos)) } /* RACE: wyrm */
   else if (id === 'klord') hits = kHits(u, k); /* RACE: mech */
   else if (id === 'elord') hits = eHits(u, k); /* RACE: elf */
+  else if (id === 'rlord') hits = rHits(u, k); /* RACE: reaper */
   else hits = gang(u);
   const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : null;
   const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* line Kingsfall: tiles of the line up to the last enemy */
@@ -1368,6 +1498,7 @@ function ultGo(u, k, id, me) {
   if (id === 'alord') { const t = tierOf(id, 'ult'); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; v.egg = { by: me, t: 3 }; ev('egg', { u: v.id }); hurt(v, 3 * S * (u.x2 ? 2 : 1) * t * weak(u), me, 1) } return true }
   if (id === 'wlord') { wyBreath(u, k, hits); return true } /* RACE: wyrm */
   if (id === 'elord') return eclipse(u, k, hits); /* RACE: elf */
+  if (id === 'rlord') return rVerdict(u, k, hits, me); /* RACE: reaper */
   if (id === 'ylord') { u.wing = 3; ev('ward', { u: u.id }); ev('stun', { u: u.id, s: 'Fae Flight' }); return true }
   if (id === 'zlord') return primeval(u, me);
   if (id === 'flord') { G.rain = { o: me, t: 3 }; ev('rain', { on: 1 }); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
@@ -1439,7 +1570,7 @@ const potHeal = () => Math.round(15 * S * TIER.all.hp[phaseOf(G.round)]); /* gro
 function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(potHeal(), l.mx - l.hp); l.hp += h; ev('fx', { k: 'potion', at: l.pos, u: l.id }); ev('heal', { u: l.id, d: h }); return true }
 const bombSpots = () => { const l = lordOf(G.turn); return cur().inv.bomb && G.U.includes(l) && (l.at || 0) < HITS && !peace() && G.roll ? G.t.map((x, k) => k).filter(k => k !== l.pos && G.t[k] !== VOID && dist(k, l.pos) <= 3) : [] };
 /* relics */
-const gateSpots = () => { const p = cur(), l = lordOf(G.turn); if (!p.inv.gate || !l || !G.U.includes(l) || !G.roll || (p.gateR || 0) > G.round) return []; const S2 = new Set(); for (const b of mine(G.turn).filter(isB)) for (const k of NB[b.pos]) if (G.t[k] === LAND && !at(k)) S2.add(k); return [...S2] };
+const gateSpots = () => { const p = cur(), l = lordOf(G.turn); if (!p.inv.gate || !l || !G.U.includes(l) || !G.roll || (p.gateR || 0) > G.round || rChained(l)) return []; /* rChained: RACE: reaper */ const S2 = new Set(); for (const b of mine(G.turn).filter(isB)) for (const k of NB[b.pos]) if (G.t[k] === LAND && !at(k)) S2.add(k); return [...S2] };
 function gate(k) { if (!gateSpots().includes(k)) return false; const p = cur(), l = lordOf(G.turn), from = l.pos; p.inv.gate--; p.gateR = G.round + GATE_CD; ev('fx', { k: 'gate', at: from, to: k, u: l.id, out: 1 }); ev('die', { u: l.id, ride: 1 }); l.pos = k; l.mv = 99; ev('spawn', { u: l.id }); ev('fx', { k: 'gate', at: k, from, u: l.id }); say(`${name(l)} stepped through a blood gate`); tripwire(l, [from, k]); return true }
 const raidSpots = () => { const p = cur(); return p.inv.raid && G.roll && !peace() && !G.raidT ? G.t.map((x, k) => k).filter(k => G.t[k] !== VOID && !raidNo(at(k))) : [] };
 const raidNo = v => !!v && (v.k === 'b_core' || !!KIND[v.k]?.tower); /* Sky Raid cannot be marked on a tower or a Nexus */
@@ -1536,6 +1667,7 @@ function botStep() {
       else if (p.rc === 'fish' || p.rc === 'dino') return ult(l, S1[0]);
       else if (p.rc === 'mech') { const b = kBot(l, S1); if (b !== undefined) return ult(l, b) } /* RACE: mech */
       else if (p.rc === 'demon') return ult(l, S1.sort((a, b) => { const A = at(a), B = at(b), w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return w(B) - w(A) })[0]);
+      else if (p.rc === 'reaper') return ult(l, rBotUlt(l, S1, foes)); /* RACE: reaper */
       else if (p.rc !== 'mage') { if (p.rc !== 'human') return ult(l, S1[0]); const adj = S1.filter(k => k !== l.pos && at(k)); /* Kingsfall: the weakest enemy beside the Lord; on a bare 6 the Cross if it catches two */
         if (natSix() && S1.includes(l.pos) && (crossHits(l).length >= 2 || !adj.length)) return ult(l, l.pos); return adj.length ? ult(l, adj.sort((a, b) => at(a).hp - at(b).hp)[0]) : false }
       if (p.rc === 'mage') { const goal = foes.filter(f => f.k === 'b_core').sort((a, b) => a.hp - b.hp)[0], D = x => dist(x, goal.pos);

@@ -664,6 +664,92 @@ Object.assign(BODY, {
     [['k', [.02, .1, 4], ELG, [.36, 1.78, 0], [0, 0, -1.57]], ...elfMoon(0, 2.05, -.05, .16)]]),
 });
 /* === END RACE: elf === */
+/* === RACE: reaper === Ashen Reapers: hooded skeletal judges. Grave slate, bleached bone, verdigris bronze, pale soul-fire green, ash-black linen.
+   c (the owner's colour) is worn as a sash, hood band or banner */
+const RS = '#1b2026', RB = '#d8d3c5', RB2 = '#b5ae9c', RV = '#4e6b66', RV2 = '#3a524e', RG = '#5ce0b8', RA = '#101214', RA2 = '#1a1d21', RW = '#2a221c';
+/* a deep hood with a black face and two soul-fire eyes. s scales, y is the brow */
+const rHood = (y, z, s = 1, col = RA) => [['k', [.2 * s, .5 * s, 9], col, [0, y + .12 * s, z - .03 * s], [-.12, 0, 0]], ['s', [.16 * s, 1], col, [0, y - .02 * s, z - .02 * s], [0, 0, 0], [1, 1.08, 1.02]], ['s', [.12 * s, 1], '#040506', [0, y - .03 * s, z + .05 * s], [0, 0, 0], [.92, 1.05, .7]],
+  ['t', [.155 * s, .022 * s, 3.8], col, [0, y - .02 * s, z + .04 * s], [0, 0, -1.9 + PI / 2], [1, 1.12, 1]]];
+const rEyes = (y, z, s = 1, g = RG) => sym(d => [['s', [.024 * s, 0], g, [d * .045 * s, y, z + .12 * s]]]);
+/* a ribcage of bone hoops across the chest */
+const rRibs = (y, z, s = 1, n = 4) => [['c', [.025 * s, .025 * s, .36 * s, 5], RB, [0, y - .12 * s, z + .1 * s]], ...Array.from({ length: n }, (_, i) => ['t', [(.17 - i * .015) * s, .02 * s, 3.2], RB, [0, y - i * .075 * s, z + .02 * s], [PI / 2, 0, -.05], [1, 1, .85]])];
+/* the great crescent scythe: staff from (x, y0) up h, blade hooking out to -x. glow edge returned separately */
+const rScythe = (x, y0, z, h, s = 1, tilt = .06) => { const tx = x - Math.sin(tilt) * h, ty = y0 + Math.cos(tilt) * h, r = .55 * s;
+  return [[['c', [.024 * s, .03 * s, h, 6], RW, [x - Math.sin(tilt) * h / 2, y0 + h / 2, z], [0, 0, tilt]], ['c', [.045 * s, .045 * s, .1 * s, 6], RV, [tx, ty - .05, z], [0, 0, tilt]], ['s', [.05 * s, 0], RB, [tx, ty + .04, z]],
+    ['t', [r, .05 * s, 1.95], '#8f979c', [tx, ty - r, z], [0, 0, PI / 2], [1, 1, .28]], ['t', [r * .93, .035 * s, 1.7], '#5d6469', [tx, ty - r, z], [0, 0, PI / 2 + .1], [1, 1, .4]], ['c', [.03 * s, .03 * s, .2 * s, 5], RV, [x - Math.sin(tilt) * h * .45, y0 + h * .45, z], [0, 0, tilt]]],
+   [['t', [r * 1.03, .012 * s, 1.85], RG, [tx, ty - r, z], [0, 0, PI / 2 + .05]]]] };
+/* an iron lantern cage with a soul flame inside */
+const rLantern = (x, y, z, s = 1) => [[['k', [.08 * s, .1 * s, 6], IRON, [x, y + .12 * s, z]], ['c', [.07 * s, .06 * s, .02 * s, 6], IRON, [x, y - .08 * s, z]], ...ring(4, a => ['c', [.008 * s, .008 * s, .18 * s, 3], IRON, [x + Math.cos(a) * .065 * s, y + .01, z + Math.sin(a) * .065 * s]]), ['t', [.03 * s, .008 * s], IRON, [x, y + .2 * s, z], [0, 0, 0]]],
+  [['s', [.05 * s, 1], RG, [x, y + .01, z]], ['s', [.025 * s, 0], '#e8fff6', [x, y + .01, z]]]];
+/* a set of scales: beam, chains and two pans */
+const rScales = (x, y, z, s = 1) => [['c', [.008 * s, .008 * s, .3 * s, 4], RV, [x, y, z], [0, 0, PI / 2]], ['k', [.02 * s, .05 * s, 4], RV, [x, y + .03 * s, z]], ...sym(d => [['c', [.004 * s, .004 * s, .12 * s, 3], IRON, [x + d * .14 * s, y - .06 * s, z]], ['c', [.05 * s, .02 * s, .015 * s, 8], RV, [x + d * .14 * s, y - .12 * s, z]]])];
+const rz = (a, b) => [[...a[0], ...b[0]], [...a[1], ...b[1]]];
+Object.assign(BODY, {
+  rlord: c => { const sc = rScythe(-.46, .05, .2, 2.95, 1.25), ln = rLantern(.42, .78, .26, 1.15); return rz([[
+    /* robe, hem in tatters, a slate tabard */
+    ['k', [.44, 1.62, 11], RA, [0, .8, 0]], ...ring(11, (a, i) => ['k', [.07, .3 + (i % 3) * .08, 3], i % 2 ? RA : RA2, [Math.cos(a) * .4, .1, Math.sin(a) * .4], [PI, 0, 0], [1, 1, .4]]),
+    ['b', [.26, .9, .04], RS, [0, .82, .27], [-.17, 0, 0]], ['b', [.2, .06, .05], RV, [0, 1.16, .26], [-.17, 0, 0]], ...tatter(c, 0, 1.1, .29, .3, .55, -.17),
+    /* chest: ribs under a ragged mantle, ribbed bone pauldrons */
+    ['c', [.2, .3, .5, 9], RA2, [0, 1.48, 0]], ...rRibs(1.66, .06, 1.05), ['t', [.22, .03], RV, [0, 1.3, 0], [PI / 2, 0, 0]], ...rScales(.17, 1.22, .24, .9),
+    ...sym(d => [['s', [.15, 1], RB2, [d * .3, 1.72, -.02], [0, 0, -d * .3], [1.05, .5, .95]], ...[0, 1, 2].map(i => ['t', [.14 - i * .02, .02, 3.1], RB2, [d * (.3 + i * .03), 1.66 - i * .07, -.02], [PI / 2, 0, -d * .4]]), ['k', [.035, .3, 4], RB, [d * .4, 1.88, -.06], [-.3, 0, -d * .7]], ['k', [.025, .2, 4], RB2, [d * .3, 1.9, -.1], [-.5, 0, -d * .4]],
+      ['c', [.04, .03, .55, 6], RA2, [d * .34, 1.4, .06], [.35, 0, d * .3]], ['c', [.025, .022, .38], RB, [d * .4, 1.08, .17], [.7, 0, d * .15]], ...claws(d * .41, .96, .3, 3, .7, RB)]),
+    /* hood, a band of the owner's colour */
+    ...rHood(1.98, .02, 1.25), ['t', [.2, .025, 6.3], c, [0, 1.92, .0], [PI / 2 - .12, 0, 0], [1, 1.1, 1]], ['k', [.06, .34, 5], RA, [0, 1.55, -.3], [-.5, 0, 0]],
+    ...chain([.4, 1.02, .2], [.42, .94, .26], 3)], [...rEyes(1.97, .02, 1.25), ['s', [.03, 0], RG, [0, 1.3, .25]]]], rz(sc, ln)) },
+  r_shade: c => { const sc = rScythe(-.28, .5, .12, 1.4, .7, .25); return rz([[
+    ['k', [.3, 1.1, 9], RA, [0, .95, 0], [PI, 0, 0]], ...ring(7, (a, i) => ['k', [.06, .35 + (i % 2) * .15, 3], RA2, [Math.cos(a) * .18, .38, Math.sin(a) * .18], [PI + Math.cos(a) * .3, 0, Math.sin(a) * .3], [1, 1, .4]]),
+    ['c', [.16, .22, .4, 8], RA2, [0, 1.42, 0]], ...rRibs(1.5, .04, .8, 3), ...rHood(1.78, .02, 1.05), ...tatter(c, 0, 1.5, .2, .22, .4),
+    ...sym(d => [['c', [.025, .02, .5], RB, [d * .22, 1.3, .12], [.9, 0, d * .5]], ...claws(d * .3, 1.12, .38, 3, .6, RB)])], [...rEyes(1.77, .02, 1.05), ['s', [.12, 1], '#2f7a68', [0, .5, 0], [0, 0, 0], [1, 1.6, 1]]]], sc) },
+  r_tank: c => [[
+    /* squat bronze-plated executioner, chain-wrapped, a heavy cleaver and shackles */
+    ...sym(d => [['c', [.11, .13, .5, 7], RV2, [d * .2, .25, 0]], ['b', [.2, .1, .3], RS, [d * .2, .05, .05]], ['s', [.12, 1], RV, [d * .2, .52, .06], [0, 0, 0], [1, .7, 1]]]),
+    ['c', [.38, .3, .7, 9], RV, [0, .92, 0]], ['c', [.4, .4, .14, 9], RV2, [0, .62, 0]], ['b', [.5, .5, .06], RS, [0, .95, .3]], ...tatter(c, 0, .66, .34, .34, .4),
+    ...Array.from({ length: 3 }, (_, i) => ['t', [.36 - i * .02, .03, 6.3], IRON, [0, .78 + i * .14, 0], [PI / 2, 0, .3 - i * .25]]),
+    ...sym(d => [['s', [.2, 1], RV, [d * .44, 1.3, 0], [0, 0, -d * .2], [1.1, .8, 1]], ['k', [.05, .3, 4], RB, [d * .52, 1.5, 0], [0, 0, -d * .8]], ['c', [.08, .07, .55], RV2, [d * .52, .98, .1], [.3, 0, d * .15]], ['t', [.09, .03], IRON, [d * .54, .74, .18], [PI / 2, 0, 0]]]),
+    ['k', [.24, .5, 7], RA, [0, 1.48, 0]], ['s', [.14, 1], RA, [0, 1.38, .06]], ['b', [.16, .05, .02], '#040506', [0, 1.4, .19]],
+    /* cleaver in the right hand, a dragging chain and open shackle in the left */
+    ['c', [.03, .03, .5, 6], RW, [.56, .7, .28]], ['b', [.04, .52, .34], '#7a8086', [.56, .32, .44]], ['b', [.045, .1, .34], RV, [.56, .58, .44]],
+    ...chain([-.54, .72, .2], [-.6, .05, .5], 8), ['t', [.08, .025, 4.5], IRON, [-.6, .06, .56], [PI / 2, 0, 0]]],
+    [...sym(d => [['s', [.022, 0], RG, [d * .05, 1.41, .2]]]), ['b', [.3, .02, .01], RG, [0, 1.02, .34]]]],
+  r_jung: c => [[
+    /* skeletal soulhound: ribs, spine, a long skull, ghost-fire tail */
+    ...sym(d => [[.18, .05], [-.22, -.02]].flatMap(([z, s]) => [['c', [.022, .018, .32, 5], RB, [d * .1, .17, z], [s, 0, 0]], ['s', [.03, 0], RB2, [d * .1, .33, z]], ['c', [.03, .022, .2, 5], RB, [d * .1, .42, z - .02], [-.4, 0, 0]]])),
+    ['c', [.025, .025, .55, 5], RB, [0, .5, -.02], [PI / 2, 0, 0]], ...[0, 1, 2, 3].map(i => ['t', [.12 - i * .012, .015, 3.4], RB, [0, .43, .14 - i * .08], [0, 0, -1.7 + PI / 2], [1, 1.1, 1]]),
+    ['s', [.1, 1], RB, [0, .6, .32], [0, 0, 0], [.85, .8, 1.2]], ['b', [.09, .06, .2], RB, [0, .55, .46]], ['b', [.08, .03, .18], RB2, [0, .5, .45], [.15, 0, 0]], ...[-.03, .03].map(x => ['k', [.012, .05, 3], RB, [x, .49, .54], [PI, 0, 0]]),
+    ...sym(d => [['k', [.03, .14, 4], RB2, [d * .06, .72, .26], [-.4, 0, -d * .3]]]), ['b', [.16, .05, .05], c, [0, .5, .22]], ...tatter(c, 0, .5, .24, .12, .14)],
+    [...sym(d => [['s', [.02, 0], RG, [d * .045, .62, .41]]]), ...[0, 1, 2, 3].map(i => ['s', [.05 - i * .009, 0], RG, [0, .52 + i * .07, -.3 - i * .06]]), ['s', [.06, 1], '#2f7a68', [0, .4, .1], [0, 0, 0], [1, .6, 2]]]],
+  r_mid: c => { const L = rScythe(-.32, .5, .26, .85, .55, -.6), R2 = rScythe(.32, .5, .26, .85, .55, .6); R2[0] = R2[0].map(p => p[0] === 't' ? [p[0], p[1], p[2], p[3], [0, PI, p[4][2]], p[5]] : p); R2[1] = R2[1].map(p => [p[0], p[1], p[2], p[3], [0, PI, p[4][2]]]);
+    return rz(rz([[['k', [.32, 1.2, 9], RA, [0, .6, 0]], ...ring(9, (a, i) => ['k', [.05, .22, 3], RA2, [Math.cos(a) * .29, .08, Math.sin(a) * .29], [PI, 0, 0], [1, 1, .4]]), ['c', [.15, .22, .4, 8], RA2, [0, 1.25, 0]], ...rRibs(1.38, .04, .85, 3),
+      ...sym(d => [['s', [.1, 1], RB, [d * .2, 1.42, 0], [0, 0, 0], [1, .7, 1]], ['c', [.025, .02, .42], RB, [d * .25, 1.18, .12], [.8, 0, d * .5]]]), ...rHood(1.66, .02, 1), ['b', [.06, .5, .02], c, [.08, 1.0, .22], [-.15, 0, .15]], ['b', [.06, .4, .02], c, [-.08, 1.05, .22], [-.15, 0, -.1]]],
+      [...rEyes(1.65, .02, 1)]], L), R2) },
+  r_carry: c => { const ln = rLantern(.32, 2.02, .1, 1.35); return rz([[
+    /* a robed judge in a tall mitre, a lantern staff and a ledger chain */
+    ['k', [.36, 1.4, 10], RA, [0, .7, 0]], ['b', [.2, .8, .04], '#d8d3c5', [0, .75, .22], [-.15, 0, 0]], ['b', [.14, .7, .045], c, [0, .76, .23], [-.15, 0, 0]], ...ring(10, (a, i) => ['k', [.05, .24, 3], RA2, [Math.cos(a) * .33, .08, Math.sin(a) * .33], [PI, 0, 0], [1, 1, .4]]),
+    ['c', [.16, .24, .42, 8], RA2, [0, 1.4, 0]], ['t', [.17, .025], RV, [0, 1.6, .0], [PI / 2, 0, 0]], ...rHood(1.78, .02, 1.05), ['k', [.13, .42, 6], RB, [0, 2.12, -.02], [-.05, 0, 0]], ['b', [.03, .3, .02], RV, [0, 2.05, .1], [-.05, 0, 0]],
+    ...sym(d => [['s', [.1, 1], RV, [d * .22, 1.58, 0], [0, 0, 0], [1, .6, 1]], ['c', [.028, .022, .45], RB, [d * .26, 1.32, .1], [.5, 0, d * .3]]]),
+    ['c', [.022, .026, 2.0, 6], RW, [.32, 1.0, .1]], ['c', [.04, .04, .06, 6], RV, [.32, 1.88, .1]], ['b', [.18, .22, .05], '#3a2e22', [-.26, 1.05, .22], [-.2, .3, 0]], ...chain([-.2, 1.2, .2], [.05, 1.32, .2], 5)],
+    [...rEyes(1.77, .02, 1.05)]], ln) },
+  r_sup: c => [[
+    /* a hunched deacon carrying a great hourglass on his back, a bone censer swinging */
+    ['k', [.36, 1.25, 10], RS, [0, .62, 0]], ...ring(10, (a, i) => ['k', [.05, .22, 3], RA2, [Math.cos(a) * .33, .08, Math.sin(a) * .33], [PI, 0, 0], [1, 1, .4]]), ...tatter(c, 0, 1.12, .25, .28, .5, -.2),
+    ['c', [.16, .23, .38, 8], RA2, [0, 1.25, 0], [.2, 0, 0]], ...rHood(1.5, .1, 1), ...sym(d => [['c', [.026, .02, .44], RB, [d * .22, 1.1, .16], [.7, 0, d * .35]], ['s', [.09, 1], RB2, [d * .2, 1.36, .04], [0, 0, 0], [1, .6, 1]]]),
+    ['c', [.2, .2, .04, 8], RV, [0, 1.92, -.3]], ['c', [.2, .2, .04, 8], RV, [0, 1.18, -.3]], ...ring(3, a => ['c', [.015, .015, .74, 4], RV2, [Math.cos(a) * .18, 1.55, -.3 + Math.sin(a) * .18]]),
+    ...chain([.3, 1.0, .25], [.36, .7, .3], 4), ['s', [.06, 1], RB, [.37, .62, .3]]],
+    [...rEyes(1.49, .1, 1), ['k', [.14, .32, 8], '#8ff0d4', [0, 1.38, -.3]], ['k', [.14, .32, 8], '#8ff0d4', [0, 1.72, -.3], [PI, 0, 0]], ['c', [.01, .01, .3, 3], '#e8fff6', [0, 1.55, -.3]], ['s', [.03, 0], RG, [.37, .58, .3]]]],
+  b_bell: c => [[
+    /* a stepped slate plinth, four bone-white pillars, a verdigris bell under a pointed roof, skulls on the corners */
+    ['c', [.62, .68, .14, 6], RS, [0, .07, 0]], ['c', [.5, .56, .16, 6], '#262b31', [0, .21, 0]], ['c', [.53, .53, .05, 6], c, [0, .3, 0]],
+    ...ring(4, a => ['b', [.1, 1.2, .1], RB2, [Math.cos(a + .785) * .36, .9, Math.sin(a + .785) * .36]]), ['c', [.5, .5, .1, 4], RS, [0, 1.55, 0], [0, .785, 0]], ['k', [.5, .7, 4], RA2, [0, 1.95, 0], [0, .785, 0]],
+    ['c', [.03, .03, .2, 5], IRON, [0, 1.4, 0]], ['k', [.24, .44, 12], RV, [0, 1.12, 0]], ['c', [.25, .25, .05, 12], RV2, [0, .92, 0]], ['s', [.05, 0], IRON, [0, .86, 0]],
+    ...ring(4, a => ['s', [.07, 1], RB, [Math.cos(a + .785) * .44, 1.66, Math.sin(a + .785) * .44], [0, -a, 0], [1, .9, 1.1]]), ['k', [.03, .3, 4], RB, [0, 2.4, 0]], ...tatter(c, 0, 1.48, .37, .3, .4)],
+    [['s', [.1, 1], RG, [0, 1.05, 0]], ...ring(4, a => ['s', [.016, 0], RG, [Math.cos(a + .785) * .47, 1.67, Math.sin(a + .785) * .47 + .0]]), ['b', [.3, .015, .01], RG, [0, .3, .5]]]],
+});
+Object.assign(BODY, {
+  b_tw_r: tw2(RG, c => [[['b', [.16, .55, .16], '#3a3f45', [0, 1.7, 0]], ['k', [.13, .3, 4], '#3a3f45', [0, 2.12, 0], [0, .785, 0]], ['b', [.5, .05, .06], RW, [0, 1.85, 0]],
+    ...sym(d => [['t', [.22, .03, 1.6], '#8f979c', [d * .28, 1.72, 0], [0, 0, d > 0 ? -.2 : PI + .2], [1, 1, .3]], ...chain([d * .22, 1.84, 0], [d * .22, 1.6, 0], 3)]), ...tatter(c, 0, 1.16, .33, .2, .35)],
+    [['s', [.045, 0], RG, [.22, 1.55, 0]], ['s', [.045, 0], RG, [-.22, 1.55, 0]], ['s', [.03, 0], RG, [0, 1.95, .09]]]]),
+});
+/* === END RACE: reaper === */
 const raw = (b, A) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return new A(u.buffer) }, geoC = {};
 const load = k => geoC[k] ??= (() => { const d = MESH[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(raw(d.p, Int16Array), x => x / d.s), 3)); g.setAttribute('normal', new T.BufferAttribute(raw(d.n, Int8Array), 3, true)); g.setAttribute('color', new T.BufferAttribute(Float32Array.from(raw(d.c, Uint8Array), x => (x / 255) ** 2 * 2.2), 3)); g.setAttribute('aM', new T.BufferAttribute(raw(d.m, Uint8Array), 3, true)); g.setIndex(new T.BufferAttribute(raw(d.i, d.w === 2 ? Uint16Array : Uint32Array), 1)); if (HATLESS[k]) unhat(g); return g })();
 /* only the mage Lord keeps the pointed hat. For the others drop every loose piece of mesh that floats above the brow on the head's axis: the hat cone, brim and band.
@@ -692,7 +778,7 @@ const cache = {};
 M.make = (k, o = 0, u) => {
   const g = new T.Group();
   if (k === 'lord' && u?.rc) k = SKIN[u.rc]; k = { m_tank: 'golem', d_tank: 'baron', d_jung: 'hound', c_hound: 'hound', c_golem: 'golem' }[k] || k; const hold = false; if (PROC[k]) { const tc = PCOL[o] || '#888888', ps = newPose(k), mat = inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), tc, 0, unis(k, 0, ps)), [a, b] = cache[k + o] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, mat); m.castShadow = m.receiveShadow = true; g.add(m); g.userData = { pose: ps, eyes: [], mats: [mat] }; if (b) { const e = new T.Mesh(b, M.lit), h = new T.Object3D(); g.add(e); g.userData.eyes.push([e, h, 0, 0, 0, 0, false]) } return g }
-  if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfywe](lord|_)/.test(k), tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
+  if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfywe](lord|_)/.test(k) || /^r(lord|_)/.test(k) /* RACE: reaper */, tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
   const L = MESH[k] ? [k] : [(MESH['w_' + k] ? 'w_' : 'a_') + k], ps = newPose(k), mats = [], mt = all => mats[all] ??= inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), k === 'lev' || o < 0 ? '#888888' : PCOL[o], 0, unis(k, all, ps)); g.userData = { pose: ps, eyes: [], mats }; 
   for (const x of L) { const m = new T.Mesh(load(x), MESH[k] ? mt(/^w_/.test(x) ? 1 : 0) : M.mat); m.castShadow = m.receiveShadow = true; g.add(m); for (const [a, b, c, r, col] of MESH[x].e) { const e = new T.Mesh(EG, EM[col] ??= new T.MeshBasicMaterial({ color: new T.Color(col).convertSRGBToLinear().multiplyScalar(2.4), toneMapped: false })); e.position.set(a, b, c); e.scale.setScalar(r); const h = new T.Sprite(HM[col] ??= new T.SpriteMaterial({ map: halo, color: new T.Color(col).convertSRGBToLinear(), blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, opacity: .85 })); h.position.set(a, b, c + r); h.scale.setScalar(r * 11); g.add(e, h); g.userData.eyes.push([e, h, a, b, c, r, /^w_/.test(x) || (hold && Math.abs(a) > .25)]) } }
   if (HEAD[k]) { /* solid parts take the unit's posed material so they lean and turn with the head. glowing ones ride along as extra eyes */

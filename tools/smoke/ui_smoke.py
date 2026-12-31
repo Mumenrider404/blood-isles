@@ -162,6 +162,16 @@ def move_lord(p, tag):
     return check(f'{tag} click Lord then empty tile walks the Lord', moved, f'{st["pos"]} -> {p.js("lordOf(G.turn).pos")}, wanted {to}')
 
 
+def aim(p, k):
+    """Screen point that really picks tile k. A wall or tower model in front of a
+    unit can catch the click, so try a few heights on the model and its tile."""
+    for h in (.8, 1.2, .4, .1, 1.8):
+        x, y = p.screen(k, h)
+        if p.js(f'V3.pick({x}, {y})') == k:
+            return x, y
+    return p.screen(k, .8)
+
+
 def press(p, sel, cond, tries=4, each=3):
     """Click a button until cond is true. The game ignores input while it animates
     (a Lord still walking, a banner), and a player just clicks again."""
@@ -287,8 +297,8 @@ def fight(p, url, seats):
     # attack: click the Lord, then the enemy beside it
     hit = False
     for _ in range(3):  # the game ignores taps while it still animates; a player taps again
-        lx, ly = p.screen(info['lord'], .8); p.click(lx, ly); time.sleep(.3)
-        fx, fy = p.screen(info['foePos'], .8); p.click(fx, fy)
+        lx, ly = aim(p, info['lord']); p.click(lx, ly); time.sleep(.3)
+        fx, fy = aim(p, info['foePos']); p.click(fx, fy)
         hit = p.wait(f"(() => {{ const v = G.U.find(u => u.id === {info['foe']}); return !v || v.hp < {info['hp']} }})()", 5)
         if hit:
             break

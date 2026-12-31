@@ -117,6 +117,8 @@ const star = async (x, y, z, c, delay = 0) => { await V3.wait(delay); const sx =
 const gather = async (x, y, z, c, ms = 520) => { dim('#000', .55, ms * .6); V3.sfx('ultrise', { g: 1.2 }); pillar(x, y, z, c, 10, ms + 300); for (let i = 0; i < 3; i++) setTimeout(() => shock(x, y, z, c, 3 - i * .8, ms * .7), i * ms / 3 / V3.speed); await V3.wait(ms) };
 const release = () => dim('#000', 0, 700);
 const ultFx = async (e, v) => {
+  /* Lord Ascendancy (ascfx-a.js / ascfx-b.js), test dispatcher: a path's ult variant replaces the race show */
+  const A2 = e.path && V3.ascFx?.[e.path]?.ult; if (A2) { blow = null; face(v, e.from, e.to); try { await A2(e, v) } catch (err) { console.error(err); V3.ascFx.abort?.(); V3.ultX?.abort?.(); release() } setTimeout(() => { M.pose(v.g, {}); v.act = 0 }, 480 / V3.speed); return }
   const X2 = V3.ultX?.[e.k]; if (X2) { blow = null; face(v, e.from, e.to); try { await X2(e, v) } catch (err) { console.error(err); V3.ultX.abort?.(); if (e.k !== 'mlord' || !e.fall?.length) release() } setTimeout(() => { M.pose(v.g, {}); v.act = 0 }, 480 / V3.speed); return }
   const k = e.k, [x, z] = X(e.from), [p, q] = X(e.to), y = yOf(e.from), ty = yOf(e.to), pts = e.hits.map(h => [...X(h[1]), yOf(h[1])]), c = { hlord: '#ffd27a', dlord: '#ff3a10', mlord: '#5a9dff', alord: '#7dff6a', zlord: '#ff8a2a', flord: '#3fd4e0', ylord: '#ff9be8' }[k] || '#ffd27a'; blow = null; face(v, e.from, e.to);
   await V3.focus(k === 'dlord' ? e.to : e.from, k === 'alord' ? Math.max(34, 28 / (.573 * innerWidth / innerHeight)) : k === 'hlord' ? 22 : 16, 300); v.act = 1;
@@ -216,6 +218,7 @@ V3.play = async (e, next) => {
   }
   /* shop items (itemfx.js): gate, phoenix, dawn and potion shows, the Sky Raid flare; the old bursts stay as the fallback */
   if (e.t === 'fx' && ['gate', 'phoenix', 'dawn', 'potion'].includes(e.k) && V3.itemX?.[e.k]) { try { await V3.itemX[e.k](e, v) } catch (err) { console.error(err); V3.itemX.abort?.(e) } return }
+  if (e.t === 'fx' && (e.k === 'asc_pick' || e.k === 'asc_top')) { const f = V3.ascFx?.[e.path]?.[e.k === 'asc_pick' ? 'pick' : 'top']; if (f) try { await f(e) } catch (err) { console.error(err); V3.ascFx.abort?.(); V3.ultX?.abort?.(); release() } return } /* Lord Ascendancy: path chosen / capstone */
   if (e.t === 'mark' && V3.itemX?.mark) { try { await V3.itemX.mark(e) } catch (err) { console.error(err); V3.itemX.abort?.(e) } return }
   if (e.t === 'fx' && e.k === 'gate') { const [x, z] = X(e.at); burst(x, .5, z, '#ff2a3a', 46, 1.5); burst(x, 1.2, z, '#ffb0b8', 18, .9); await V3.wait(260); return } /* Blood Gate Scroll */
   if (e.t === 'mark') { const [x, z] = X(e.k); burst(x, .4, z, '#ff7a1a', 30, 2.2); await V3.wait(200); return } /* Sky Raid called */

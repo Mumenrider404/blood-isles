@@ -24,14 +24,14 @@ const guard = f => async (e, v0) => { RUNS++; const v = v0 || V3.VU.get(e.u), s 
 const body = v => { const s0 = v ? v.g.scale.clone() : null; return { set: (sx, sy) => v && v.g.scale.set(s0.x * sx, s0.y * sy, s0.z * sx), back: () => v && v.g.scale.copy(s0) } };
 
 /* ---------- shared geometry and materials (made once) ---------- */
-const THREAD = new T.CylinderGeometry(.022, .022, 1, 5).translate(0, -.5, 0); /* hangs down from its top end */
+const THREAD = new T.CylinderGeometry(.045, .045, 1, 6).translate(0, -.5, 0); /* hangs down from its top end */
 const BAR = new T.BoxGeometry(1, 1, 1), CURT = new T.PlaneGeometry(1, 1).translate(.5, .5, 0);
 let MAT = null; const mat = () => MAT ??= {
   wood: keep(new T.MeshStandardMaterial({ color: lin(WOOD), roughness: .7, metalness: .1, transparent: true })),
   brass: keep(new T.MeshStandardMaterial({ color: lin(BRASS), roughness: .35, metalness: .85, transparent: true })),
   velvet: keep(new T.MeshStandardMaterial({ color: lin(VEL), roughness: 1, metalness: 0, side: T.DoubleSide, transparent: true })),
 };
-const threadM = (c = RED, o = 1) => add(c, o);
+const threadM = (c = RED, o = 1) => { const m = add(c, o); m.color.multiplyScalar(1.6); return m };
 /* a thread from (x, y, z) down to (a, b, c): a glowing cylinder scaled along its length */
 const aim3 = (m, from, to, k = 1) => { const d = new T.Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]), L = d.length() || .01; m.position.set(...from); m.scale.set(1, L * k, 1); m.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), d.normalize()) };
 /* the giant control bar: a wooden cross with brass caps, carried by a group */
@@ -41,7 +41,7 @@ const mkBar = (w = 3.2) => { const g = new T.Group(), M0 = mat(); for (const [sx
 const barEnds = (g, w = 3.2) => [[-w / 2, 0], [w / 2, 0], [0, -w * .35], [0, w * .35]].map(([x, z]) => [g.position.x + x, g.position.y, g.position.z + z]);
 /* two velvet curtains that part behind a spot, facing the camera (which looks toward -z) */
 const curtains = async (x, y, z, w = 5, h = 6, ms = 900) => { const g = live(new T.Group()), M0 = mat(), L = new T.Mesh(CURT, M0.velvet), Rt = new T.Mesh(CURT, M0.velvet); L.scale.set(-w / 2, h, 1); Rt.scale.set(w / 2, h, 1);
-  g.add(L, Rt); g.position.set(x, y - .2, z - 2.2); M0.velvet.opacity = 0; L.position.x = 0; Rt.position.x = 0;
+  g.add(L, Rt); g.position.set(x, y - .1, z - 1.6); M0.velvet.opacity = 0; L.position.x = 0; Rt.position.x = 0;
   await K.tw(ms, t => { const k = out3(t); M0.velvet.opacity = Math.min(1, t * 3) * .92; L.position.x = -k * w * .45; Rt.position.x = k * w * .45 }); return g };
 /* sparks of red along a snapped thread */
 const snap = (p, n = 10) => { K.burst(p[0], p[1], p[2], RED2, R ? 3 : n, .9); K.burst(p[0], p[1], p[2], '#ffffff', R ? 1 : 3, .5) };
@@ -67,12 +67,12 @@ async function theater(e, v, o = {}) {
   K.dim('#120408', .72, 500); gradeTo(.8, 700); if (!bot()) await look([(x + main[0]) / 2, (z + main[2]) / 2], 17, 300); if (v) v.act = 1;
   sigil(x, y, z, c, 1500); sfx('ultrise', { g: 1.2 }); lightAt(c, main[0], main[1] + 5, main[2]); lightTo(9, 500);
   /* the curtains part behind the target, a music-box tinkle */
-  const cur = curtains(main[0], main[1], main[2], 6, 6.5, bot() ? 500 : 900); sfx('coin', { at: e.to, r: .55, g: .9 }); later(240, () => sfx('coin', { at: e.to, r: .5, g: .7 }));
+  const cur = curtains(main[0], main[1], main[2], 4.4, 3.8, bot() ? 500 : 900); sfx('coin', { at: e.to, r: .55, g: .9 }); later(240, () => sfx('coin', { at: e.to, r: .5, g: .7 }));
   /* the Lord lifts her hands: stretch */
   await K.tw(380, t => b0.set(1 - .06 * t, 1 + .08 * t));
   /* the bar drops out of the dark */
-  const bar = live(mkBar(3.2)), top = main[1] + 5.2; bar.position.set(main[0], top + 6, main[2]); sfx('swingbig', { at: e.to, r: .6, g: .9 });
-  await K.tw(bot() ? 260 : 420, t => { bar.position.y = top + 6 * (1 - out3(t)); bar.rotation.y = (1 - t) * .8 });
+  const bar = live(mkBar(3.2)), top = main[1] + 3.6; bar.position.set(main[0], top + 4, main[2]); sfx('swingbig', { at: e.to, r: .6, g: .9 });
+  await K.tw(bot() ? 260 : 420, t => { bar.position.y = top + 4 * (1 - out3(t)); bar.rotation.y = (1 - t) * .8 });
   K.shock(main[0], top, main[2], c, 2.2, 420); flashKick(1.3);
   /* one thread per threaded enemy, whipped down from the bar's ends, plus a thread from the Lord's hands up to the bar */
   const ends = barEnds(bar), TH = [], lordTh = new T.Mesh(THREAD, threadM(c, .9)); live(lordTh); TH.push(lordTh);

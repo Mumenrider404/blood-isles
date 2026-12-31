@@ -215,8 +215,8 @@ function soul(u) { if (!topOn(u) || clsOf(u).ult !== 'reap' || (u.souls || 0) >=
 /* Patch 4.0 numbers follow research/ascendancy-review-gemini.md (A1-A3); departures are listed in research/ascendancy-e2.md */
 Object.assign(CLS, {
   a_lance: { rc: 'beast', n: 'Starbreaker', tag: 'Siege', role: 'Siege', hp: 1.1, ult: 'lance',
-    t1: 'Lord life +10%. Your Lord regrows twice as much (720 more at the start of your turn, more in mid and late game) and hits structures 25% harder', un: 'Focused Lance', ut: 'No sweep of the whole map. One enemy within 8 tiles takes 7,200 (10,800 in mid game, 13,500 in late game) and enemies beside it take 1,600 (2,400, 3,000). Structures take full damage even with no tank. A Nexus takes half',
-    cn: 'Beacon', t2: 'A tower struck by the Lance is sundered for 2 rounds: it takes 20% more damage from your side', good: 'Strong vs towers and wounded Lords', bad: 'Weak vs wide armies: one target instead of the whole map',
+    t1: 'Lord life +10%. Your Lord regrows twice as much (720 more at the start of your turn, more in mid and late game) and hits structures 25% harder', un: 'Focused Lance', ut: 'One enemy within 8 tiles takes 7,200 (10,800 in mid game, 13,500 in late game), full damage even on a structure with no tank (a Nexus takes half). Enemies beside it take 1,600 (2,400, 3,000). The beam still sweeps every other enemy for half: 800 (1,200, 1,500)',
+    cn: 'Beacon', t2: 'A tower struck by the Lance is sundered for 2 rounds: it takes 20% more damage from your side', good: 'Strong vs towers and wounded Lords', bad: 'Weak vs wide armies: the sweep is only half',
     hint: 'Orbital Ray: Focused Lance. Tap a red enemy within 8 tiles',
     score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
     on: {
@@ -232,14 +232,14 @@ Object.assign(CLS, {
       march: l => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== l.o) : undefined, /* late: a healthy Starbreaker with an army walks into Lance range of enemy structures */
     } },
   a_abduct: { rc: 'beast', n: 'Abductor', tag: 'Carry · Assassin', role: 'Assassin', ult: 'abduct',
-    t1: 'Your Lord hits enemies below half life 50% harder', un: 'Tractor Beam', ut: 'No sweep of the whole map. One enemy warrior or Lord within 6 tiles takes 3,200 (4,800 in mid game, 6,000 in late game) and is pulled beside your Lord. A warrior is also stunned. Not structures or flying Fairies',
+    t1: 'Your Lord hits enemies below half life 50% harder', un: 'Tractor Beam', ut: 'The beam sweeps every enemy for half: 800 (1,200 in mid game, 1,500 in late game). Then one enemy warrior or Lord within 6 tiles takes 3,200 (4,800, 6,000) more and is pulled beside your Lord. A warrior is also stunned. Not structures or flying Fairies',
     cn: 'Specimen Jar', t2: 'Every warrior your Lord kills hatches a free Skitterling beside it (a summon: it cannot tank, up to 6 alive)', good: 'Strong vs backline carries and lone Lords', bad: 'Weak vs thick tanks and wide armies',
     hint: 'Orbital Ray: Tractor Beam. Tap a red enemy within 6 tiles to pull it beside your Lord',
     score: me => G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && KIND[u.k]?.role === 'Carry').length * .5,
     on: {
       hitMul: (l, u, v) => u === l && !isB(v) && v.hp < v.mx / 2 ? 1.5 : undefined, /* Gemini's cls.exec at x1.5 */
       spots: l => G.U.filter(v => v.o >= 0 && v.o !== l.o && !isB(v) && !(v.wing > 0) && dist(v.pos, l.pos) <= A_ABDUCT_R).map(v => v.pos),
-      ultCast: (l, k) => { aAbduct(l, at(k)); return true },
+      ultCast: (l, k, hits) => { aAbduct(l, at(k), hits); return true },
       kill: (l, v) => { if (SRC === l && topOn(l) && v.k !== 'lord' && !isB(v) && G.U.includes(l)) aJar(l, v) },
       bot: (l, S1) => { const me = l.o, d = 8 * S * tierOf('alord', 'ult'), crew = army(me).filter(a => a !== l && dist(a.pos, l.pos) <= 3).reduce((s, a) => s + (weapons(a)[0]?.d || 0), 0),
         val = t => t.k === 'lord' ? (t.hp - d < crew * .8 ? 9000 : 300) : (KIND[t.k].p || 100) * (t.hp - d < crew ? 3 : 1) * (KIND[t.k].role === 'Tank' ? .3 : 1);
@@ -257,18 +257,20 @@ Object.assign(CLS, {
       bot: (l, S1) => S1[0], /* an unused 6 is lost: always cast */
     } },
 });
-const A_LANCE = 18, A_LANCE_R = 8, A_ABDUCT_R = 6, A_SUNDER = 1.2;
+const A_LANCE = 18, A_LANCE_R = 8, A_ABDUCT_R = 6, A_SUNDER = 1.2, A_SWEEP = 2; /* A_SWEEP: half of the Orbital Ray's 4 x S, kept by Lance and Tractor Beam (sims: without it both paths won under 8%) */
 /* a path blow on a structure with no untanked cut. A Nexus keeps exactly NEX_NOCUT of it, tanked or not (guardCut halves it only when untanked) */
 function aWall(u, v, d) { const tk = v.k === 'b_core' && (G.U.some(x => tanks(x, v, u.o)) || (dist(u.pos, v.pos) <= KIND[v.k].r && aim(v, u))); NOCUT = 1; try { return hurt(v, d * (tk ? NEX_NOCUT : 1), u.o, 1) } finally { NOCUT = 0 } }
 /* Focused Lance (Starbreaker ult): one enemy within A_LANCE_R takes A_LANCE x S x ult tier, the enemies beside it 4 x S x tier. Beacon sunders a struck tower */
-function aLance(u, t) { const me = u.o, tier = tierOf('alord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), k = t.pos, sp = G.U.filter(v => v !== t && foe(u, v) && !isB(v) && dist(v.pos, k) === 1);
-  const e = EV[EV.length - 1]; if (e?.t === 'ult') e.hits = [t, ...sp].map(v => [v.id, v.pos]); /* the ult event lists what the Lance really strikes */
+function aLance(u, t) { const me = u.o, tier = tierOf('alord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), k = t.pos, sp = G.U.filter(v => v !== t && foe(u, v) && !isB(v) && dist(v.pos, k) === 1), sw = G.U.filter(v => v !== t && foe(u, v) && !sp.includes(v));
+  const e = EV[EV.length - 1]; if (e?.t === 'ult') e.hits = [t, ...sp, ...sw].map(v => [v.id, v.pos]); /* the focused target first */
   if (isB(t)) aWall(u, t, A_LANCE * S * tier * m); else hurt(t, A_LANCE * S * tier * m, me, 1);
   if (topOn(u) && G.U.includes(t) && KIND[t.k]?.tower) { t.asun = { o: me, r: G.round + 2 }; ev('stun', { u: t.id, s: 'Sundered' }) }
-  for (const v of sp) if (G.over === null && G.U.includes(v)) hurt(v, 4 * S * tier * m, me, 1) }
+  for (const v of sp) if (G.over === null && G.U.includes(v)) hurt(v, 4 * S * tier * m, me, 1);
+  for (const v of sw) if (G.over === null && G.U.includes(v)) hurt(v, A_SWEEP * S * tier * m, me, 1) } /* the half sweep keeps the usual untanked cut on structures */
 /* Tractor Beam (Abductor ult): damage, then pull the target to the free tile beside the Lord nearest to it. Being pulled into a tower's
    range trips it like any step. A warrior is stunned for its next turn (st, like Star Gate); a Lord is not */
-function aAbduct(u, t) { const me = u.o, from = t.pos; hurt(t, 8 * S * tierOf('alord', 'ult') * (u.x2 ? 2 : 1) * weak(u), me, 1); if (!G.U.includes(t) || G.over !== null || !G.U.includes(u)) return;
+function aAbduct(u, t, hits) { const me = u.o, from = t.pos; for (const v of hits || []) if (v !== t && G.over === null && G.U.includes(v)) hurt(v, A_SWEEP * S * tierOf('alord', 'ult') * (u.x2 ? 2 : 1) * weak(u), me, 1); if (G.over !== null || !G.U.includes(t) || !G.U.includes(u)) return;
+  hurt(t, 8 * S * tierOf('alord', 'ult') * (u.x2 ? 2 : 1) * weak(u), me, 1); if (!G.U.includes(t) || G.over !== null || !G.U.includes(u)) return;
   const to = NB[u.pos].filter(k => G.t[k] === LAND && !at(k)).sort((a, b) => dist(a, from) - dist(b, from))[0];
   if (to !== undefined && dist(from, u.pos) > 1) { ev('move', { u: t.id, path: [from, to], pull: 1 }); t.pos = to; if (t.load) t.load.pos = to; say(`${name(t)} was pulled by a tractor beam`); tripwire(t, [from, to]) }
   if (G.U.includes(t) && t.k !== 'lord') { t.st = 1; t.at = 99; ev('stun', { u: t.id, s: 'Stunned' }) } }
@@ -300,29 +302,29 @@ Object.assign(CLS, {
         const b = S1.filter(k => defs.some(d => dist(d.pos, k) <= 2)).sort((a, c) => sc(c) - sc(a))[0]; return b !== undefined && sc(b) >= 5 ? b : undefined }, /* else the race default */
     } },
   m_blink: { rc: 'mage', n: 'Starblade', tag: 'Carry · Assassin', role: 'Assassin', ult: 'blink',
-    t1: 'Your Lord hits warriors and Lords 25% harder', un: 'Blink Strike', ut: 'Only your Lord steps through, to a free tile within 8. One star falls on every enemy beside her: 10,200 (13,800 in mid game, 19,200 in late game) and a stun. She can still attack this turn. Towers in reach of the landing tile fire at once',
+    t1: 'Your Lord hits warriors and Lords 15% harder', un: 'Blink Strike', ut: 'Only your Lord steps through, to a free tile within 8. One star falls on every enemy beside her: 8,160 (11,040 in mid game, 15,360 in late game) and a stun. She can still attack this turn. Towers in reach of the landing tile fire at once',
     cn: 'Event Horizon', t2: 'Your units\' attacks hit stunned enemies 30% harder. Each enemy Blink Strike stuns heals your Lord 3,000 (path heal, at most 4,000 a round)', good: 'Strong vs backline carries and wounded Lords', bad: 'Weak vs towers and spread out armies',
     hint: 'Star Gate: Blink Strike. Tap a free tile within 8. The star hits every enemy beside it',
     score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .5) ? 1.5 : 0,
     on: {
-      hitMul: (l, u, v) => (u === l && !isB(v) ? 1.25 : 1) * (topOn(l) && v.st && !isB(v) ? 1.3 : 1), /* Event Horizon: basic attacks only, never a second ult */
+      hitMul: (l, u, v) => (u === l && !isB(v) ? 1.15 : 1) * (topOn(l) && v.st && !isB(v) ? 1.3 : 1), /* Event Horizon: basic attacks only, never a second ult */
       spots: l => G.t.map((x, i) => i).filter(i => G.t[i] === LAND && !at(i) && dist(i, l.pos) <= M_BLINK_R),
-      ultCast: (l, k) => { mGate(l, k, { r: 1, d: 30, self: 1 }); return true },
-      bot: (l, S1, foes) => { const d = 30 * S * tierOf('mlord', 'ult'), hot = foes.filter(f => !isB(f) && !isLev(f) && !(f.wing > 0)), defs = foes.filter(b => DEF(b) && aim(b, l));
+      ultCast: (l, k) => { mGate(l, k, { r: 1, d: M_BLINK, self: 1 }); return true },
+      bot: (l, S1, foes) => { const d = M_BLINK * S * tierOf('mlord', 'ult'), hot = foes.filter(f => !isB(f) && !isLev(f) && !(f.wing > 0)), defs = foes.filter(b => DEF(b) && aim(b, l));
         const sc = k => { const n = hot.filter(f => dist(f.pos, k) === 1); if (!n.length) return -1; const dg = defs.filter(b => dist(b.pos, k) <= KIND[b.k].r).reduce((s, b) => s + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * 2, 0);
           if (dg >= l.hp * .6) return -1; return n.reduce((s, f) => s + (f.k === 'lord' ? (f.hp <= d ? 1e6 : 40 + 40 * (1 - f.hp / f.mx)) : (KIND[f.k].p || 100) / 30 * (f.hp <= d ? 2 : 1)), 0) - 30 * dg / l.hp };
         const b = S1.map(k => [sc(k), k]).sort((a, c) => c[0] - a[0])[0]; return b && b[0] >= 8 ? b[1] : null },
     } },
   m_chrono: { rc: 'mage', n: 'Chronomancer', tag: 'Support · Control', role: 'Support', ult: 'stasis',
-    t1: 'At the start of your turn the most wounded ally within 3 tiles of your Lord heals 3,000, more in mid and late game', un: 'Stasis Gate', ut: 'Star Gate with weaker stars: 4,080 (5,520 in mid game, 7,680 in late game) and a stun. Every unit that steps through gets a 4,000 shield until your next turn',
+    t1: 'At the start of your turn the most wounded ally within 3 tiles of your Lord heals 2,000, more in mid and late game', un: 'Stasis Gate', ut: 'Star Gate with weaker stars: 4,080 (5,520 in mid game, 7,680 in late game) and a stun. Every unit that steps through gets a 3,000 shield until your next turn',
     cn: 'Time Ward', t2: 'Casting Stasis Gate gives back 15 energy and shields your Lord for 8,000 until your next turn', good: 'Strong vs melee rushes and assassins', bad: 'Weak vs towers and true damage, which ignore shields',
     hint: 'Star Gate: Stasis Gate. Tap where your company should appear. Each one is shielded',
     score: me => Math.min(2, .3 * G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && u.k !== 'lord' && KIND[u.k].r <= 1).length),
     on: {
       begin: (l, L) => { if (l) l.mcw = 0; if (!G.U.includes(l)) return; const t = L.filter(u => u !== l && u.hp < u.mx && dist(u.pos, l.pos) <= 3).sort((a, b) => a.hp / a.mx - b.hp / b.mx)[0];
-        if (t) { const h = Math.min(Math.round(7.5 * S * tierU(t, 'hp')), t.mx - t.hp); t.hp += h; ev('heal', { u: t.id, d: h }) } },
+        if (t) { const h = Math.min(Math.round(M_HEAL * S * tierU(t, 'hp')), t.mx - t.hp); t.hp += h; ev('heal', { u: t.id, d: h }) } },
       round: l => { if (l && G.round >= CURSE && !built(l.o, 'b_core').length && l.mcw) l.sh = Math.max(0, (l.sh || 0) - l.mcw); if (l) l.mcw = 0 }, /* the Curse is never reduced: path shields on a Nexus-less Lord fade before it bleeds */
-      ultCast: (l, k) => { mGate(l, k, { r: 2, d: 12, sh: 10 * S }); if (topOn(l) && G.U.includes(l)) { G.P[l.o].e += 15; l.sh = Math.max(l.sh || 0, 20 * S); l.mcw = Math.max(l.mcw || 0, 20 * S); ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Time Ward' }) } return true },
+      ultCast: (l, k) => { mGate(l, k, { r: 2, d: 12, sh: M_SH }); if (topOn(l) && G.U.includes(l)) { G.P[l.o].e += 15; l.sh = Math.max(l.sh || 0, 20 * S); l.mcw = Math.max(l.mcw || 0, 20 * S); ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Time Ward' }) } return true },
       bot: (l, S1, foes) => { const hot = foes.filter(f => !isB(f) && !isLev(f)), sc = k => hot.filter(f => dist(f.pos, k) <= 2).length * 2 + hot.filter(f => f.k === 'lord' && dist(f.pos, k) <= 2).length * 3;
         const b = S1.filter(k => hot.some(f => dist(f.pos, k) <= 2) && !G.U.some(v => isLev(v) && awake() && dist(v.pos, k) <= 3)).sort((a, c) => sc(c) - sc(a))[0]; return b !== undefined && sc(b) >= 3 ? b : undefined }, /* the stun is the prize: a lower bar than the race default, else the default */
     } },
@@ -330,7 +332,7 @@ Object.assign(CLS, {
 /* Star Gate variants. o.r: starfall radius, o.d: damage in S x mlord ult tier, o.self: only the Lord steps through, keeps her attack and
    trips towers in reach of the landing tile (like the Blood Gate), o.wall: the stars also hit towers and the Nexus with no untanked cut
    (a Nexus keeps exactly NEX_NOCUT), o.sh: flat shield on every unit that stepped through (u.sh, gone at your next turn) */
-const M_BLINK_R = 8, M_SUNDER = 1.2;
+const M_BLINK_R = 8, M_SUNDER = 1.2, M_BLINK = 24, M_HEAL = 5, M_SH = 7.5 * S; /* sims: Blink 30, heal 7.5 and shield 10 x S won 52% of seats; trimmed once */
 function mWall(u, v, d) { const tk = v.k === 'b_core' && (G.U.some(x => tanks(x, v, u.o)) || (dist(u.pos, v.pos) <= KIND[v.k].r && aim(v, u))); NOCUT = 1; try { return hurt(v, d * (tk ? NEX_NOCUT : 1), u.o, 1) } finally { NOCUT = 0 } } /* same rule as aWall */
 function mGate(u, k, o) { const me = u.o, tier = tierOf('mlord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), from = u.pos, c = clsOf(u);
   const movers = o.self ? [u] : gang(u).sort((a, b) => (b === u) - (a === u)), spots = [k, ...NB[k], ...NB[k].flatMap(i => NB[i])].filter((i, n, a) => a.indexOf(i) === n && G.t[i] === LAND && !at(i));

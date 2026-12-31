@@ -22,8 +22,8 @@ for (const [r, ph] of E2PH) {
   e.pos = e2at(l.pos, 5); const s1 = add('h_carry', 1, e2at(e.pos, 1, k => dist(k, l.pos) > 1)); const far = add('h_carry', 1, e2at(l.pos, 9));
   G.turn = 0; G.roll = 6; G.ults = 0; l.at = 0; e2tr(`Lance range 8: 9 tiles out is no target ph${ph}`, !ultSpots(l).includes(far.pos) && ultSpots(l).includes(e.pos));
   let h = e.hp, h2 = s1.hp, h3 = far.hp; EV = []; e2cast(l, e.pos);
-  e2eq(`Lance on a Lord: 7,200 x tier - 800 armor ph${ph}`, h - e.hp, 18 * S * t - 800); e2eq(`Lance splash beside: 1,600 x tier ph${ph}`, h2 - s1.hp, 4 * S * t); e2eq(`far unit untouched ph${ph}`, h3 - far.hp, 0);
-  const u1 = e2ult(); e2tr(`ult event carries path and only real hits ph${ph}`, u1.path === 'a_lance' && u1.hits.length === 2);
+  e2eq(`Lance on a Lord: 7,200 x tier - 800 armor ph${ph}`, h - e.hp, 18 * S * t - 800); e2eq(`Lance splash beside: 1,600 x tier ph${ph}`, h2 - s1.hp, 4 * S * t); e2eq(`every other enemy takes the half sweep 800 x tier ph${ph}`, h3 - far.hp, 2 * S * t);
+  const u1 = e2ult(); e2tr(`ult event carries path, focused target first ph${ph}`, u1.path === 'a_lance' && u1.hits[0][0] === e.id && u1.hits.length === 3);
   /* tower untanked (6 tiles away), Nexus untanked and tanked */
   [l, e] = e2game('beast', 'a_lance', r); let T = add('b_tw_h', 1, e2at(l.pos, 6)); h = T.hp; e2cast(l, T.pos); e2eq(`Lance on a tower, no tank: full ph${ph}`, h - T.hp, 18 * S * t);
   [l, e] = e2game('beast', 'a_lance', r); T = add('b_core', 1, e2at(l.pos, 6)); h = T.hp; e2cast(l, T.pos); e2eq(`Lance on a Nexus, no tank: half ph${ph}`, h - T.hp, 18 * S * t * .5);
@@ -71,6 +71,8 @@ for (const [r, ph] of E2PH) {
   [l, e] = e2game('beast', 'a_abduct', 16); for (let i = 0; i < 6; i++) { const s = add('a_jung', 0, e2at(l.pos, 4 + (i % 3), k => true)); s.wild = 1 } v = add('h_carry', 1, e2at(l.pos, 1)); v.hp = 1; G.roll = 6; l.at = 0; attack(l, v);
   e2eq('Jar respects HIVE_CAP 6', army(0).filter(u => u.wild).length, 6);
   [l, e] = e2game('beast', 'a_abduct', 16); v = add('h_carry', 1, e2at(l.pos, 2)); const m2 = add('a_carry', 0, e2at(v.pos, 1)); v.hp = 1; G.roll = 6; m2.at = 0; attack(m2, v); e2tr('a warrior kill hatches nothing', !army(0).some(u => u.wild));
+  [l, e] = e2game('beast', 'a_abduct', 10); const sw1 = add('h_tank', 1, e2at(l.pos, 10)), tg = add('h_carry', 1, e2at(l.pos, 3)); h = sw1.hp; let ht = tg.hp; e2cast(l, tg.pos);
+  e2eq('Tractor Beam: every other enemy takes the half sweep (mid 1,200 - 400)', h - sw1.hp, 800); e2eq('the pulled target takes only the beam (mid 4,800)', ht - tg.hp, 4800);
   [l, e] = e2game('beast', 'a_abduct', 10); const bc = add('h_carry', 1, e2at(l.pos, 4)), bt = add('h_tank', 1, e2at(l.pos, 3)); G.roll = 6; G.ults = 0; l.at = 0;
   e2eq('Abductor bot pulls the carry, not the tank', clsHook(0, 'bot', ultSpots(l), [bc, bt]), bc.pos);
 }
@@ -116,15 +118,15 @@ for (const [r, ph] of E2PH) {
   const al = add('m_tank', 0, e2at(l.pos, 1)), k = e2at(l.pos, 7), far = e2at(l.pos, 9); G.turn = 0; G.roll = 6; G.ults = 0; l.at = 0; const S1 = ultSpots(l);
   e2tr(`Blink range 8 ph${ph}`, S1.includes(k) && !S1.includes(far));
   const v1 = add('h_tank', 1, e2at(k, 1)), v2 = add('h_tank', 1, e2at(k, 2, x => dist(x, v1.pos) > 0)); const ap = al.pos; let h1 = v1.hp, h2 = v2.hp; EV = []; e2cast(l, k);
-  e2eq(`Blink Strike: 10,200 x tier - 400 beside ph${ph}`, h1 - v1.hp, 30 * S * t - 400); e2eq(`radius 1 only ph${ph}`, h2 - v2.hp, 0); e2tr(`stunned ph${ph}`, v1.st === 1);
+  e2eq(`Blink Strike: 9,600 x tier - 400 beside ph${ph}`, h1 - v1.hp, 24 * S * t - 400); e2eq(`radius 1 only ph${ph}`, h2 - v2.hp, 0); e2tr(`stunned ph${ph}`, v1.st === 1);
   e2tr(`only the Lord moves ph${ph}`, l.pos === k && al.pos === ap); e2tr(`she keeps her attack ph${ph}`, l.at === 0 && targets(l).includes(v1)); e2tr(`ult event path ph${ph}`, e2ult().path === 'm_blink');
 }
 { let [l, e] = e2game('mage', 'm_blink', 10); const k = e2at(l.pos, 7); const T = add('b_tw_h', 1, e2at(k, 3, x => dist(x, l.pos) > 3)); let h = l.hp; e2cast(l, k);
   e2eq('landing in tower reach trips it: true 2,700 (mid)', h - l.hp, 2700);
-  [l, e] = e2game('mage', 'm_blink', 10); const v = add('h_tank', 1, e2at(l.pos, 1)); G.roll = 6; l.at = 0; e2fix(.5); h = v.hp; attack(l, v); e2unfix(); e2eq('Starblade Lord vs warrior x1.25 (mid)', h - v.hp, 5600 * 1.25 - 400);
+  [l, e] = e2game('mage', 'm_blink', 10); const v = add('h_tank', 1, e2at(l.pos, 1)); G.roll = 6; l.at = 0; e2fix(.5); h = v.hp; attack(l, v); e2unfix(); e2eq('Starblade Lord vs warrior x1.15 (mid)', h - v.hp, Math.round(5600 * 1.15) - 400);
   e2eq('no bonus on structures', clsHook(0, 'hitMul', l, add('b_tw_h', 1, e2at(l.pos, 5))), 1);
   [l, e] = e2game('mage', 'm_blink', 16); l.hp = 20000; l.hr = null; const k2 = e2at(l.pos, 6); const x1 = add('h_tank', 1, e2at(k2, 1)), x2 = add('h_tank', 1, e2at(k2, 1, q => q !== x1.pos)); e2cast(l, k2);
-  e2eq('Event Horizon: 3,000 per stun, capped 4,000', l.hp - 20000, 4000); e2eq('Lord vs stunned x1.25 x1.3', clsHook(0, 'hitMul', l, x1), 1.25 * 1.3);
+  e2eq('Event Horizon: 3,000 per stun, capped 4,000', l.hp - 20000, 4000); e2eq('Lord vs stunned x1.15 x1.3', clsHook(0, 'hitMul', l, x1), 1.15 * 1.3);
   const mw = add('m_carry', 0, e2at(x1.pos, 2)); e2eq('warrior vs stunned x1.3', clsHook(0, 'hitMul', mw, x1), 1.3); x1.st = 0; e2eq('not stunned: x1', clsHook(0, 'hitMul', mw, x1), 1);
   [l, e] = e2game('mage', 'm_blink', 16); G.turn = 0; G.roll = 6; G.ults = 0; G.xult = 1; l.at = 0; ult(l, e2at(l.pos, 5)); ult(l, e2at(l.pos, 4)); e2eq('Second Dawn: two Blinks, still one attack', l.at, 0);
   G.P[0].inv.gate = 1; add('b_barr', 0, e2at(l.pos, 6)); e2tr('Blood Gate after a Blink follows the existing relic rule (open question)', gateSpots().length > 0);
@@ -135,16 +137,16 @@ for (const [r, ph] of E2PH) {
 for (const [r, ph] of E2PH) {
   let [l, e] = e2game('mage', 'm_chrono', r); const t = E2MU[ph];
   const a1 = add('m_carry', 0, e2at(l.pos, 2)), a2 = add('m_carry', 0, e2at(l.pos, 3)); a1.hp = Math.round(a1.mx * .3); a2.hp = Math.round(a2.mx * .6); let h1 = a1.hp, h2 = a2.hp;
-  clsHook(0, 'begin', army(0)); e2eq(`Borrowed Time: most wounded ally heals 3,000 x life tier ph${ph}`, a1.hp - h1, Math.min(a1.mx - h1, Math.round(3000 * E2HP[ph]))); e2eq(`only one ally ph${ph}`, a2.hp - h2, 0);
+  clsHook(0, 'begin', army(0)); e2eq(`Borrowed Time: most wounded ally heals 2,000 x life tier ph${ph}`, a1.hp - h1, Math.min(a1.mx - h1, Math.round(2000 * E2HP[ph]))); e2eq(`only one ally ph${ph}`, a2.hp - h2, 0);
   const k = e2at(l.pos, 9), v = add('h_tank', 1, e2at(k, 2)); let hv = v.hp; EV = []; e2cast(l, k);
   e2eq(`Stasis Gate stars: 4,080 x ... - 400 ph${ph}`, hv - v.hp, Math.round(12 * S * t) - 400); e2tr(`stunned ph${ph}`, v.st === 1);
-  e2tr(`company shielded 4,000 ph${ph}`, a1.sh === 4000 && (ph === 2 ? l.sh === 8000 : l.sh === 4000)); e2tr(`ult event path ph${ph}`, e2ult().path === 'm_chrono');
+  e2tr(`company shielded 3,000 ph${ph}`, a1.sh === 3000 && (ph === 2 ? l.sh === 8000 : l.sh === 3000)); e2tr(`ult event path ph${ph}`, e2ult().path === 'm_chrono');
 }
 { let [l, e] = e2game('mage', 'm_chrono', 10); const a = add('m_tank', 0, e2at(l.pos, 2)); e2cast(l, e2at(l.pos, 9)); let h = a.hp; hurt(a, 3000 + 0, 1);
-  e2tr('shield soaks a normal blow', a.hp === h && a.sh === 1000);
+  e2tr('shield soaks a normal blow', a.hp === h && a.sh === 0);
   e2keep([l, e]); const T = add('b_tw_h', 1, e2at(l.pos, 2)); h = l.hp; towers(1); e2eq('tower true damage ignores the shield (2,700 mid)', h - l.hp, 2700);
   [l, e] = e2game('mage', 'm_chrono', 16); const e0 = G.P[0].e; e2cast(l, e2at(l.pos, 9)); e2eq('Time Ward: 15 energy back', G.P[0].e - e0, 15); e2eq('Time Ward: Lord shield 8,000', l.sh, 8000);
-  [l, e] = e2game('mage', 'm_chrono', 12); e2cast(l, e2at(l.pos, 9)); e2eq('no Time Ward before round 16', l.sh, 4000);
+  [l, e] = e2game('mage', 'm_chrono', 12); e2cast(l, e2at(l.pos, 9)); e2eq('no Time Ward before round 16', l.sh, 3000);
   [l, e] = e2game('mage', 'm_chrono', 21); e2keep([l]); e2cast(l, e2at(l.pos, 9)); h = l.hp; G.round = 22; seaPhase(); e2eq('Curse on a Nexus-less Chronomancer is never soaked by her shields', h - l.hp, Math.round(l.mx * .1));
   [l, e] = e2game('mage', 'm_chrono', 21, 1); e2keep([l, built(0, 'b_core')[0]]); e2cast(l, e2at(l.pos, 9)); G.round = 22; seaPhase(); e2eq('with a Nexus her shield stays (only the Nexus bleeds)', l.sh, 8000);
 }

@@ -182,7 +182,7 @@ Object.assign(CLS, {
       march: (l, foes) => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(DEF) : undefined, /* Siege Standard: a healthy Bastion Lord with an army marches on enemy structures in late game */
     } },
   h_duelist: { rc: 'human', n: 'Crown Duelist', tag: 'Carry · Assassin', role: 'Assassin', ult: 'exec',
-    t1: 'Your Lord deals 15% more damage and lands a critical hit 35% of the time', un: 'Execution Line', ut: 'Kingsfall takes 18% of the life each enemy has left instead of 15%. If it kills a warrior or Lord, your Lord may walk 3 more tiles',
+    t1: 'Your Lord deals 5% more damage and lands a critical hit 30% of the time', un: 'Execution Line', ut: 'Kingsfall takes 18% of the life each enemy has left instead of 15%. If it kills a warrior or Lord, your Lord may walk 3 more tiles',
     cn: 'Regicide', t2: 'Your Lord hits enemy Lords below half life 50% harder. Every critical hit by your Lord heals her 2,000', good: 'Strong vs lone Lords and thin backlines', bad: 'Weak vs tanks that block the way, and towers',
     hint: 'Kingsfall: Execution Line. Tap a red line. Lords and wounded enemies are worth the most',
     score: me => duelPrey(me) * 1.5 + 2.5, /* bots: more likely when an enemy Lord is already hurt */
@@ -212,10 +212,10 @@ Object.assign(CLS, {
 });
 /* Siege Standard (Bastion Marshal capstone): the Lord hits structures x1.5, its warriors within 2 tiles x1.25 */
 const standard = u => { if (u.o < 0) return 1; const l = lordOf(u.o); if (clsOf(l)?.ult !== 'ram' || !topOn(l) || !G.U.includes(l)) return 1; return u === l ? 1.5 : !isB(u) && dist(u.pos, l.pos) <= 2 ? 1.25 : 1 };
-/* Crown Duelist: Lord damage x1.15; Riposte lifts the Lord's crit chance from 20% to 35% (a non-crit becomes a crit with chance 0.15 / 0.8).
+/* Crown Duelist: Lord damage x1.05; Riposte lifts the Lord's crit chance from 20% to 30% (a non-crit becomes a crit with chance 0.1 / 0.8).
    attack() rolls the crit before hitMul runs and pushes the 'atk' event first, so the hook reads and upgrades that event (VFX shows it).
    Regicide (capstone): x1.5 on an enemy Lord below half life; every Lord crit heals 2,000 through healCls (Gemini review: flat) */
-const DUEL_D = 1.15, DUEL_CRIT = .35, DUEL_PCT = .18, DUEL_STEP = 3, DUEL_HEAL = 5 * S;
+const DUEL_D = 1.05, DUEL_CRIT = .30, /* tuned once from 1.15 / 35% after 240 sims (48.2% win rate) */ DUEL_PCT = .18, DUEL_STEP = 3, DUEL_HEAL = 5 * S;
 const duelEv = u => { const e = EV[EV.length - 1]; return e && e.t === 'atk' && e.u === u.id ? e : null };
 function duelHit(l, v) { const e = duelEv(l); let m = 1, c = !!e?.crit;
   if (e && !c && Math.random() < (DUEL_CRIT - KIND.lord.cr) / (1 - KIND.lord.cr)) { e.crit = 1; c = true; m *= CRIT }
@@ -238,7 +238,7 @@ Object.assign(CLS, {
     t1: 'Lord life +15%. Blood Pact heals your Lord twice as much. Her blows on structures heal her 1,200 (1,520 in late game)', un: 'Sunder', ut: 'Damnation may also strike an enemy tower within 3 tiles, never a Nexus: it loses 35% of the life it has left, with no cut for an untanked blow. Last Stand still shields it',
     cn: 'Brimstone Presence', t2: 'Enemy towers and Nexuses within 3 tiles of your Lord hit your units 25% softer', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and flying assassins',
     hint: 'Damnation: Sunder. Tap a red enemy or an enemy tower within 3 tiles',
-    score: me => -1.5,
+    score: me => -.5 * siegeDefs(me), /* halves botPickCls's 1.2 x enemy towers, which otherwise wins every pick */
     on: {
       kill: (l, v) => { if (l !== v && G.U.includes(l)) healCls(l, Math.round(3 * S * tierU(l, 'hp'))) }, /* the second Blood Pact share, under the path heal cap */
       hitMul: (l, u, v) => { if (u === l && isB(v)) healCls(l, Math.round(TYR_LEECH * weapons(l)[0].d)) }, /* Infernal Hide: a Lord blow on a structure heals 20% of her base blow (880 / 1,200 / 1,520) */
@@ -270,6 +270,7 @@ Object.assign(CLS, {
       takeMul: (l, v, by) => topOn(l) && G.U.includes(l) && SRC && SRC.k && !isB(SRC) && SRC.o === by && dist(SRC.pos, l.pos) <= 2 && weak(SRC) === 1 ? .8 : undefined, /* Mobile Throne; Throne of Night (x0.7 on the blow) wins instead */
     } },
 });
+const siegeDefs = me => G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length; /* shared by the Pit Tyrant and Briar Warden pick scores */
 /* Pit Tyrant: Sunder takes 35% of a tower's life left. The blow skips the untanked cut (NOCUT); Last Stand's 40% cut and shield still apply. Never a Nexus */
 const SUNDER = .35, TYR_LEECH = .2;
 const sunderable = (l, b) => !!b && !!KIND[b.k]?.tower && b.o >= 0 && b.o !== l.o && dist(l.pos, b.pos) <= 3;
@@ -549,7 +550,7 @@ Object.assign(CLS, {
     t1: 'Lord life +15%. Your Lord regrows 2,520 life at the start of your turn (3,240 in late game)', un: 'Briar Fortress', ut: 'Instead of flying, your Lord takes root for 3 turns: she cannot walk, takes 50% less damage, from towers and the Nexus too, and still tanks towers. Enemies beside her take 2,900 at the start of your turn (3,800 in late game)',
     cn: 'Thornwall', t2: 'While your Lord is rooted, allies within 2 tiles heal 1,500 each turn and enemy towers within 3 tiles hit your units 30% softer', good: 'Strong vs towers and melee divers', bad: 'Weak vs Damnation, kiting and Sky Raid',
     hint: 'Fae Flight: Briar Fortress. Tap your Lord to take root',
-    score: me => -1.5,
+    score: me => -.5 * siegeDefs(me), /* halves botPickCls's 1.2 x enemy towers, which otherwise wins every pick */
     on: {
       begin: (l, L) => briarTurn(l, L),
       takeMul: (l, v) => { const tw = SRC && DEF(SRC), wall = topOn(l) && l.root > 0 && G.U.includes(l) && tw && KIND[SRC.k].tower && dist(SRC.pos, l.pos) <= 3 ? .7 : 1;

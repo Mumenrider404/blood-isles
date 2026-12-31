@@ -139,7 +139,7 @@ const drawTele = () => {
 /* always-on reach of every tower and Nexus: a faint yellow ring, redrawn only when one is built, falls or the game changes */
 const AZ = new T.Group(); let azKey = '', azG = null;
 const drawReach = () => { const L = G && !K.view().demo && G.over === null ? G.U.filter(b => isDef(b) && b.o >= 0 && KIND[b.k].r) : [], key = L.map(b => b.id + '@' + b.pos).join(); if (key === azKey && G === azG) return; azKey = key; azG = G;
-  for (const m of [...AZ.children]) { AZ.remove(m); if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } if (L.length) outline(L, 'zone', AZ) };
+  for (const m of [...AZ.children]) { AZ.remove(m); if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } for (const b of L) outline([b], 'zone', AZ) };
 /* Sky Raid marks: every player sees where the bombs will fall */
 const RZ = new T.Group(); let rzKey = '';
 const drawRaids = () => { const L = G && !K.view().demo && G.over === null ? (G.raids || []) : [], key = L.map(r => r.k).join(); if (key === rzKey) return; rzKey = key;

@@ -416,4 +416,6 @@ V3.fxTick = (dt, t) => {
   if (GATE) { spinGate(GATE.g, t * .8); if (performance.now() - (GATE.t0 || 0) > 12000) { closeGate(); K.release() } }
 };
 V3.fxReset = () => { for (const [id, g] of RIGS) freeRig(id, g); for (const [, L] of SOAK) L.forEach(m => K.scene.remove(m)); SOAK.clear(); V3.ultX.abort() };
+/* the same helpers for itemfx.js (shop item effects), so both share one grade, one light and one style */
+V3.ultX.kit = { gradeTo, flashKick, lightAt, lightTo, look, finish, embers, comet, column, ring, sigil, run, tmp, add, spr, canvas, wrap, xyz, later, tx, keep, lin, out3, ease3, seg, cl, CYL, CONE, TOR };
 }

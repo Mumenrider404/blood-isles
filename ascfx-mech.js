@@ -90,10 +90,10 @@ const rail = async (e, v) => { const P = PAL.k_assassin, [x, y, z] = await open(
   B.back(); await hold(300); finish(500); K.release(); if (v) v.act = 0 };
 
 /* ---------- Aegis Dome: brass domes close over every engine ---------- */
-const DOMEM = () => add('#7fd8ff', 0);
+const DOMEM = () => add('#2f8fe0', 0);
 const domes = (e, ms = 1400) => { const o = owner(e), L = G.U.filter(u => u.o === o && !isB(u)).map(u => V3.VU.get(u.id)).filter(Boolean); if (!L.length) return;
   const g = new T.Group(), D = L.map(v => { const d = new T.Mesh(K.DOME, DOMEM()), r = new T.Mesh(COG, add(BRASS, .9)); g.add(d, r); return [v, d, r] }); LIVE.add(g); K.scene.add(g);
-  sfx('arcane', { r: .7, g: 1 }); return K.tw(ms, t => { const k = out3(Math.min(1, t * 3)), f = Math.min(1, (1 - t) * 2.5); for (const [v, d, r] of D) { const p = v.root.position, s = (v.tall || 1.6) * .7; d.position.copy(p); d.scale.setScalar(s * k); d.material.opacity = .32 * f; r.position.set(p.x, p.y + .08, p.z); r.rotation.set(P2, 0, t * 4); r.scale.setScalar(s * k); r.material.opacity = .9 * f } }).then(() => free(g)) };
+  sfx('arcane', { r: .7, g: 1 }); return K.tw(ms, t => { const k = out3(Math.min(1, t * 3)), f = Math.min(1, (1 - t) * 2.5); for (const [v, d, r] of D) { const p = v.root.position, s = (v.tall || 1.6) * .7; d.position.copy(p); d.scale.setScalar(s * k); d.material.opacity = .34 * f; r.position.set(p.x, p.y + .08, p.z); r.rotation.set(P2, 0, t * 4); r.scale.setScalar(s * k); r.material.opacity = .9 * f } }).then(() => free(g)) };
 
 /* ---------- paths ---------- */
 V3.ascFx = Object.assign(V3.ascFx || {}, {
@@ -125,10 +125,10 @@ V3.ascFx = Object.assign(V3.ascFx || {}, {
     top: guard(async (e, v) => { const P = PAL.k_support, p = await rise(e, v, P, { ms: 1700 }), o = owner(e);
       for (const b of G.U.filter(u => u.o === o && KIND[u.k]?.tower)) { const [a, h, c] = xyz(b.pos); K.pillar(a, h, c, P.c, 8, 700); K.shock(a, h, c, P.c, 2.4, 700) } sfx('ultrise', { g: .8, r: 1.3 }); await hold(800); await crown(e, v, P, p, .8) }),
     /* Aegis Dome: a lighter barrage, then brass domes close over every engine on the map */
-    ult: guard(async (e, v) => { await barrage(e, v, { c: '#ff8a3a', shell: '#ffe0b0' }); if (!bot()) await look(e.from, 30, 300); await domes(e, bot() ? 700 : 1400) }),
+    ult: guard(async (e, v) => { await barrage(e, v, { c: '#ff8a3a', shell: '#ffe0b0' }); if (!bot()) await look(e.from, 22, 300); await domes(e, bot() ? 700 : 1600) }),
   },
 });
-V3.ascFx.abortK = abortK;
+V3.ascFx.abortK = abortK; for (const k of ['k_siege', 'k_assassin', 'k_support']) V3.ascFx[k].abort = abortK;
 
 /* ---------- lingering: slag pools ---------- */
 let SLM = null; const slagM = () => SLM ??= { core: keep(new T.MeshBasicMaterial({ color: lin('#1a0d06'), transparent: true, opacity: .85, depthWrite: false, toneMapped: false, fog: false })), glow: keep(add(FIRE, .7, halo())), ring: keep(add(FIRE2, .5, K.RINGT)) };

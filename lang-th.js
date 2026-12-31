@@ -444,6 +444,7 @@ I18N.pack = {
     /* end */
     'Play Again': 'เล่นอีกครั้ง', 'Main Menu': 'เมนูหลัก', 'The last one standing': 'ผู้รอดคนสุดท้าย',
     /* dialogs */
+    'The turn clock is stopped and bots wait until you resume.': 'เวลาเทิร์นหยุดเดิน และบอทจะรอจนกว่าคุณจะเล่นต่อ', Resume: 'เล่นต่อ', Pause: 'หยุดเกม', 'Pause the game (P)': 'หยุดเกมชั่วคราว (P)',
     'Abandon this war?': 'ละทิ้งสงครามนี้?', 'The current game will be lost.': 'เกมที่เล่นอยู่จะหายไป', Abandon: 'ละทิ้ง', 'Keep Fighting': 'สู้ต่อ',
     'Ultimate cutscenes': 'ฉากอัลติ', 'Turn off': 'ปิด', 'Turn on': 'เปิด', 'Now playing': 'กำลังเล่น', Volume: 'ระดับเสียง', 'Music volume': 'ระดับเสียงเพลง',
     'Use my own track': 'ใช้เพลงของฉัน', 'Back to the score': 'กลับไปเพลงเดิม',

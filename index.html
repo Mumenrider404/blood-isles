@@ -151,6 +151,7 @@ html:lang(th) body{font-family:Spectral,Thonburi,'Sarabun','Noto Sans Thai',Taho
 <div class="op"><label class="bt" for="mfile" style="cursor:pointer;display:grid;place-items:center">Use my own track</label><input type="file" id="mfile" accept="audio/*" style="position:absolute;opacity:0;width:1px;height:1px"><button class="bt s" id="mdef" data-a="mdef">Back to the score</button></div><p style="font-size:14px;color:var(--dim)">Pick an audio file you have. It loops during the game and stays in this browser. Nothing is uploaded.</p><br><button class="bt s" data-a="close">Close</button></dialog>
 <dialog id="end" class="fr sm"></dialog>
 <dialog id="stats" class="fr"></dialog>
+<dialog id="pause" class="fr sm"><h2>Paused</h2><p>The turn clock is stopped and bots wait until you resume.</p><br><button class="bt" data-a="close">Resume</button></dialog>
 <dialog id="ask" class="fr sm"><h2>Abandon this war?</h2><p>The current game will be lost.</p><br><button class="bt" data-a="home">Abandon</button> <button class="bt s" data-a="close">Keep Fighting</button></dialog>
 <style>.flo.bl{color:#8fd8ff}.tag.x2 b::after{content:' x2';color:#ffd27a}.ab{display:block;color:var(--dim)}@media(max-width:820px){.ab{display:none}}</style>
 <style>.bt.cam{display:inline-flex;align-items:center;gap:6px}.bt.cam svg{width:18px;height:18px;flex:none}@media(max-width:820px){.bt.cam span{display:none}}</style>

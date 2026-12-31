@@ -94,11 +94,13 @@ const floorEm = (path, x, y, z, c, ms = 2200, s = 2.6) => run(new T.Mesh(K.DISC,
 const crest = (path, x, y, z, c, ms = 1300, s = 1.6) => { const g = new T.Group(), h = spr(halo(), c, .9), m = spr(emb()[path], '#ffffff', 1); m.material.color.copy(lin(c)).lerp(lin('#ffffff'), .45).multiplyScalar(1.7); g.add(h, m);
   return run(g, ms, t => { const k = out3(Math.min(1, t * 3)); g.position.set(x, y + 1.3 * k, z); m.scale.setScalar(s * (.4 + .6 * k)); h.scale.setScalar(s * 2.4 * k); const o = Math.min(1, (1 - t) * 3); m.material.opacity = o; h.material.opacity = .7 * o }) };
 /* the ascension: emblem on the floor, a black sun over the Lord, a pillar of moonlight, the crest */
-const ascend = (big) => async (e, v) => { const P = PAL[e.path], at = e.at ?? e.from; if (v) v.act = 1; K.dim(P.dim, .62, 360); gradeTo(.82, 500); if (!bot()) await look(at, 15, 300); const [x, y, z] = xyz(at), tall = v?.tall || 2.4;
+/* beat(e, v, k): the path look of ascskin-elf.js hides at the start, lands on the crest flash, and is shown again at the end */
+const beat = (e, v, k) => { try { V3.ascSkin?.[e.path]?.beat?.(e, v, k) } catch (err) { console.error(err) } };
+const ascend = (big) => async (e, v) => { beat(e, v, 'pre'); try { const P = PAL[e.path], at = e.at ?? e.from; if (v) v.act = 1; K.dim(P.dim, .62, 360); gradeTo(.82, 500); if (!bot()) await look(at, 15, 300); const [x, y, z] = xyz(at), tall = v?.tall || 2.4;
   floorEm(e.path, x, y, z, P.c, bot() ? 1400 : 2400, big ? 3.2 : 2.6); sigil(x, y, z, P.c2, 1400, 3.4); K.pillar(x, y, z, P.c, big ? 12 : 9, 700); sfx('ultrise', { g: 1.1 }); sfx('bow', { at, g: .8, r: .6 }); lightAt(P.c, x, y + 3, z); lightTo(8, 400);
   blackSun(x, y + tall, z, big ? 1.4 : 1.1, bot() ? 1000 : 1700); await hold(big ? 900 : 650);
-  crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, big ? 1.9 : 1.6); K.shock(x, y, z, P.c, big ? 3.4 : 2.6, 600); K.rays(x, y + 1, z, P.c2, big ? 8 : 5, 600); flashKick(big ? 1.5 : 1.25); K.flash(P.c, big ? .4 : .25, 360); sfx('ulthit', { at, g: .6, r: 1.2 });
-  await hold(500); finish(500); K.release(); if (v) v.act = 0 };
+  crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, big ? 1.9 : 1.6); K.shock(x, y, z, P.c, big ? 3.4 : 2.6, 600); K.rays(x, y + 1, z, P.c2, big ? 8 : 5, 600); flashKick(big ? 1.5 : 1.25); K.flash(P.c, big ? .4 : .25, 360); sfx('ulthit', { at, g: .6, r: 1.2 }); beat(e, v, big ? 'top' : 'pick');
+  await hold(big ? 900 : 700); finish(500); K.release(); if (v) v.act = 0 } finally { beat(e, v, 'end') } };
 const base = (e, v, o) => V3.ultX.elord(e, v, o);
 V3.ascFx = Object.assign(V3.ascFx || {}, {
   /* Rootcrusher: the dome closes like a fist of roots on every enemy structure inside it */

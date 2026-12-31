@@ -4,7 +4,7 @@ const W = 30, H = 27, SX = W / 18, SZ = H / 15, SEA = 0, LAND = 1, WALL = 2, VOI
 const RACE = {
   human: { n: 'Humans', one: 'Human', t: 'Knights of the old kingdom', pas: 'Supply Lines', pt: '10 more food every turn' },
   demon: { n: 'Demons', one: 'Demon', t: 'Shields, poison and raw power', pas: 'Blood Pact', pt: 'Every kill heals your Lord 1,200, more in mid and late game' },
-  beast: { n: 'Aliens', one: 'Alien', t: 'Strange minds from beyond the stars', pas: 'Regrowth', pt: 'Every unit heals 800 at the start of your turn, more in mid and late game' },
+  beast: { n: 'Aliens', one: 'Alien', t: 'Strange minds from beyond the stars', pas: 'Regrowth', pt: 'Every unit except summons heals 800 at the start of your turn, more in mid and late game' },
   mage: { n: 'Mages', one: 'Mage', t: 'Spells that reach across the hall', pas: 'Arcane Font', pt: '10 more energy every turn' },
   dino: { n: 'Dinosaurs', one: 'Dinosaur', t: 'Ancient beasts with hides like stone', pas: 'Thick Hide', pt: 'Every warrior takes 200 less damage from each hit' },
   fish: { n: 'Leviathans', one: 'Leviathan', t: 'Beasts of the ancient seas, from the age of dinosaurs', pas: 'Riptide', pt: 'Every unit walks 1 more tile and swims through blood' },
@@ -19,7 +19,7 @@ const KIND = {
   b_power: { n: 'Soul Furnace', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '15 more energy every turn' },
   b_dragon: { n: 'Dragon Keep', b: 1, sig: 1, rc: 'human', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Roll 5 or 6 and the dragon burns a line of 5 tiles for 5,000. Costs 20 energy' },
   b_dark: { n: 'Throne of Night', b: 1, sig: 1, rc: 'demon', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Enemies in the 15 tiles around it deal 30% less damage' },
-  b_den: { n: 'Brood Hive', b: 1, sig: 1, rc: 'beast', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Every roll hatches that many Skitterlings, up to 6 alive' },
+  b_den: { n: 'Brood Hive', b: 1, sig: 1, rc: 'beast', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Every roll hatches that many Skitterlings, up to 6 alive and only while you have fewer than 8 warriors on the field' },
   b_spire: { n: 'Star Spire', b: 1, sig: 1, rc: 'mage', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Strikes any 3 tiles on the map for 2,000. Costs 20 energy and rests one round' },
 
   b_tw_h: { n: 'Archer Tower', b: 1, tower: 1, rc: 'human', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
@@ -126,7 +126,7 @@ const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, p
 const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
-const WING_DODGE = [.9, .8, .7], RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
+const WING_DODGE = [.9, .8, .7], RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SUMMON_CAP = 8, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
 /* Lord Ascendancy (research/lord-ascendancy-proposal.md, hook guide research/ascendancy-hooks.md). A Lord picks a path at the start of
    Mid game (round ASC_PICK): a passive and an ultimate variant at once, a capstone at Late game (ASC_TOP). Hidden from the others until
    the next round. CLS holds all 21 paths, filled race by race in the "ASC: <race>" blocks below; `soon` entries are shown locked in the
@@ -310,7 +310,7 @@ Object.assign(CLS, {
     } },
   a_abduct: { rc: 'beast', n: 'Abductor', tag: 'Carry · Assassin', role: 'Assassin', ult: 'abduct',
     t1: 'Your Lord hits enemies below half life 50% harder', un: 'Tractor Beam', ut: 'The beam sweeps every enemy for half: 800 (1,200 in mid game, 1,500 in late game). Then one enemy warrior or Lord within 6 tiles takes 3,200 (4,800, 6,000) more and is pulled beside your Lord. A warrior is also stunned. Not structures or flying Fairies',
-    cn: 'Specimen Jar', t2: 'Every warrior your Lord kills hatches a free Skitterling beside it (a summon: it cannot tank, up to 6 alive)', good: 'Strong vs backline carries and lone Lords', bad: 'Weak vs thick tanks and wide armies',
+    cn: 'Specimen Jar', t2: 'Every warrior your Lord kills hatches a free Skitterling beside it (a summon: it cannot tank, up to 6 alive, only while you have fewer than 8 warriors)', good: 'Strong vs backline carries and lone Lords', bad: 'Weak vs thick tanks and wide armies',
     hint: 'Orbital Ray: Tractor Beam. Tap a red enemy within 6 tiles to pull it beside your Lord',
     score: me => G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && KIND[u.k]?.role === 'Carry').length * .5,
     on: {
@@ -323,12 +323,12 @@ Object.assign(CLS, {
         return S1.map(at).sort((a, b) => val(b) - val(a))[0].pos },
     } },
   a_hive: { rc: 'beast', n: 'Hive Overmind', tag: 'Support · Swarm', role: 'Support', ult: 'storm',
-    t1: 'Units within 3 tiles of your Lord, the Lord too, regrow 50% more: 400 more at the start of your turn, more in mid and late game', un: 'Signal Storm', ut: 'The beam rakes the whole map for a third less: 1,067 (1,600 in mid game, 2,000 in late game). Every unit of yours heals 1,600 (2,400, 3,000)',
+    t1: 'Units within 3 tiles of your Lord, the Lord too, regrow 50% more (not summons): 400 more at the start of your turn, more in mid and late game', un: 'Signal Storm', ut: 'The beam rakes the whole map for a third less: 1,067 (1,600 in mid game, 2,000 in late game). Every unit of yours except summons heals 1,600 (2,400, 3,000)',
     cn: 'Hivemind', t2: 'Warriors within 2 tiles of your Lord take 15% less damage. Not from towers, the Nexus or the Curse', good: 'Strong in long fights and vs poke', bad: 'Weak vs burst that wipes the swarm at once',
     hint: 'Orbital Ray: Signal Storm. Tap any red enemy. All enemies take less and all your units heal',
     score: me => built(me, 'b_den').length ? 1.5 : 0,
     on: {
-      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (dist(u.pos, l.pos) <= 3 && u.hp < u.mx) { const h = Math.round(S * tierU(u, 'hp')); if (u === l) healCls(l, h); else { const x = Math.min(h, u.mx - u.hp); u.hp += x; ev('heal', { u: u.id, d: x }) } } },
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (dist(u.pos, l.pos) <= 3 && !u.wild && u.hp < u.mx) { const h = Math.round(S * tierU(u, 'hp')); if (u === l) healCls(l, h); else { const x = Math.min(h, u.mx - u.hp); u.hp += x; ev('heal', { u: u.id, d: x }) } } },
       takeMul: (l, v) => topOn(l) && G.U.includes(l) && v !== l && !isB(v) && dist(v.pos, l.pos) <= 2 && !(SRC && DEF(SRC)) ? .85 : undefined, /* Hivemind: never tower or Nexus shots (true damage stays true); hurt() already skips the Curse */
       ultCast: (l, k, hits) => { aStorm(l, hits); return true },
       bot: (l, S1) => S1[0], /* an unused 6 is lost: always cast */
@@ -352,13 +352,13 @@ function aAbduct(u, t, hits) { const me = u.o, from = t.pos; for (const v of hit
   if (to !== undefined && dist(from, u.pos) > 1) { ev('move', { u: t.id, path: [from, to], pull: 1 }); t.pos = to; if (t.load) t.load.pos = to; say(`${name(t)} was pulled by a tractor beam`); tripwire(t, [from, to]) }
   if (G.U.includes(t) && t.k !== 'lord') { t.st = 1; t.at = 99; ev('stun', { u: t.id, s: 'Stunned' }) } }
 /* Specimen Jar (Abductor capstone): a warrior the Lord kills hatches a wild Skitterling (summon rules: u.wild, HIVE_CAP, never tanks) */
-function aJar(u, v) { if (mine(u.o).filter(x => x.wild).length >= HIVE_CAP) return; const k = [...(v.load ? [] : [v.pos]), ...NB[v.pos]].find(x => G.t[x] === LAND && !at(x)); if (k === undefined) return;
+function aJar(u, v) { if (!canSummon(u.o)) return; const k = [...(v.load ? [] : [v.pos]), ...NB[v.pos]].find(x => G.t[x] === LAND && !at(x)); if (k === undefined) return;
   const s = add('a_jung', u.o, k); s.wild = 1; s.mv = 99; s.at = 99; ev('spawn', { u: s.id }); say(`A Skitterling hatched for ${G.P[u.o].n}`) }
 /* Signal Storm (Hive Overmind ult): the ray at 2/3 (4 x S x 2/3 x tier, the usual untanked cut on structures), then every unit of the seat
    heals 4 x S x ult tier (the Lord through healCls). No extra walk: speed() has no hook, and a negative u.mv stops bots moving */
 function aStorm(u, hits) { const me = u.o, tier = tierOf('alord', 'ult'), d = 4 * S * 2 / 3 * tier * (u.x2 ? 2 : 1) * weak(u), h = Math.round(4 * S * tier);
   for (const v of hits) if (G.over === null && G.U.includes(v)) hurt(v, d, me, 1); if (G.over !== null) return;
-  for (const a of army(me)) { if (a === u) healCls(a, h); else if (a.hp < a.mx) { const x = Math.min(h, a.mx - a.hp); a.hp += x; ev('heal', { u: a.id, d: x }) } } }
+  for (const a of army(me)) { if (a === u) healCls(a, h); else if (!a.wild && a.hp < a.mx) { const x = Math.min(h, a.mx - a.hp); a.hp += x; ev('heal', { u: a.id, d: x }) } } }
 /* === /ASC: beast === */
 
 /* === ASC: mage === */
@@ -465,7 +465,7 @@ Object.assign(CLS, {
     on: {
       takeMul: (l, v) => v !== l && !isB(v) && SRC && !DEF(SRC) && G.U.includes(l) && dist(v.pos, l.pos) <= 3 ? .8 : undefined, /* Mother's Ward: not on tower or Nexus true damage, nor turn-start ticks */
       begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= 3 && u.hp < u.mx) { const h = Math.min(Math.round(4 * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
-        if (topOn(l) && mine(l.o).filter(u => u.hatch).length < 2) { const k = nearFree(l); if (k !== undefined) { const u = add('z_jung', l.o, k); u.wild = 1; u.hatch = 1; u.mv = 99; u.at = 99; ev('spawn', { u: u.id }); ev('stun', { u: u.id, s: 'Hatchling' }); say(`A Raptor hatched for ${G.P[l.o].n}`) } } }, /* Hatching Season */
+        if (topOn(l) && mine(l.o).filter(u => u.hatch).length < 2 && canSummon(l.o)) { const k = nearFree(l); if (k !== undefined) { const u = add('z_jung', l.o, k); u.wild = 1; u.hatch = 1; u.mv = 99; u.at = 99; ev('spawn', { u: u.id }); ev('stun', { u: u.id, s: 'Hatchling' }); say(`A Raptor hatched for ${G.P[l.o].n}`) } } }, /* Hatching Season */
       spots: l => [l.pos],
       ultCast: l => { brood(l); return true },
       bot: (l, S1, foes) => { const me = l.o, H = 15 * S * tierOf('zlord', 'ult'), heal = army(me).filter(a => dist(a.pos, l.pos) <= 3).reduce((s, a) => s + Math.min(a === l ? CLS_HEAL - (l.hr?.r === G.round ? l.hr.n : 0) : H, a.mx - a.hp), 0);
@@ -716,6 +716,8 @@ function fountains() {
 /* how much of a player's blow reaches a tower or Nexus: Last Stand cuts 40%, and a blow from outside its range
    is cut 70% unless one of the attacker's units stands inside the range to tank it */
 /* who can tank a tower or Nexus: a real unit of `by` inside its range that it can shoot. summons (Skitterlings) never count */
+/* every race: a summon (u.wild) is only made while the seat has fewer than SUMMON_CAP warriors on the field (summons count, the Lord does not), and at most HIVE_CAP summons */
+const canSummon = me => mine(me).filter(u => u.wild).length < HIVE_CAP && army(me).filter(u => u.k !== 'lord').length < SUMMON_CAP;
 const tanks = (u, v, by) => u.o === by && !isB(u) && !u.wild && dist(u.pos, v.pos) <= KIND[v.k].r && aim(v, u);
 function guardCut(v, by) {
   let m = v.fort ? 1 - FORT_CUT : 1; const r = KIND[v.k].r;
@@ -734,7 +736,7 @@ function shrines(me) {
 function begin(first) {
   const p = cur(), me = G.turn; if (G.round > 1) { /* nobody is paid in round 1, so every seat starts equal */ p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
-  G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
+  G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && !u.wild && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
   auras(me); fountains(); raids(me); towers(me); shrines(me);
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
@@ -767,7 +769,7 @@ function wake() {
   for (const b of mine(me)) {
     if (b.at) continue;
     if (b.k === 'b_dragon' && lastDie() >= 5 && !peace() && p.e >= SHOT) { const L = lines(b.pos).sort((x, y) => worth(y, me) - worth(x, me))[0]; if (!worth(L, me)) continue; b.at = 1; p.e -= SHOT; say(`${p.n}'s dragon breathed fire`); ev('big', { s: 'Dragonfire', d: `${p.n}'s Dragon Keep burns the hall` }); blast(b.pos, L, 12.5, me) }
-    if (b.k === 'b_den') { b.at = 1; let n = 0; while (n < lastDie() && mine(me).filter(u => u.wild).length < HIVE_CAP) { const k = nearFree(b); if (k === undefined) break; const u = add('a_jung', me, k); u.wild = 1; u.mv = 99; u.at = 99; ev('spawn', { u: u.id }); n++ } if (n) say(`${n} Skitterlings hatched for ${p.n}`) }
+    if (b.k === 'b_den') { b.at = 1; let n = 0; while (n < lastDie() && canSummon(me)) { const k = nearFree(b); if (k === undefined) break; const u = add('a_jung', me, k); u.wild = 1; u.mv = 99; u.at = 99; ev('spawn', { u: u.id }); n++ } if (n) say(`${n} Skitterlings hatched for ${p.n}`) }
   }
 }
 const spireReady = b => b.k === 'b_spire' && b.o === G.turn && !b.at && (b.cd || 0) <= G.round && !!G.roll && !peace() && cur().e >= SHOT;

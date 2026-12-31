@@ -1,0 +1,123 @@
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box }
+html, body { margin: 0; padding: 0; background: #0d0d0f }
+body { font-family: Sarabun, 'Sukhumvit Set', Tahoma, sans-serif; color: #e9e3d6; font-size: 9.6pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.page { width: 210mm; height: 297mm; overflow: hidden; position: relative; padding: 11mm 12mm 13mm; background: radial-gradient(120% 60% at 50% 0%, #1b1716 0%, #111113 55%, #0e0e10 100%); page-break-after: always; break-after: page }
+.page:last-child { page-break-after: auto }
+h1, h2, h3, .cv-t, .cv-s, .bt, .plh { font-family: Krub, Sarabun, sans-serif }
+h1 { color: #e8b04a; font-size: 21pt; font-weight: 600; margin: 2mm 0 1mm; line-height: 1.25 }
+h1 .en, .bt .en, .uh .en { color: #8c8171; font-size: .55em; font-weight: 400; margin-left: 6px; font-family: Sarabun }
+h2 { color: #e8b04a; font-size: 12pt; font-weight: 600; margin: 3.2mm 0 1.2mm; border-bottom: 1px solid #3a2f22; padding-bottom: 1px }
+h3 { font-size: 11pt; margin: 3mm 0 1mm }
+p { margin: 1mm 0 }
+.sub { color: #a89a85; font-size: 10.5pt; margin-bottom: 1mm }
+.top { display: flex; align-items: center; gap: 8px }
+.chap { color: #8c8171; font-size: 8.5pt; letter-spacing: .5px }
+.tag { display: inline-block; background: #7c1d19; color: #f3d9b0; font-size: 7.6pt; font-weight: 700; letter-spacing: 1px; padding: 1px 7px; border-radius: 3px }
+.tag.r { background: #2b2520; color: #e8b04a; border: 1px solid #5a4630; letter-spacing: 0 }
+.foot2 { position: absolute; left: 12mm; right: 12mm; bottom: 6mm; display: flex; justify-content: space-between; color: #6f665a; font-size: 7.5pt; border-top: 1px solid #2a2420; padding-top: 1.5mm }
+.foot2 b { color: #e8b04a }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; text-align: center }
+.duo svg { width: 100%; height: auto }
+.cap { font-weight: 700; font-size: 8.5pt; margin-top: -2px }
+.cap.bad, ul.bad li::marker { color: #ff7a5c } .cap.good, ul.good li::marker { color: #8fd16a }
+ul, ol { margin: 1mm 0; padding-left: 5mm }
+li { margin: .6mm 0 }
+ol.steps li, ol.build li { margin: 1.2mm 0 }
+ol.steps li::marker, ol.build li::marker { color: #e8b04a; font-weight: 700 }
+b { color: #f3e7cf }
+small { font-size: .8em }
+.note { background: #1d1a16; border-left: 3px solid #e8b04a; padding: 1.5mm 3mm; margin: 2mm 0; color: #d9cfbd; font-size: 9pt }
+.warn { background: #3a1412; border: 1px solid #7c1d19; color: #ffb9a6; font-weight: 700; padding: 1.5mm 3mm; border-radius: 3px; margin: 1mm 0 2mm; text-align: center }
+.foot { color: #8c8171; font-size: 8pt; margin-top: 1mm }
+code { background: #221d18; padding: 0 4px; border-radius: 3px; color: #e8b04a }
+/* tables */
+table { width: 100%; border-collapse: collapse; margin: 1.2mm 0; table-layout: fixed }
+th { color: #e8b04a; text-align: left; font-weight: 600; font-size: 8.6pt; padding: 1.1mm 1.6mm; border-bottom: 1.5px solid #5a4630 }
+td { padding: 1mm 1.6mm; border-bottom: 1px solid #2a2420; vertical-align: top; font-size: 9pt }
+table.small td { font-size: 8.6pt } table.small th { font-size: 8.2pt }
+table.num td, table.tier td { font-variant-numeric: tabular-nums }
+table.tier td:nth-child(n+2):nth-child(-n+4), table.num td:nth-child(n+2) { text-align: center }
+table.tier th:nth-child(n+2):nth-child(-n+4), table.num th:nth-child(n+2) { text-align: center }
+table.app td { font-size: 7.9pt; padding: .8mm 1.2mm } table.app th { font-size: 7.6pt }
+table.asc td { font-size: 7.9pt; padding: .9mm 1.3mm; line-height: 1.4 } table.asc th { font-size: 7.8pt }
+table.mtx td:nth-child(n+2) { text-align: center } table.mtx th:nth-child(n+2) { text-align: center }
+.yes { color: #8fd16a; font-weight: 700 } .no { color: #ff7a5c; font-weight: 700 } .na { color: #6f665a }
+.ph { display: inline-block; font-weight: 700 } .ph small { display: block; color: #8c8171; font-weight: 400; font-size: 7pt }
+.ph.p0, .pv.p0 { color: #f2c46d } .ph.p1, .pv.p1 { color: #ec7a3e } .ph.p2, .pv.p2 { color: #a99cff }
+.pv { font-weight: 700; font-variant-numeric: tabular-nums }
+.mm { display: block; color: #8c8171; font-size: 7pt; font-weight: 400; line-height: 1.2 }
+td .mm { margin-top: .2mm }
+/* phases */
+.tl3, .legend3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2mm; margin: 2mm 0 }
+.ph3, .lg { border-radius: 4px; padding: 2mm 3mm; color: #111 }
+.ph3 b, .lg b { display: block; font-size: 12pt; font-family: Krub } .ph3 span, .lg span { font-size: 8.5pt } .lg i { display: block; font-size: 8pt; font-style: normal; opacity: .75 }
+.p0.ph3, .p0.lg, .cvp.p0, .pl.p0 .plh, .cvb.p0 { background: linear-gradient(135deg, #f7d58c, #e0a64a) }
+.p1.ph3, .p1.lg, .cvp.p1, .pl.p1 .plh, .cvb.p1 { background: linear-gradient(135deg, #f19a5c, #c2512a) }
+.p2.ph3, .p2.lg, .cvp.p2, .pl.p2 .plh, .cvb.p2 { background: linear-gradient(135deg, #8f84ff, #463a9e); color: #f2efff }
+.ex { margin: 1mm 0 1mm 4mm; font-size: 14pt }
+/* toc */
+.toc .tr { display: flex; align-items: baseline; gap: 2mm; margin: .9mm 0; font-size: 9.6pt }
+.toc .tr i { flex: 1; border-bottom: 1px dotted #4a3f33 } .toc .tr b { color: #e8b04a }
+/* boxes */
+.box { background: #18151399; border: 1px solid #3a2f22; border-radius: 5px; padding: 2.2mm 3mm; margin: 2mm 0 }
+.box .bt { color: #e8b04a; font-weight: 600; font-size: 11pt; margin-bottom: 1mm }
+.box.pas { border-color: #7c1d19; background: #22110f }
+.box.lord { border-color: #5a4630 }
+.chips { display: flex; flex-wrap: wrap; gap: 1.2mm; margin: 1mm 0 }
+.chip { background: #241f1a; border: 1px solid #3d342a; border-radius: 10px; padding: 0 2.2mm; font-size: 7.8pt; color: #d9cfbd; white-space: nowrap }
+.lead { font-size: 10.2pt; color: #efe6d4 }
+.rhead { border-left: 4px solid; padding: 1mm 3mm; margin: 1mm 0 2mm; background: #17141299 }
+.rmotto { font-size: 11pt; color: #f3e7cf; font-family: Krub }
+.curve { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5mm }
+.cvb { border-radius: 4px; padding: 1.2mm 2mm; color: #111; text-align: center } .cvb span { display: block; font-size: 8pt } .cvb b { color: inherit; font-size: 11pt; font-family: Krub }
+table.ust { margin: 1mm 0 } table.ust td { padding: .7mm 1.2mm; font-size: 9pt } table.ust th { padding: .6mm 1.2mm; font-size: 8pt }
+table.ust td:nth-child(n+2), table.ust th:nth-child(n+2) { text-align: center }
+table.ust.big td { font-size: 10pt }
+table.ex td:first-child { font-size: 8.4pt }
+.ultq { background: #1d1a16; border: 1px solid #3a2f22; border-radius: 5px; padding: 2mm 3mm; margin: 1mm 0 2mm; color: #d9cfbd }
+.ultq b { color: #e8b04a; margin-right: 2mm }
+/* unit grid */
+.ugrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 2mm }
+.ucard { background: #17141299; border: 1px solid #3a2f22; border-radius: 5px; padding: 2mm 2.6mm; height: 80mm; overflow: hidden }
+.uh { display: flex; justify-content: space-between; align-items: flex-start } .uh b { font-size: 12pt; color: #e8b04a; font-family: Krub }
+.uc { color: #a89a85; font-size: 8.2pt }
+.ut { color: #cfc4b0; font-size: 8.4pt; margin: 1mm 0 .5mm; line-height: 1.4 }
+.tip { font-size: 8.4pt; line-height: 1.4; margin: .5mm 0 } .tip b { color: #e8b04a }
+.chartcell { display: flex; flex-direction: column; justify-content: center }
+svg.chart .ct { fill: #e8b04a; font-size: 10px; font-weight: 700; font-family: Krub, Sarabun }
+svg.chart .cl { fill: #d9cfbd; font-size: 8.5px; font-family: Sarabun }
+svg.chart .cv { fill: #9d9384; font-size: 6.5px; font-family: Sarabun }
+/* plan */
+.plan { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2.5mm }
+.pl { background: #17141299; border: 1px solid #3a2f22; border-radius: 5px; overflow: hidden; font-size: 8.7pt; line-height: 1.45 }
+.pl .plh { padding: 1.2mm 2.5mm; font-weight: 600; font-size: 10.5pt; color: #111 } .pl.p2 .plh { color: #f2efff }
+.pl .plh small { font-weight: 400; font-size: 7.5pt }
+.pl p { padding: 0 2.5mm; margin: 1.2mm 0 }
+/* cover */
+.page.cover { background: radial-gradient(90% 55% at 50% 30%, #3a1512 0%, #1a0e0d 45%, #0b0b0d 100%); display: flex; flex-direction: column; justify-content: space-between; padding: 16mm 16mm 14mm }
+.cv-mid { text-align: center; margin-top: 30mm }
+.cv-t { font-size: 54pt; color: #e8b04a; font-weight: 600; letter-spacing: 2px; text-shadow: 0 0 24px #7c1d1988 }
+.cv-th { font-size: 20pt; color: #c9a36a; margin-top: -3mm }
+.cv-s { font-size: 26pt; color: #f3e7cf; margin-top: 12mm }
+.cv-d { color: #b9ab94; font-size: 11pt; margin-top: 3mm }
+.cv-chips { margin-top: 12mm; display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5mm }
+.rchip { border: 1.5px solid; border-radius: 14px; padding: .5mm 4mm; font-size: 11pt; font-weight: 600; background: #0e0e10aa }
+.cv-ph { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm }
+.cvp { border-radius: 5px; padding: 3mm; color: #111; text-align: center } .cvp b { display: block; font-size: 14pt; color: inherit; font-family: Krub } .cvp span { font-size: 9pt }
+.cv-foot { text-align: center; color: #7d7365; font-size: 8.5pt }
+.race h1 { margin-top: 1mm }
+
+.ph3 b, .lg b, .cvp b { color: inherit }
+table.tier td { padding: .75mm 1.6mm }
+.tl3 .ph3 { padding: 1.2mm 3mm } .tl3 .ph3 b { font-size: 11pt }
+.hexd { display: block; margin: 2mm 0 0 }
+.hcap { color: #a89a85; font-size: 8.2pt; text-align: center; margin: .5mm 0 1mm }
+.bigword { font-family: Krub; font-size: 30pt; color: #62c48a; text-align: center; margin: 8mm 0 2mm; letter-spacing: 2px }
+.flow { display: flex; align-items: center; justify-content: center; gap: 1.2mm; margin: 5mm 0 1mm; flex-wrap: wrap }
+.chip2 { background: #241f1a; border: 1px solid #5a4630; border-radius: 5px; padding: 1.2mm 2mm; text-align: center; font-size: 8.4pt; line-height: 1.3 }
+.chip2.hot { background: #5a1a12; border-color: #c2512a } .chip2.cool { background: #1d2a3a; border-color: #4a7acc }
+.arr { color: #e8b04a; font-weight: 700 }
+svg.chart .ct { font-size: 9px } svg.chart .cl { font-size: 7.5px } svg.chart .cv { font-size: 6px }
+.pl p.kn { color: #b9ab94; font-size: 8pt; border-top: 1px dashed #3a2f22; padding-top: 1mm }

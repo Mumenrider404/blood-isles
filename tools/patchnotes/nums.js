@@ -64,6 +64,8 @@ const towers = Object.fromEntries(Object.keys(KIND).filter(k => KIND[k].tower).m
 const out = {
   v32: V32, S, START, PAY,
   CURSE, CURSE_CUT: typeof CURSE_CUT !== 'undefined' ? CURSE_CUT : null,
+  CURSE_LORD: typeof CURSE_LORD !== 'undefined' ? CURSE_LORD : null, CURSE_UP: typeof CURSE_UP !== 'undefined' ? CURSE_UP : null,
+  relics: Object.fromEntries(['gate', 'raid', 'feather', 'dawn'].filter(k => GOODS[k]).map(k => [k, { p: GOODS[k].p }])), RAID: typeof RAID !== 'undefined' ? RAID * S : null, RAID_R: typeof RAID_R !== 'undefined' ? RAID_R : null, GATE_CD: typeof GATE_CD !== 'undefined' ? GATE_CD : null, FEATHER: typeof FEATHER !== 'undefined' ? FEATHER : null,
   PHASE_AT: V32 ? PHASE_AT : null, FOUNT: typeof FOUNT !== 'undefined' ? FOUNT : null,
   FORT: V32 ? { FORT_AT, FORT_T, FORT_SH, FORT_CUT, FORT_POW, UNTANKED } : null,
   TIER: V32 ? TIER : null,

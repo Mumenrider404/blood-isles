@@ -48,6 +48,7 @@ const acts = {
 };
 Object.assign(acts, { zlord: acts.lord, flord: acts.lord, ylord: acts.lord, hlord: acts.lord, alord: acts.gargoyle, dlord: acts.baron, mlord: acts.lord, exec: acts.lord, golem: acts.knight, necro: t => ({ ...acts.lord(t), l: 1.3 * sm(1.1, 1.7, t) }), harpy: acts.gargoyle, blord: t => { const p = acts.wolf(t); return { ...p, r: p.r + 1.6 * sm(1.05, 1.6, t) * (1 - sm(2.25, 2.44, t)) } }, minotaur: t => { const o = sm(1, 1.5, t), d = sm(2.22, 2.44, t); return { r: 1.2 * o - 1.5 * d, l: .5 * o - .8 * d, lean: -.3 * o + .95 * d, twist: .3 * o - .4 * d, z: .25 * d } } });
 acts.wlord = acts.baron; /* RACE: wyrm */
+Object.assign(LOOK, { klord: { hy: 1.95, fz: .3, a: '#ff6a13', b: '#120a06', moon: .32, w: 1.3 } }); acts.klord = acts.lord; /* RACE: mech */
 const cutAt = (R, t, W, H) => {
   const { L, g, k } = stage, asp = W / H, tall = asp < 1 ? 1.5 : 1, p = acts[k](t), hit = 2.42; p.glow = 1 + 1.3 * sm(.1, .6, t) - .6 * sm(1, 1.3, t) + 1.2 * sm(2.2, 2.4, t); M.pose(g, p); M.time.value = t * 1.6 + 2; g.position.set(0, p.y || 0, p.z || 0);
   const u = bg.material.uniforms, bang = t > hit ? Math.exp(-(t - hit) * 7) : 0; u.t.value = t * 1.5 + 3; u.asp.value = asp; cam.aspect = asp; let roll = 0;

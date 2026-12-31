@@ -1,0 +1,10 @@
+/* Thai coverage for the Threadbound (puppet) race. Run like th2.js: jsc -e '<stubs>' lang.js core.js lang-th.js research/ascendancy-poc-tests/th_puppet.js */
+I18N.data(); let qok = 0, qbad = 0; const qchk = s => { const o = I18N.t(s); if (o === s || /[A-Za-z]{3}/.test(o.replace(/Player|B\d|Patch/g, ''))) { qbad++; print('MISS ' + s + ' -> ' + o) } else qok++ };
+for (const k of ['p_sup', 'p_mid', 'p_carry', 'p_tank', 'p_jung', 'b_stage', 'b_tw_p']) for (const f of ['n', 't', 't2']) if (KIND[k][f] !== undefined) { if (/[A-Za-z]{3}/.test(KIND[k][f])) { qbad++; print('KIND ' + k + '.' + f) } else qok++ }
+for (const f of ['n', 'one', 't', 'pas', 'pt']) { if (/[A-Za-z]{3}/.test(RACE.puppet[f])) { qbad++; print('RACE ' + f) } else qok++ }
+for (const f of ['n', 't']) { if (/[A-Za-z]{3}/.test(ULT.plord[f])) { qbad++; print('ULT ' + f) } else qok++ }
+['The Crimson Stage', 'Crimson Marionette Theater. Tap a red enemy within 5 tiles. Threads bind it and up to 2 beside it', 'Loaded Fate', 'Fate strings', 'Tethered', 'Tether', 'Martyr', 'Rescued', 'Rescue Strings', 'Cursed Die +1', 'Cursed Die +2', 'Threaded', 'Puppet Strike', 'Strangled', 'Hijacked', 'Severed', 'Lucky Thread', 'Encore',
+ `Player 1's ${KIND.p_sup.n} swapped places with Player 1`, "Player 2's Puppet Stage carved a Cursed Die", `Player 3's ${KIND.h_carry.n} was made to strike Player 3's ${KIND.h_mid.n}`, `Player 1 seized Player 2's ${KIND.b_tw_h.n}`, `Player 2's ${KIND.z_jung.n} was dragged by a severed cord`, "Bot 1's loom shields the company",
+ 'Threadbound (Patch 4.x). Loaded Fate: your first die each turn shows at least 3, and on a total of 6 or more your units hit 600 harder (840 mid game, 1,080 late). The Crimson Marionette Theater threads up to 3 enemies and makes each survivor strike its own nearest ally. The String-Swapper needs no button: once a round it swaps in front of a big blow on your Lord or Needle-Dancer.',
+ `Your Lord may unleash ${ULT.plord.n}: ${CLS.p_razor.un}. Each unit walks up to 6 tiles`, `Choose ${CLS.p_loom.n}`, `Choose ${RACE.puppet.n}`].forEach(qchk);
+print(`puppet thai tests: ${qok} ok, ${qbad} failed`);

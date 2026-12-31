@@ -12,6 +12,7 @@ const RACE = {
   wyrm: { n: 'Ashwyrms', one: 'Ashwyrm', t: 'Elder drakes forged in magma and gold', pas: 'Dragon Hoard', pt: 'At the start of your turn, every 250 gold you hold (up to 750) gives your Lord and warriors 10% more damage and 150 armor until your next turn' }, /* RACE: wyrm */
   elf: { n: 'Eclipse Elves', one: 'Elf', t: 'Blindfolded hunters of the dead sun', pas: 'Deadeye Grace', pt: 'A unit that strikes with no enemy beside it deals 600 more (840 mid game, 1,080 late), then may step 1 more tile' }, /* RACE: elf */
   reaper: { n: 'Ashen Reapers', one: 'Reaper', t: 'Skeletal judges with scales of ash and cold iron scythes', pas: 'Mortal Sentence', pt: 'Enemies your Lord and warriors hit are Withered for a round: every heal on them is halved. An enemy warrior they leave at 1,200 life or less is reaped at once (1,680 mid game, 2,160 late)' }, /* RACE: reaper */
+  /* === RACE: puppet === */ puppet: { n: 'Threadbound', one: 'Marionette', t: 'Porcelain dolls on crimson threads of fate', pas: 'Loaded Fate', pt: 'Your first die each turn shows at least 3. On a total roll of 6 or more your units hit 600 harder, more in mid and late game' }, /* === END RACE: puppet === */
 };
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
@@ -117,6 +118,15 @@ const KIND = {
   r_jung: { n: 'Soulhound', role: 'Jungle', rc: 'reaper', p: 110, f: 11, hp: 9, d: 4, r: 1, spd: 2, t: 'Runs twice the roll, 2 tiles more while an enemy below half life is within 6 tiles. Bites Withered enemies for 600 more' },
   r_shade: { n: 'Scythe Shade', neu: 1, p: 0, hp: 9, d: 5, r: 1, fly: 1, t: 'Raised by the bell of judgement. Flies. Fades after 2 rounds. A summon: worth 50 gold and never tanks towers' },
   /* === END RACE: reaper === */
+  /* === RACE: puppet === */
+  b_stage: { n: 'Crimson Puppet Stage', b: 1, sig: 1, rc: 'puppet', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, stage: 3, t: 'Every 3 rounds it carves you a free Cursed Die (still within 15 a game). Loaded Fate hits 1,000 harder instead of 600, more in mid and late game' },
+  b_tw_p: { n: 'Pendulum Needle Tower', b: 1, tower: 1, rc: 'puppet', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  p_sup: { n: 'String-Swapper', role: 'Support', rc: 'puppet', p: 210, f: 21, hp: 17, d: 3, r: 2, heal: 2, fx: 'arcane', t: 'Heals allies within 2 tiles for 2,400 at the start of your turn. Once a round, when your Lord or a Needle-Dancer within 3 tiles would take a blow over 3,200, it swaps places and takes the blow behind a 2,400 shield' },
+  p_mid: { n: 'Spindle Seamstress', role: 'Mid', rc: 'puppet', p: 280, f: 28, hp: 16, d: 6, r: 3, fx: 'arcane', t: 'Her hit sews the target to the nearest other enemy within 2 tiles until your next turn. Whenever your side hits one of the pair, the other takes 40% of it' },
+  p_carry: { n: 'Porcelain Needle-Dancer', role: 'Carry', rc: 'puppet', p: 390, f: 39, hp: 12, d: 8, r: 4, cr: 0.25, fx: 'arrow', t: 'Throws needles 4 tiles. 25% critical. Each hit adds 200 for every point of your total roll, up to 9 (1,800), more in mid and late game' },
+  p_tank: { n: 'Iron-Joint Doll', role: 'Tank', rc: 'puppet', p: 350, f: 35, hp: 64, d: 6, r: 1, arm: 1, t: 'Every hit on it deals 400 less. Within 2 tiles of your Lord or a Needle-Dancer it takes 35% of every blow they suffer, the Curse aside' },
+  p_jung: { n: 'Clockwork Shears', role: 'Jungle', rc: 'puppet', p: 100, f: 10, hp: 8, d: 4, r: 1, spd: 2, cr: 0.25, t: 'Runs twice the roll. 25% critical. On an even total roll its shears cut 50% harder' },
+  /* === END RACE: puppet === */
 };
 const GOODS = {
   die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
@@ -129,7 +139,7 @@ const GOODS = {
   dawn: { n: 'Second Dawn', cat: 'relics', p: 900, inv: 1, t: 'Your Lord gains one more ultimate this turn, whatever the roll. Late game only. One per game' },
 };
 for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= S }
-const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord', reaper: 'rlord' }, LORDS = Object.values(SKIN);
+const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord', reaper: 'rlord', puppet: 'plord' }, LORDS = Object.values(SKIN);
 /* ultimates belong to the Lords alone and wake only on a roll of 6 */
 const ULT = {
   hlord: { n: 'Kingsfall', t: 'Cleave an enemy next to you for three times your damage plus 15% of the life it has left. After a kill the Lord leaps on at the next enemy within 3 tiles by itself, and a kill gives the ultimate back for this turn. Never a building. On a turn you roll a single 6, it becomes the Cross of Ruin: an X cut across the whole isle, every warrior on it dies and a Lord loses a tenth of its life' },
@@ -142,6 +152,7 @@ const ULT = {
   wlord: { n: 'Cataclysm Breath', t: 'Your Lord soars to any tile within 5 and breathes fire on it and the 6 tiles around it: 6,400 to every enemy there (more in mid and late game). She lands on the nearest free tile. The ground stays molten for 2 rounds: enemies that start their turn on it burn for 1,600 and have no armor while they stand in it' }, /* RACE: wyrm */
   elord: { n: 'Umbral Eclipse', t: 'Any tile within 6. A dome of night, 2 tiles wide, holds for 2 rounds. Every enemy in it takes 4,800 (6,960 in mid game, 9,120 in late game) and is rooted for its next turn. Your units in the dome always have Deadeye Grace, and enemies outside it cannot strike them from more than 2 tiles away' }, /* RACE: elf */
   rlord: { n: "Death's Verdict", t: 'A bell of judgement tolls on any tile within 4. Every enemy within 2 tiles of it takes 4,400 (6,380 mid game, 8,360 late) plus 20% of the life it has lost, at most 8,000 more on a Lord. Not structures. Up to 2 warriors it kills rise as your Scythe Shades for 2 rounds' }, /* RACE: reaper */
+  /* === RACE: puppet === */ plord: { n: 'Crimson Marionette Theater', t: 'Threads bind one enemy warrior or Lord within 5 tiles and up to 2 more within 2 tiles of it: each takes 5,200 (7,540 in mid game, 9,880 in late game). Each survivor is jerked into striking its nearest ally in reach for its own damage. With no ally in reach the thread strangles it for 2,000 more (2,900, 3,800)' }, /* === END RACE: puppet === */
 };
 /* Patch 3.2 game phases. Early: rounds 1-7, Mid: 8-15, Late: 16+. Each stat is [early, mid, late] multipliers on the base numbers.
    lookup order: TIER.k[kind] > TIER.role[role] > TIER.all. hp scales Lords and warriors (life keeps its percentage when the phase turns),
@@ -163,13 +174,14 @@ const TIER = { /* Patch 3.2 tuning: recommended by Gemini (gemini-4-neon-xhigh) 
     zlord: { hp: [1.1, 1.5, 1.9], ult: [1.1, 1.6, 2.1] }, /* Dinosaurs 16.4%: tougher Lord, harder roar */
     wlord: { hp: [1.1, 1.5, 1.9] }, /* RACE: wyrm. Ashwyrm Lord: 44,000 / 60,000 / 76,000 life, default damage and ult tiers */
     elord: { hp: [0.9, 1.26, 1.62], d: [0.9, 1.26, 1.62] }, /* RACE: elf. Eclipse Lord: 36,000 life and 3,600 blows early, but strikes from 2 tiles */
+    plord: { hp: [0.9, 1.26, 1.62] }, /* === RACE: puppet === Threadbound Lord: 90% life, reach 3 tiles */
   },
 };
 const phaseOf = r => r >= PHASE_AT[1] ? 2 : r >= PHASE_AT[0] ? 1 : 0;
 /* k is a KIND key, or a Lord's skin (hlord, dlord ...) which falls back to TIER.k.lord */
 const tierOf = (k, stat, ph) => (TIER.k[k]?.[stat] || (k in ULT ? TIER.k.lord?.[stat] : 0) || TIER.role[KIND[k]?.role]?.[stat] || TIER.all[stat])[ph ?? phaseOf(G.round)];
 const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, ph);
-const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord', reaper: 'rlord' };
+const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord', reaper: 'rlord', puppet: 'plord' };
 /* === RACE: mech === */
 /* Kilnforged, steam war engines (research/new-races-proposal-gemini.md 2.5; what was built: research/race-mech.md). Unit prefix k_, Lord klord.
    Siege Pistons: a unit that attacks before it walks this turn is braced: that blow x1.3 and a shield (u.ksh) until your next turn.
@@ -1151,6 +1163,143 @@ Object.assign(CLS, {
     } },
 });
 /* === /ASC: reaper === */
+
+/* === RACE: puppet === */
+/* The Threadbound (research/new-races-proposal-gemini.md 2.6; what was built and why: research/race-puppet.md).
+   Loaded Fate: the seat's first die each turn shows at least 3 (Red-String Assassin: 4). On a total roll of 6+ every puppet unit's
+   hits gain a flat 600 x the phase's d tier (840 / 1,080), 1,000 with a Crimson Puppet Stage (1,400 / 1,800). The flat part sits in
+   weapons(), so the unit panel shows it and a crit multiplies it.
+   Self-critique fix (proposal section 5, weakness 3): String-Swapper has no click skill; Rescue Strings fires on its own. The ult never
+   calls attack() across sides: a threaded enemy's Puppet Strike is an 'atk' event plus hurt(ally, its weapon damage, puppet seat), so
+   kills, damage and gold go to the Threadbound */
+const P_FLOOR = 3, P_FLOOR_RAZOR = 4, P_FATE = 1.5, P_FATE_STAGE = 2.5, P_FAN = .5, P_FAN_CAP = 9, P_SNIP = 1.5, P_LORD_R = 2,
+  P_MARTYR = .35, P_MARTYR_R = 2, P_TETHER = .4, P_TETHER_R = 2, P_RESCUE = 8 * S, P_RESCUE_R = 3, P_RESCUE_SH = 6,
+  P_THEATER = 13, P_THEATER_R = 5, P_CHAIN = 2, P_STRANGLE = 5, P_STAGE_EVERY = 3;
+const isP = u => !!u && u.o >= 0 && G.P[u.o]?.rc === 'puppet';
+const pOn = () => G.P.some(p => p.rc === 'puppet');
+/* Loaded Fate on each die thrown (raw: the die as rolled). Also the per-die path effects: Encore of Blood heals on a natural 6,
+   Master of the Loom shields the army when the total first reaches 12 */
+function pFate(raw) { const p = G.P[G.turn]; if (p?.rc !== 'puppet') return raw; const l = lordOf(G.turn), c = clsOf(l), first = !(G.dice || []).length, tot0 = first ? 0 : G.roll || 0;
+  const n = first ? Math.max(raw, c?.ult === 'cord' ? P_FLOOR_RAZOR : P_FLOOR) : raw, tot = tot0 + n;
+  if (l && G.U.includes(l)) { if (n !== raw) ev('stun', { u: l.id, s: 'Loaded Fate' }); if (tot0 < 6 && tot >= 6) ev('stun', { u: l.id, s: 'Fate strings' }) }
+  if (raw === 6) clsHook(G.turn, 'six');
+  if (tot0 < 12 && tot >= 12) clsHook(G.turn, 'twelve');
+  return n }
+/* flat damage in weapons(): Loaded Fate on a 6+ total, Six-String Fan on the Needle-Dancer. Only on the seat's own turn */
+function pFlat(u) { if (!G || u.o !== G.turn || !(G.roll > 0) || !isP(u)) return 0; const t = TIER.all.d[phaseOf(G.round)]; let a = 0;
+  if (G.roll >= 6) a += (built(u.o, 'b_stage').length ? P_FATE_STAGE : P_FATE) * S * t;
+  if (u.k === 'p_carry') a += Math.min(G.roll, P_FAN_CAP) * P_FAN * S * t;
+  return a }
+const pReach = u => u.k === 'lord' && isP(u) ? P_LORD_R : 0;
+const pFx = u => u.k === 'lord' && isP(u) ? 'arcane' : undefined;
+/* attack() multiplier: Even-Roll Snip; the Seamstress ties her target before the blow lands */
+function pHit(u, v) { if (!isP(u)) return 1; if (u.k === 'p_mid' && !isB(v) && v.o >= 0) pTie(u, v); return u.k === 'p_jung' && G.roll % 2 === 0 ? P_SNIP : 1 }
+/* Thread Tether: v and the nearest other enemy within 2 are sewn together until the seat's next turn */
+const tied = (v, by) => !!v.tie && v.tie.o === by && (G.round < v.tie.r || (G.round === v.tie.r && G.turn < v.tie.t));
+function pTie(u, v) { const w = G.U.filter(x => x !== v && x.o >= 0 && x.o !== u.o && !isB(x) && dist(x.pos, v.pos) <= P_TETHER_R).sort((a, b) => dist(a.pos, v.pos) - dist(b.pos, v.pos) || a.hp - b.hp)[0]; if (!w) return;
+  const k = { o: u.o, r: G.round + 1, t: G.turn }; v.tie = { ...k, w: w.id }; w.tie = { ...k, w: v.id }; ev('stun', { u: v.id, s: 'Tethered' }); ev('stun', { u: w.id, s: 'Tethered' }) }
+/* the hurt() hook, after the tower cut and the path hooks, before armor. Returns the damage left for v, or -1 when the blow went elsewhere */
+let P_IN = 0;
+function pTake(v, d, by, par, crit, lbl, tru) {
+  if (P_IN || crit === 'doom' || lbl === 'Curse' || by === v.o || isLev(v) || !pOn()) return d;
+  P_IN = 1; try {
+    if (by >= 0 && tied(v, by)) { const w = unit(v.tie.w); if (w && w !== v && tied(w, by)) hurt(w, d * P_TETHER, by, 1, 0, 'Tether') } /* Thread Tether: 40% to the other one */
+    if (!isP(v) || (v.k !== 'lord' && v.k !== 'p_carry')) return d;
+    if (!tru && d > P_RESCUE) { const s = G.U.filter(x => x.o === v.o && x.k === 'p_sup' && x.swR !== G.round && dist(x.pos, v.pos) <= P_RESCUE_R).sort((a, b) => dist(a.pos, v.pos) - dist(b.pos, v.pos))[0];
+      if (s) { pSwap(v, s); P_IN = 0; hurt(s, d, by, par, crit, 'Rescued', tru); return -1 } } /* Rescue Strings */
+    const r = v.k === 'lord' && clsOf(v)?.ult === 'hijack' ? P_MARTYR_R + 1 : P_MARTYR_R, t = G.U.filter(x => x.o === v.o && x.k === 'p_tank' && dist(x.pos, v.pos) <= r).sort((a, b) => dist(a.pos, v.pos) - dist(b.pos, v.pos) || b.hp - a.hp)[0];
+    if (t) { const x = d * P_MARTYR; hurt(t, x, by, 1, 0, 'Martyr', tru); return d - x } /* Martyr Strings */
+    return d } finally { P_IN = 0 } }
+/* Rescue Strings: the Swapper and the one it saves trade tiles; the Swapper is shielded 2,400 (more in mid and late game) */
+function pSwap(v, s) { const a = v.pos, b = s.pos; s.swR = G.round; ev('move', { u: s.id, path: [b, a], pull: 1 }); ev('move', { u: v.id, path: [a, b], pull: 1 }); v.pos = b; s.pos = a;
+  s.sh = Math.max(s.sh || 0, Math.round(P_RESCUE_SH * S * tierU(s, 'hp'))); ev('ward', { u: s.id }); ev('stun', { u: s.id, s: 'Rescue Strings' }); say(`${name(s)} swapped places with ${name(v)}`) }
+/* Crimson Puppet Stage: a free Cursed Die every 3 rounds, the first 3 rounds after it is built */
+function pStage(b, me) { const p = G.P[me]; if (b.dieR === undefined) { b.dieR = G.round + P_STAGE_EVERY - 1; return } if (G.round < b.dieR) return; b.dieR = G.round + P_STAGE_EVERY;
+  if ((p.dice || 0) + (p.inv.die || 0) >= DICE_GAME) return; p.inv.die = (p.inv.die || 0) + 1; ev('stun', { u: b.id, s: 'Cursed Die +1' }); say(`${p.n}'s Puppet Stage carved a Cursed Die`) }
+/* Crimson Marionette Theater: any enemy warrior or Lord within 5 (no structures, no Seraphine), threads jump to the 2 enemies nearest it within 2 */
+const pSpots = u => G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v) && dist(u.pos, v.pos) <= P_THEATER_R).map(v => v.pos);
+const pThreads = (u, t, n = 3) => !t ? [] : [t, ...G.U.filter(v => v !== t && v.o >= 0 && v.o !== u.o && !isB(v) && dist(v.pos, t.pos) <= P_CHAIN).sort((a, b) => dist(a.pos, t.pos) - dist(b.pos, t.pos) || a.hp - b.hp).slice(0, n - 1)];
+const pHits = (u, k) => { const t = at(k); return !t ? [] : isB(t) ? [t] : pThreads(u, t, clsOf(u)?.ult === 'cord' ? 1 : 3) };
+const pUltD = (u, b) => b * S * tierOf('plord', 'ult') * (u.x2 ? 2 : 1) * weak(u);
+function pTheater(u, hits) { const me = u.o;
+  for (const v of hits) if (G.over === null && G.U.includes(v)) hurt(v, pUltD(u, P_THEATER), me, 1, 0, 'Threaded');
+  for (const v of hits) if (G.over === null && G.U.includes(v) && G.U.includes(u)) pStrike(u, v) }
+/* Puppet Strike: v hits its nearest ally in its own reach for its own weapon damage, credited to the Threadbound. None in reach: strangled */
+function pStrike(u, v, near) { const me = u.o, w = weapons(v)[0], A = near || (w ? G.U.filter(a => a !== v && a.o === v.o && !isB(a) && dist(a.pos, v.pos) <= w.r) : []), ally = A.sort((a, b) => dist(a.pos, v.pos) - dist(b.pos, v.pos) || a.hp - b.hp)[0];
+  if (!ally || !w) { ev('stun', { u: v.id, s: 'Strangled' }); hurt(v, pUltD(u, P_STRANGLE), me, 1, 0, 'Strangled'); return 0 }
+  ev('atk', { u: v.id, v: ally.id, far: dist(v.pos, ally.pos) > 1, fx: w.fx || null, from: v.pos, to: ally.pos, crit: 0, puppet: 1 }); say(`${name(v)} was made to strike ${name(ally)}`);
+  const s0 = SRC; SRC = v; try { hurt(ally, w.d * (.85 + Math.random() * .3), me, 0, 0, 'Puppet Strike') } finally { SRC = s0 } return 1 }
+/* bot target for the plain Theater: thread damage, kills, and the blows the survivors land on their own side */
+function pTheaterVal(l, t, n = 3) { const d = pUltD(l, P_THEATER), T = pThreads(l, t, n); let s = 0;
+  for (const v of T) { const k = d >= v.hp; s += Math.min(d, v.hp) * (v.k === 'lord' ? 1.5 : 1) + (k ? (v.k === 'lord' ? 1e6 : (KIND[v.k].p || 100) * 10) : 0);
+    if (!k) { const w = weapons(v)[0]; s += w && G.U.some(a => a !== v && a.o === v.o && !isB(a) && dist(a.pos, v.pos) <= w.r) ? w.d : pUltD(l, P_STRANGLE) * .8 } }
+  return s }
+function pBotUlt(l, S1) { return S1.map(k => [at(k) && !isB(at(k)) ? pTheaterVal(l, at(k)) : -1, k]).sort((a, b) => b[0] - a[0])[0][1] }
+/* === END RACE: puppet === */
+
+/* === ASC: puppet === */
+Object.assign(CLS, {
+  p_marshal: { rc: 'puppet', n: 'Iron-String Marshal', tag: 'Siege · Tank', role: 'Siege', hp: 1.2, ult: 'hijack',
+    t1: 'Lord life +20%. Iron-Joint Dolls take blows for your Lord from 3 tiles away instead of 2', un: 'Hijacked Turret', ut: 'The threads may also seize an enemy tower within 5 tiles: it takes 7,600 (11,020 in mid game, 14,440 in late game), full even with no tank, then fires one true-damage shot at the nearest unit of its own owner within its range. Never a Nexus',
+    cn: 'Colossal Strings', t2: 'On a total roll of 6 or more your units hit structures 40% harder', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and fast assassins',
+    hint: 'Theater: Hijacked Turret. Tap a red enemy, or an enemy tower within 5 tiles to turn it on its owner',
+    score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length + (built(me, 'p_tank').length ? 1 : 0), /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
+    on: {
+      hitMul: (l, u, v) => topOn(l) && isB(v) && G.roll >= 6 ? 1.4 : undefined,
+      spots: l => [...pSpots(l), ...G.U.filter(b => pHijackable(l, b)).map(b => b.pos)],
+      ultCast: (l, k, hits, id) => { const b = at(k); if (id !== 'plord' || !pHijackable(l, b)) return; pHijack(l, b); return true },
+      bot: (l, S1) => { const tv = b => { const d = Math.min(b.hp, pUltD(l, P_HIJACK)), x = pHijackShot(b); return d * 2.2 + (x ? Math.min(x.hp, KIND[b.k].d * tierOf(b.k, "tw")) * (x.k === 'lord' ? 1.5 : 1) : 0) + (d >= b.hp ? KIND[b.k].p * 10 : 0) };
+        return S1.map(k => { const t = at(k); return [!t ? -1 : isB(t) ? tv(t) : pTheaterVal(l, t), k] }).sort((a, b) => b[0] - a[0])[0][1] },
+    } },
+  p_razor: { rc: 'puppet', n: 'Red-String Assassin', tag: 'Carry · Assassin', role: 'Assassin', ult: 'cord',
+    t1: 'Your first die each turn shows at least 4. Your Lord lands a critical hit 30% of the time', un: 'Severed Cord', ut: 'One enemy warrior or Lord within 5 tiles takes 7,200 (10,440 in mid game, 13,680 in late game) and is dragged up to 2 tiles toward your Lord, striking every ally it passes for its own damage. If it strikes none, the thread strangles it for 2,000 more (2,900, 3,800)',
+    cn: 'Encore of Blood', t2: 'You may throw 20 Cursed Dice a game instead of 15. Every natural 6 you roll heals your Lord 2,400 (path heal, at most 4,000 a round)', good: 'Strong vs lone Lords and backline carries', bad: 'Weak vs tanks and towers',
+    hint: 'Theater: Severed Cord. Tap a red enemy within 5 tiles to cut it and drag it to your Lord',
+    on: {
+      hitMul: (l, u, v) => u === l ? pRazorCrit(l) : undefined,
+      ultCast: (l, k, hits, id) => { if (id !== 'plord') return; const t = at(k); if (t && !isB(t)) pCord(l, t); return true },
+      top: l => { const p = G.P[l.o]; p.dice = (p.dice || 0) - P_ENCORE_DICE }, /* the game's dice cap counts p.dice: 5 fewer counted is 5 more to throw */
+      six: l => { if (topOn(l) && G.U.includes(l)) healCls(l, P_ENCORE_HEAL) },
+      bot: (l, S1) => { const d = pUltD(l, P_CORD), val = t => { if (!t || isB(t)) return -1; const k = d >= t.hp; return Math.min(d, t.hp) * (t.k === 'lord' ? 2 : 1) + (k ? (t.k === 'lord' ? 1e6 : (KIND[t.k].p || 100) * 12) : 0) + (KIND[t.k]?.role === 'Carry' ? 1500 : 0) - dist(t.pos, l.pos) * 50 };
+        return S1.map(k => [val(at(k)), k]).sort((a, b) => b[0] - a[0])[0][1] },
+      march: (l, foes) => { const w = foes.filter(f => f.k === 'lord' && f.hp < f.mx * .5 && dist(f.pos, l.pos) <= 9); return l.hp > l.mx * .6 && w.length ? w : undefined },
+    } },
+  p_loom: { rc: 'puppet', n: 'Loom Weaver', tag: 'Support · Control', role: 'Support', ult: 'encore',
+    t1: 'At the start of your turn your warriors within 3 tiles of your Lord heal 1,600 (more in mid and late game). Units within 3 tiles of your Lord, the Lord too, take no extra damage from critical hits', un: 'Encore Command', ut: 'The Theater as usual, then your costliest warrior within 4 tiles of your Lord strikes once at once, free: it keeps its own attack and walk for the turn',
+    cn: 'Master of the Loom', t2: 'At round 16 you gain 2 free Cursed Dice. Whenever your total roll first reaches 12 in a turn, every warrior of yours gains a 3,600 shield', good: 'Strong vs crits and long fights', bad: 'Weak vs burst on the Lord and true damage',
+    hint: 'Theater: Encore Command. Tap a red enemy within 5 tiles. Your costliest warrior nearby strikes for free',
+    score: me => army(me).length >= 6 ? 1.5 : 0,
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= 3 && u.hp < u.mx) { const h = Math.min(Math.round(4 * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } },
+      takeMul: (l, v) => { if (!G.U.includes(l) || dist(v.pos, l.pos) > 3 || !SRC || !SRC.k || isB(SRC)) return; for (let i = EV.length - 1; i >= 0 && i >= EV.length - 6; i--) { const e = EV[i]; if (e.t === 'atk') { if (e.u === SRC.id && e.v === v.id && e.crit) { e.crit = 0; ev('stun', { u: v.id, s: 'Lucky Thread' }); return 1 / CRIT } return } } },
+      ultCast: (l, k, hits, id) => { if (id !== 'plord') return; pTheater(l, hits); if (G.over === null && G.U.includes(l)) pEncore(l); return true },
+      top: l => { const p = G.P[l.o]; p.inv.die = (p.inv.die || 0) + 2; if (G.U.includes(l)) ev('stun', { u: l.id, s: 'Cursed Die +2' }) },
+      twelve: l => { if (!topOn(l)) return; for (const a of army(l.o)) if (a !== l) { a.sh = Math.max(a.sh || 0, P_LOOM_SH); ev('ward', { u: a.id }) } say(`${G.P[l.o].n}'s loom shields the company`) }, /* warriors only: a Lord's shield would soak the Curse */
+    } },
+});
+/* Iron-String Marshal: Hijacked Turret strikes a tower with no untanked cut (Last Stand still applies), then makes it fire on its owner */
+const P_HIJACK = 19, P_CORD = 18, P_RAZOR_CRIT = .3, P_ENCORE_DICE = 5, P_ENCORE_HEAL = 6 * S, P_LOOM_SH = 9 * S;
+const pHijackable = (l, b) => !!b && !!KIND[b.k]?.tower && b.o >= 0 && b.o !== l.o && dist(l.pos, b.pos) <= P_THEATER_R;
+const pHijackShot = b => G.U.filter(x => x.o === b.o && !isB(x) && dist(x.pos, b.pos) <= KIND[b.k].r && aim(b, x)).sort((a, c) => dist(a.pos, b.pos) - dist(c.pos, b.pos) || a.hp - c.hp)[0];
+function pHijack(l, b) { const me = l.o; say(`${name(l)} seized ${name(b)}`); NOCUT = 1; try { hurt(b, pUltD(l, P_HIJACK), me, 1, 0, 'Hijacked') } finally { NOCUT = 0 }
+  if (G.over !== null || !G.U.includes(b)) return; const x = pHijackShot(b); if (!x) return; const s0 = SRC;
+  ev('atk', { u: b.id, v: x.id, far: true, fx: KIND[b.k].fx, big: !!b.fort, from: b.pos, to: x.pos, crit: 0, puppet: 1 }); SRC = b; try { hurt(x, KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1), me, 0, 0, 'Hijacked', 1) } finally { SRC = s0 } }
+/* Red-String Assassin: Lord crit 20% -> 30% (a non-crit becomes a crit with chance 0.1 / 0.8, the 'atk' event upgraded like Riposte) */
+function pRazorCrit(l) { const e = EV[EV.length - 1]; if (e && e.t === 'atk' && e.u === l.id && !e.crit && Math.random() < (P_RAZOR_CRIT - KIND.lord.cr) / (1 - KIND.lord.cr)) { e.crit = 1; return CRIT } return 1 }
+/* Severed Cord: one target, then dragged step by step toward the Lord (2 steps at most, never onto the Lord); every ally beside a new tile is struck */
+function pCord(l, t) { const me = l.o; hurt(t, pUltD(l, P_CORD), me, 1, 0, 'Severed'); if (G.over !== null || !G.U.includes(t) || !G.U.includes(l)) return;
+  const from = t.pos, prev = new Map([[from, null]]); let edge = [from]; /* up to 2 steps over free floor, to the tile nearest the Lord */
+  for (let i = 0; i < 2; i++) { const nx = []; for (const x of edge) for (const y of NB[x]) if (!prev.has(y) && G.t[y] === LAND && !at(y)) { prev.set(y, x); nx.push(y) } edge = nx }
+  const end = [...prev.keys()].sort((a, b) => dist(a, l.pos) - dist(b, l.pos))[0], path = []; for (let x = dist(end, l.pos) < dist(from, l.pos) ? end : from; x !== null; x = prev.get(x)) path.unshift(x); const k = path[path.length - 1];
+  if (path.length > 1) { ev('move', { u: t.id, path, pull: 1 }); t.pos = k; if (t.load) t.load.pos = k; say(`${name(t)} was dragged by a severed cord`) }
+  const w = weapons(t)[0], hit = new Set(); let n = 0;
+  for (const p of path.slice(1)) for (const a of G.U.filter(a => a !== t && a.o === t.o && !isB(a) && dist(a.pos, p) <= 1 && !hit.has(a))) { hit.add(a); if (G.over === null && G.U.includes(t) && G.U.includes(a) && w) n += pStrike(l, t, [a]) }
+  if (!n && G.over === null && G.U.includes(t)) pStrike(l, t, []);
+  if (path.length > 1 && G.U.includes(t) && G.over === null) tripwire(t, path) }
+/* Loom Weaver: Encore Command, the costliest warrior within 4 strikes once for free (its own attack and walk are given back) */
+function pEncore(l) { const a = army(l.o).filter(x => x !== l && !x.wild && dist(x.pos, l.pos) <= 4).sort((x, y) => (KIND[y.k].p || 0) - (KIND[x.k].p || 0))[0]; if (!a) return;
+  const at0 = a.at || 0, mv0 = a.mv || 0; a.at = 0; const T = targets(a).sort((x, y) => (x.k === 'lord') - (y.k === 'lord') || x.hp - y.hp); if (T.length) { ev('stun', { u: a.id, s: 'Encore' }); attack(a, T[0]) } a.at = at0; a.mv = mv0; SRC = l }
+/* === /ASC: puppet === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...(t === 'heal' ? rWither(o) : o) }); /* RACE: reaper: a heal on a Withered unit is halved */
 const R = n => Math.floor(Math.random() * n);
@@ -1282,6 +1431,7 @@ function fortify(v) {
 /* the signature structures that act on their own as the turn opens */
 function shrines(me) {
   for (const b of mine(me)) { const x = KIND[b.k]; if (G.over !== null || !G.U.includes(b)) continue;
+    if (x.stage) pStage(b, me); /* RACE puppet: Crimson Puppet Stage */
     if (x.wave && !peace()) { const L = G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, b.pos) <= x.wave); if (L.length) { ev('boom', { k: b.pos, from: b.pos }); SRC = b; for (const u of L) if (G.over === null && G.U.includes(u)) hurt(u, 4 * S, me, 1); SRC = null } }
     if (x.well) { const l = lordOf(me); if (l && G.U.includes(l) && l.hp < l.mx) { const h = Math.min(10 * S, l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) }
       for (const u of army(me)) if (u !== l && dist(u.pos, b.pos) <= x.well && u.hp < u.mx) { const h = Math.min(4 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } } }
@@ -1311,7 +1461,7 @@ const HITS = 1, diceLeft = p => Math.max(0, DICE_GAME - (p.dice || 0) - (p.inv.d
 const swings = () => (G.dice || []).length, lastDie = () => (G.dice || [])[swings() - 1] || 0, ultLeft = () => sand() ? 99 : (G.roll ? Math.floor(G.roll / 6) + (G.xult || 0) : 0) - (G.ults || 0); /* G.xult: Second Dawn */
 /* sandbox: a test mode for watching animations and effects. a human player there has endless gold, food, energy and ultimates, and no truce */
 const sand = () => !!G.sand && !!G.P[G.turn] && !G.P[G.turn].bot, fill = () => { if (G.sand) for (const p of G.P) if (!p.bot) { p.g = p.f = p.e = 999999 } };
-const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.roll += n; ev('roll', { p: G.turn, n, total: G.roll, k: swings() }); wake(); return n };
+const throwDie = () => { const n = pFate(1 + R(6)); /* pFate: RACE puppet Loaded Fate */ G.dice = [...(G.dice || []), n]; G.roll += n; ev('roll', { p: G.turn, n, total: G.roll, k: swings() }); wake(); return n };
 const roll = () => { if (G.roll || G.over !== null) return false; /* the path pick can wait: choose it on any later turn */ G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
 const moreWhy = () => { const p = cur(); return !G.roll ? 'Roll first' : swings() >= DICE_TURN ? `Already ${DICE_TURN} dice this turn` : (p.dice || 0) >= DICE_GAME ? `All ${DICE_GAME} extra dice of this game are used` : !p.inv.die ? 'No Cursed Die left' : '' };
 const reroll = () => { const p = cur(); if (moreWhy() || G.over !== null) return false; p.inv.die--; p.dice = (p.dice || 0) + 1; const n = throwDie(); say(`${p.n} threw another die and got ${n}. Total ${G.roll}`); return true };
@@ -1358,7 +1508,7 @@ const hellAt = u => !!G.hell && u.o === G.hell.o && !isB(u) && G.U.some(s => s.k
 const primeAt = u => !!G.prime && u.o === G.prime.o && !isB(u);
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1) * (hellAt(u) ? 2 : 1) * (primeAt(u) ? 2 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u) + eReach(u) + (u.k === 'lord' ? clsOf(u)?.lordR || 0 : 0), fx: KIND[u.k].fx || kFx(u) }]; /* RACE: mech, kReach / kFx */ /* eReach: the elf Lord's glaive (RACE: elf) */ /* lordR: a path's extra Lord reach (Pale Executioner) */
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u) + pFlat(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u) + eReach(u) + (u.k === 'lord' ? clsOf(u)?.lordR || 0 : 0) + pReach(u), fx: KIND[u.k].fx || kFx(u) || pFx(u) }]; /* RACE: mech, kReach / kFx */ /* eReach: the elf Lord's glaive (RACE: elf) */ /* lordR: a path's extra Lord reach (Pale Executioner) */ /* pFlat, pReach, pFx: RACE puppet */
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
 const armor = u => isLev(u) ? 0 : wyArm(u, (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0)) + kArmor(u); /* wyArm: RACE wyrm (Hoard, ember, sunder, molten) */ /* RACE: mech, Blast Bulwark */
@@ -1374,6 +1524,7 @@ function hurt(v, d, by, par, crit, lbl, tru) {
   if (!tru && rcOf(v) === 'fairy' && !isB(v) && v.k !== 'lord' && crit !== 'doom' && crit !== 'fall' && by !== v.o && Math.random() < dodgeOf(v)) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 }
   if (!tru && DEF(v) && by >= 0 && crit !== 'doom') d *= guardCut(v, by);
   if (G.asc && crit !== 'doom' && lbl !== 'Curse' && by !== v.o) d *= (clsHook(v.o, 'takeMul', v, by) ?? 1) * (clsHook(by, 'dealMul', v) ?? 1); /* path damage hooks; never the Curse */
+  d = pTake(v, d, by, par, crit, lbl, tru); if (d < 0) return 0; /* RACE puppet: Thread Tether, Rescue Strings, Martyr Strings */
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
   if (!tru && v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
   if (!tru && v.fort?.sh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
@@ -1421,7 +1572,7 @@ function attack(u, v) {
   if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) || eSure(u, v) ? 1 : 0, kb = kStill(u) ? K_BRACE * (kAnc(v) ? K_ANC : 1) : 0; u.at = (u.at || 0) + 1; u.mv = 99; u.kb = kb ? 1 : 0; /* RACE: mech, kb: braced blow */ /* eSure: Twin-Crescent Shot (RACE: elf) */
   const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : x.pierce ? wyPierce(u, v) : x.arc ? rArc(u, v) : []; /* pierce: RACE wyrm */ /* arc: Reaping Arc (RACE: reaper) */
   ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash || !!(kb && x.shrap), from: u.pos, to: v.pos, crit, brace: kb ? 1 : 0 });
-  const dmg = m => (w.d + eGrace(u, v)) * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * wyMul(u, v) * (kb || 1) * rHit(u, v, w) * m; /* rHit: RACE: reaper */
+  const dmg = m => (w.d + eGrace(u, v)) * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * wyMul(u, v) * (kb || 1) * rHit(u, v, w) * pHit(u, v) * m; /* rHit: RACE: reaper */ /* pHit: RACE puppet */
   SRC = u; hurt(v, dmg(1), u.o, 0, crit); if (u.dst >= 1 && !G.U.includes(v) && v.k !== 'lord') feast(u, v);
   for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(x.pierce ? WY_PIERCE : x.arc ? .7 : .6), u.o, 1);
   if (isK(u) && G.over === null) kHit(u, v, kb, dmg); /* RACE: mech */
@@ -1467,6 +1618,7 @@ function ultSpots(u) {
   if (k === 'klord') return kSpots(u); /* RACE: mech */
   if (k === 'elord') return G.t.map((x, i) => i).filter(i => G.t[i] !== VOID && dist(i, u.pos) <= E_ULT_R); /* RACE: elf */
   if (k === 'rlord') return rSpots(u); /* RACE: reaper */
+  if (k === 'plord') return pSpots(u); /* RACE puppet */
   return G.U.filter(v => foe(u, v)).map(v => v.pos);
 }
 /* Damnation stacks: the demon Lord grows, and drinks half the life of each kill */
@@ -1489,6 +1641,7 @@ function ultGo(u, k, id, me) {
   else if (id === 'klord') hits = kHits(u, k); /* RACE: mech */
   else if (id === 'elord') hits = eHits(u, k); /* RACE: elf */
   else if (id === 'rlord') hits = rHits(u, k); /* RACE: reaper */
+  else if (id === 'plord') hits = pHits(u, k); /* RACE puppet: the threaded enemies */
   else hits = gang(u);
   const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : null;
   const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* line Kingsfall: tiles of the line up to the last enemy */
@@ -1500,6 +1653,7 @@ function ultGo(u, k, id, me) {
   if (id === 'elord') return eclipse(u, k, hits); /* RACE: elf */
   if (id === 'rlord') return rVerdict(u, k, hits, me); /* RACE: reaper */
   if (id === 'ylord') { u.wing = 3; ev('ward', { u: u.id }); ev('stun', { u: u.id, s: 'Fae Flight' }); return true }
+  if (id === 'plord') { pTheater(u, hits); return true } /* RACE puppet */
   if (id === 'zlord') return primeval(u, me);
   if (id === 'flord') { G.rain = { o: me, t: 3 }; ev('rain', { on: 1 }); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
       if (n >= 3) { delete v.soak; v.dry = { r: G.round + 1, t: G.turn }; G.rain.flood = 1; ev('boom', { k: v.pos, from: v.pos, par: 1, flood: 1 }); ev('stun', { u: v.id, s: 'Flooded' }); hurt(v, 10 * S * tierOf(id, 'ult'), me, 1) } } return true }
@@ -1666,6 +1820,7 @@ function botStep() {
       else if (p.rc === 'fairy') { if (!(l.wing > 0) && (l.hp < l.mx * .7 || foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4))) return ult(l, S1[0]) }
       else if (p.rc === 'fish' || p.rc === 'dino') return ult(l, S1[0]);
       else if (p.rc === 'mech') { const b = kBot(l, S1); if (b !== undefined) return ult(l, b) } /* RACE: mech */
+      else if (p.rc === 'puppet') return ult(l, pBotUlt(l, S1)); /* RACE puppet */
       else if (p.rc === 'demon') return ult(l, S1.sort((a, b) => { const A = at(a), B = at(b), w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return w(B) - w(A) })[0]);
       else if (p.rc === 'reaper') return ult(l, rBotUlt(l, S1, foes)); /* RACE: reaper */
       else if (p.rc !== 'mage') { if (p.rc !== 'human') return ult(l, S1[0]); const adj = S1.filter(k => k !== l.pos && at(k)); /* Kingsfall: the weakest enemy beside the Lord; on a bare 6 the Cross if it catches two */

@@ -7,7 +7,7 @@ const clear = keep => { G.U = G.U.filter(u => keep.includes(u)) };
 /* ---------- shared: pick timing, hidden reveal, roll lock, races without paths ---------- */
 newGame([{ n: 'H', rc: 'human' }, { n: 'D', rc: 'demon' }, { n: 'Y', rc: 'fairy' }, { n: 'M', rc: 'mage' }]);
 G.round = 7; G.turn = 0; tr('no pick in early game', !needAsc(0));
-G.round = 8; tr('pick at round 8', needAsc(0)); tr('mage picks too', needAsc(3)); tr('roll locked until picked', !roll());
+G.round = 8; tr('pick at round 8', needAsc(0)); tr('mage picks too', needAsc(3)); tr('roll allowed before picking (pick can wait)', roll()); G.roll = 0; G.dice = [];
 tr('cannot pick another race path', !ascend(0, 'd_reaper')); CLS.h_duelist.soon = 1; tr('cannot pick a locked path', !ascend(0, 'h_duelist')); delete CLS.h_duelist.soon;
 let L0 = lordOf(0); L0.hp = L0.mx / 2; const mx0 = L0.mx;
 tr('ascend ok', ascend(0, 'h_bastion')); eq('Bastion life mid = 40,000 x 1.4 x 1.15', L0.mx, Math.round(40000 * 1.4 * 1.15)); eq('life keeps its percentage', L0.hp, Math.round(L0.mx / 2));
@@ -101,3 +101,10 @@ eq('save keeps paths', ['h_bastion', 'd_reaper', 'y_queen'].every((k, i) => G.P[
 eq('saved life matches lordMx', lordOf(1).mx, lordMx(lordOf(1))); tr('clsOf after load', clsOf(lordOf(0)).n === 'Bastion Marshal'); tr('asc flag saved', G.asc === 1);
 const old = JSON.parse(snapT); delete old.asc; old.P.forEach(p => { delete p.cls; delete p.clsR }); G = old; tr('old save (no asc): no pick, old rules', !needAsc(0) && !clsOf(lordOf(0)));
 print(`ascendancy tests: ${ok} ok, ${bad} failed`);
+/* skip now, pick later: reveal the round after, capstone at once from round 16 */
+(function () { newGame([{ n: 'A', rc: 'human' }, { n: 'B', rc: 'demon' }]); G.round = 8; phaseTurn(); G.turn = 0;
+  tr('skip: roll without a path', roll() && !G.P[0].cls); G.roll = 0; G.dice = [];
+  G.round = 12; G.turn = 0; tr('pick later still allowed', ascend(0, 'h_oath') && G.P[0].clsR === 12); tr('hidden from B in round 12', !clsSeen(0, 1));
+  G.round = 13; EV = []; ascRound(); tr('revealed in round 13', clsSeen(0, 1) && EV.some(e => e.t === 'big' && e.s === 'Paths revealed'));
+  G.round = 17; G.turn = 1; EV = []; tr('late pick at 17', ascend(1, 'd_reaper')); tr('capstone fires at once', EV.some(e => e.t === 'fx' && e.k === 'asc_top'));
+  print('late-pick tests done') })();

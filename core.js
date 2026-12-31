@@ -153,7 +153,8 @@ function ascFx(k, i, more) { const l = lordOf(i), id = G.P[i]?.cls; if (!id || !
 function ascend(i, id) {
   const p = G.P[i], c = CLS[id]; if (!p || !needAsc(i) || !c || c.soon || c.rc !== p.rc) return false;
   p.cls = id; p.clsR = G.round; const l = lordOf(i); if (l) { const mx = lordMx(l); l.hp = Math.max(1, Math.round(l.hp * mx / l.mx)); l.mx = mx }
-  say(`${p.n} chose a Lord path`); ev('ascend', { p: i, cls: id, hide: 1 }); if (!p.bot) ascFx('asc_pick', i, { own: 1 }); clsHook(i, 'pick'); return true }
+  say(`${p.n} chose a Lord path`); ev('ascend', { p: i, cls: id, hide: 1 }); if (!p.bot) ascFx('asc_pick', i, { own: 1 }); clsHook(i, 'pick');
+  if (G.round >= ASC_TOP) { say(`${p.n} gains ${c.cn}`); ascFx('asc_top', i); clsHook(i, 'top') } /* a late pick gets its capstone at once */ return true }
 /* path heals on a Lord share CLS_HEAL a round (Blood Pact, fountain, Moon Well and potions do not count) */
 function healCls(l, h) { if (!l || !G.U.includes(l) && !G.U.some(r => r.load === l)) return 0; if (l.hr?.r !== G.round) l.hr = { r: G.round, n: 0 };
   h = Math.min(h, CLS_HEAL - l.hr.n, l.mx - l.hp); if (h <= 0) return 0; l.hr.n += h; l.hp += h; ev('heal', { u: l.id, d: h }); return h }
@@ -165,7 +166,7 @@ function botPickCls(me) {
 /* round events: reveal (round ASC_PICK + 1), capstones (ASC_TOP), and every seat's `round` hook */
 function ascRound() {
   if (!ascOn()) return;
-  if (G.round === ASC_PICK + 1) { const L = G.P.filter(p => p.alive && p.cls && p.clsR < G.round); if (L.length) { for (const p of L) { say(`${p.n} walks the path of the ${CLS[p.cls].n}`); ascFx('asc_pick', G.P.indexOf(p), { reveal: 1 }) } ev('big', { s: 'Paths revealed', d: L.map(p => `${p.n}: ${CLS[p.cls].n}`).join(' · ') }) } }
+  if (G.round > ASC_PICK) { const L = G.P.filter(p => p.alive && p.cls && p.clsR === G.round - 1); /* a path is revealed the round after it is chosen */ if (L.length) { for (const p of L) { say(`${p.n} walks the path of the ${CLS[p.cls].n}`); ascFx('asc_pick', G.P.indexOf(p), { reveal: 1 }) } ev('big', { s: 'Paths revealed', d: L.map(p => `${p.n}: ${CLS[p.cls].n}`).join(' · ') }) } }
   if (G.round === ASC_TOP) { const L = G.P.filter(p => p.alive && p.cls); if (L.length) { for (const p of L) { const i = G.P.indexOf(p); say(`${p.n} gains ${CLS[p.cls].cn}`); ascFx('asc_top', i); clsHook(i, 'top') } ev('big', { s: 'Capstones awaken', d: L.map(p => `${p.n}: ${CLS[p.cls].cn}`).join(' · ') }) } }
   G.P.forEach((p, i) => { if (p.alive && p.cls) clsHook(i, 'round') }) }
 
@@ -749,7 +750,7 @@ function endTurn() {
 const HITS = 1, diceLeft = p => Math.max(0, DICE_GAME - (p.dice || 0) - (p.inv.die || 0));
 const swings = () => (G.dice || []).length, lastDie = () => (G.dice || [])[swings() - 1] || 0, ultLeft = () => (G.roll ? Math.floor(G.roll / 6) + (G.xult || 0) : 0) - (G.ults || 0); /* G.xult: Second Dawn */
 const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.roll += n; ev('roll', { p: G.turn, n, total: G.roll, k: swings() }); wake(); return n };
-const roll = () => { if (G.roll || G.over !== null || needAsc(G.turn)) return false; /* choose your path first */ G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
+const roll = () => { if (G.roll || G.over !== null) return false; /* the path pick can wait: choose it on any later turn */ G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
 const moreWhy = () => { const p = cur(); return !G.roll ? 'Roll first' : swings() >= DICE_TURN ? `Already ${DICE_TURN} dice this turn` : (p.dice || 0) >= DICE_GAME ? `All ${DICE_GAME} extra dice of this game are used` : !p.inv.die ? 'No Cursed Die left' : '' };
 const reroll = () => { const p = cur(); if (moreWhy() || G.over !== null) return false; p.inv.die--; p.dice = (p.dice || 0) + 1; const n = throwDie(); say(`${p.n} threw another die and got ${n}. Total ${G.roll}`); return true };
 const speed = u => KIND[u.k].walk || G.roll * (KIND[u.k].spd || 1) + (rcOf(u) === 'fish' ? 1 : 0);

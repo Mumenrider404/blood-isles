@@ -1851,7 +1851,7 @@ function damned(u, v) { u.dst = (u.dst || 0) + 1; ev('stun', { u: u.id, s: `Damn
 const PRIME_POW = 1.3, PRIME_CUT = .3; /* owner's call: Primeval Age x1.3 damage and 30% less damage taken (was x2 and half) */
 /* Primeval Age (Patch 4.0): 3 turns of x1.3 damage and 30% less damage taken for the caster's units; every third cast drops meteors on half of all units */
 function primeval(u, me) { G.prime = { o: me, t: 3 }; u.pst = (u.pst || 0) + 1; ev('fx', { k: 'prime', u: u.id, on: 1 }); ev('stun', { u: u.id, s: `Primeval Age ×${u.pst}` });
-  ev('big', { s: 'The age of dinosaurs', d: `For 3 turns ${G.P[me].n}'s units strike twice as hard and take half the damage` }); say(`${G.P[me].n} called back the age of dinosaurs`);
+  ev('big', { s: 'The age of dinosaurs', d: `For 3 turns ${G.P[me].n}'s units strike 30% harder and take 30% less damage` }); say(`${G.P[me].n} called back the age of dinosaurs`);
   if (u.pst >= 3) { u.pst = 0; const all = G.U.filter(v => !isB(v) && !isLev(v)), hit = all.filter(() => Math.random() < .5); ev('fx', { k: 'meteor', pts: hit.map(v => v.pos), miss: G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && Math.random() < .04) });
     ev('big', { s: 'Meteors fall', d: 'Half of every unit on the isle is struck. Enemies lose half their life, your own a quarter' });
     for (const v of hit) { if (G.over !== null || !G.U.includes(v)) continue; const f = v.o === me ? .25 : .5; hurt(v, Math.max(LOW, Math.ceil(Math.max(0, v.hp) * f)) + armor(v), me, 0, 'fall', 'Meteor') } }

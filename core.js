@@ -283,11 +283,66 @@ function aStorm(u, hits) { const me = u.o, tier = tierOf('alord', 'ult'), d = 4 
 /* === /ASC: beast === */
 
 /* === ASC: mage === */
+/* Patch 4.0 numbers follow research/ascendancy-review-gemini.md (M1-M3); departures are listed in research/ascendancy-e2.md */
 Object.assign(CLS, {
-  m_rift: { rc: 'mage', soon: 1, n: 'Riftwarden', tag: 'Siege', role: 'Siege' },
-  m_blink: { rc: 'mage', soon: 1, n: 'Starblade', tag: 'Carry · Assassin', role: 'Assassin' },
-  m_chrono: { rc: 'mage', soon: 1, n: 'Chronomancer', tag: 'Support · Control', role: 'Support' },
+  m_rift: { rc: 'mage', n: 'Riftwarden', tag: 'Siege', role: 'Siege', ult: 'siege',
+    t1: '10 more energy every turn (Arcane Font doubled). Your Lord and your warriors within 2 tiles of her hit towers and the Nexus 25% harder', un: 'Siege Gate', ut: 'Star Gate as usual, and the stars also strike towers and the Nexus within 2 tiles of the gate: 6,800 (9,200 in mid game, 12,800 in late game), full damage even with no tank. A Nexus takes half',
+    cn: 'Collapse', t2: 'A tower struck by Siege Gate is sundered for 2 rounds: it takes 20% more damage from your side', good: 'Strong vs towers and turtles', bad: 'Weak vs Devour and Kingsfall on the warped group',
+    hint: 'Star Gate: Siege Gate. Tap a tile near enemy towers. The stars strike structures too',
+    score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
+    on: {
+      begin: l => { if (l) G.P[l.o].e += 10 },
+      hitMul: (l, u, v) => DEF(v) && G.U.includes(l) && (u === l || (!isB(u) && dist(u.pos, l.pos) <= 2)) ? 1.25 : undefined,
+      dealMul: (l, v) => l && v.msun && v.msun.o === l.o && G.round < v.msun.r ? M_SUNDER : undefined, /* Collapse: towers only */
+      ultCast: (l, k) => { mGate(l, k, { r: 2, d: 20, wall: 1 }); return true },
+      bot: (l, S1, foes) => { const defs = foes.filter(DEF), hot = foes.filter(f => !isB(f) && !isLev(f)); if (!defs.length || gang(l).length < 3 || l.hp < l.mx * .6) return;
+        const sc = k => defs.filter(b => dist(b.pos, k) <= 2).reduce((s, b) => s + (b.k === 'b_core' ? 2 : 3) + (b.hp < 20 * S * tierOf('mlord', 'ult') ? 3 : 0), 0) + hot.filter(f => dist(f.pos, k) <= 2).length * 2 - (G.U.some(v => isLev(v) && awake() && dist(v.pos, k) <= 3) ? 9 : 0);
+        const b = S1.filter(k => defs.some(d => dist(d.pos, k) <= 2)).sort((a, c) => sc(c) - sc(a))[0]; return b !== undefined && sc(b) >= 5 ? b : undefined }, /* else the race default */
+    } },
+  m_blink: { rc: 'mage', n: 'Starblade', tag: 'Carry · Assassin', role: 'Assassin', ult: 'blink',
+    t1: 'Your Lord hits warriors and Lords 25% harder', un: 'Blink Strike', ut: 'Only your Lord steps through, to a free tile within 8. One star falls on every enemy beside her: 10,200 (13,800 in mid game, 19,200 in late game) and a stun. She can still attack this turn. Towers in reach of the landing tile fire at once',
+    cn: 'Event Horizon', t2: 'Your units\' attacks hit stunned enemies 30% harder. Each enemy Blink Strike stuns heals your Lord 3,000 (path heal, at most 4,000 a round)', good: 'Strong vs backline carries and wounded Lords', bad: 'Weak vs towers and spread out armies',
+    hint: 'Star Gate: Blink Strike. Tap a free tile within 8. The star hits every enemy beside it',
+    score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .5) ? 1.5 : 0,
+    on: {
+      hitMul: (l, u, v) => (u === l && !isB(v) ? 1.25 : 1) * (topOn(l) && v.st && !isB(v) ? 1.3 : 1), /* Event Horizon: basic attacks only, never a second ult */
+      spots: l => G.t.map((x, i) => i).filter(i => G.t[i] === LAND && !at(i) && dist(i, l.pos) <= M_BLINK_R),
+      ultCast: (l, k) => { mGate(l, k, { r: 1, d: 30, self: 1 }); return true },
+      bot: (l, S1, foes) => { const d = 30 * S * tierOf('mlord', 'ult'), hot = foes.filter(f => !isB(f) && !isLev(f) && !(f.wing > 0)), defs = foes.filter(b => DEF(b) && aim(b, l));
+        const sc = k => { const n = hot.filter(f => dist(f.pos, k) === 1); if (!n.length) return -1; const dg = defs.filter(b => dist(b.pos, k) <= KIND[b.k].r).reduce((s, b) => s + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * 2, 0);
+          if (dg >= l.hp * .6) return -1; return n.reduce((s, f) => s + (f.k === 'lord' ? (f.hp <= d ? 1e6 : 40 + 40 * (1 - f.hp / f.mx)) : (KIND[f.k].p || 100) / 30 * (f.hp <= d ? 2 : 1)), 0) - 30 * dg / l.hp };
+        const b = S1.map(k => [sc(k), k]).sort((a, c) => c[0] - a[0])[0]; return b && b[0] >= 8 ? b[1] : null },
+    } },
+  m_chrono: { rc: 'mage', n: 'Chronomancer', tag: 'Support · Control', role: 'Support', ult: 'stasis',
+    t1: 'At the start of your turn the most wounded ally within 3 tiles of your Lord heals 3,000, more in mid and late game', un: 'Stasis Gate', ut: 'Star Gate with weaker stars: 4,080 (5,520 in mid game, 7,680 in late game) and a stun. Every unit that steps through gets a 4,000 shield until your next turn',
+    cn: 'Time Ward', t2: 'Casting Stasis Gate gives back 15 energy and shields your Lord for 8,000 until your next turn', good: 'Strong vs melee rushes and assassins', bad: 'Weak vs towers and true damage, which ignore shields',
+    hint: 'Star Gate: Stasis Gate. Tap where your company should appear. Each one is shielded',
+    score: me => Math.min(2, .3 * G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && u.k !== 'lord' && KIND[u.k].r <= 1).length),
+    on: {
+      begin: (l, L) => { if (l) l.mcw = 0; if (!G.U.includes(l)) return; const t = L.filter(u => u !== l && u.hp < u.mx && dist(u.pos, l.pos) <= 3).sort((a, b) => a.hp / a.mx - b.hp / b.mx)[0];
+        if (t) { const h = Math.min(Math.round(7.5 * S * tierU(t, 'hp')), t.mx - t.hp); t.hp += h; ev('heal', { u: t.id, d: h }) } },
+      round: l => { if (l && G.round >= CURSE && !built(l.o, 'b_core').length && l.mcw) l.sh = Math.max(0, (l.sh || 0) - l.mcw); if (l) l.mcw = 0 }, /* the Curse is never reduced: path shields on a Nexus-less Lord fade before it bleeds */
+      ultCast: (l, k) => { mGate(l, k, { r: 2, d: 12, sh: 10 * S }); if (topOn(l) && G.U.includes(l)) { G.P[l.o].e += 15; l.sh = Math.max(l.sh || 0, 20 * S); l.mcw = Math.max(l.mcw || 0, 20 * S); ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Time Ward' }) } return true },
+      bot: (l, S1, foes) => { const hot = foes.filter(f => !isB(f) && !isLev(f)), sc = k => hot.filter(f => dist(f.pos, k) <= 2).length * 2 + hot.filter(f => f.k === 'lord' && dist(f.pos, k) <= 2).length * 3;
+        const b = S1.filter(k => hot.some(f => dist(f.pos, k) <= 2) && !G.U.some(v => isLev(v) && awake() && dist(v.pos, k) <= 3)).sort((a, c) => sc(c) - sc(a))[0]; return b !== undefined && sc(b) >= 3 ? b : undefined }, /* the stun is the prize: a lower bar than the race default, else the default */
+    } },
 });
+/* Star Gate variants. o.r: starfall radius, o.d: damage in S x mlord ult tier, o.self: only the Lord steps through, keeps her attack and
+   trips towers in reach of the landing tile (like the Blood Gate), o.wall: the stars also hit towers and the Nexus with no untanked cut
+   (a Nexus keeps exactly NEX_NOCUT), o.sh: flat shield on every unit that stepped through (u.sh, gone at your next turn) */
+const M_BLINK_R = 8, M_SUNDER = 1.2;
+function mWall(u, v, d) { const tk = v.k === 'b_core' && (G.U.some(x => tanks(x, v, u.o)) || (dist(u.pos, v.pos) <= KIND[v.k].r && aim(v, u))); NOCUT = 1; try { return hurt(v, d * (tk ? NEX_NOCUT : 1), u.o, 1) } finally { NOCUT = 0 } } /* same rule as aWall */
+function mGate(u, k, o) { const me = u.o, tier = tierOf('mlord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), from = u.pos, c = clsOf(u);
+  const movers = o.self ? [u] : gang(u).sort((a, b) => (b === u) - (a === u)), spots = [k, ...NB[k], ...NB[k].flatMap(i => NB[i])].filter((i, n, a) => a.indexOf(i) === n && G.t[i] === LAND && !at(i));
+  const fall = G.U.filter(v => foe(u, v) && (o.wall ? !isB(v) || DEF(v) : !isB(v)) && dist(v.pos, k) <= o.r);
+  const e = EV[EV.length - 1]; if (e?.t === 'ult') { e.fall = fall.map(v => [v.id, v.pos]); if (o.self) e.hits = [[u.id, from]] }
+  for (const a of movers) { const to = spots.shift(); if (to === undefined) break; a.pos = to; if (a.load) a.load.pos = to; ev('warp', { u: a.id, k: to }); if (o.sh) { a.sh = Math.max(a.sh || 0, o.sh); if (a === u) u.mcw = Math.max(u.mcw || 0, o.sh); ev('ward', { u: a.id }) } }
+  ev('fx', { k: 'starfall', at: k, pts: fall.map(v => v.pos), warped: movers.map(a => a.id), path: G.P[me].cls });
+  let st = 0;
+  for (const v of fall) { if (!G.U.includes(v) || G.over !== null) continue;
+    if (isB(v)) { mWall(u, v, o.d * S * tier * m); if (topOn(u) && c?.ult === 'siege' && G.U.includes(v) && KIND[v.k]?.tower) { v.msun = { o: me, r: G.round + 2 }; ev('stun', { u: v.id, s: 'Sundered' }) } continue }
+    hurt(v, o.d * S * tier * m, me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }); st++ } }
+  if (o.self && G.over === null && G.U.includes(u)) { if (topOn(u) && st) healCls(u, st * 7.5 * S); u.at = Math.max(0, (u.at || 0) - 1); tripwire(u, [from, u.pos]) } }
 /* === /ASC: mage === */
 
 /* === ASC: dino === */

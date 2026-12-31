@@ -234,7 +234,20 @@ function oathLine(l, k, hits) { const me = l.o, line = kfRays(l).find(L => L.inc
 
 /* === ASC: demon === */
 Object.assign(CLS, {
-  d_tyrant: { rc: 'demon', soon: 1, n: 'Pit Tyrant', tag: 'Siege · Tank', role: 'Siege' },
+  d_tyrant: { rc: 'demon', n: 'Pit Tyrant', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, ult: 'sunder',
+    t1: 'Lord life +15%. Blood Pact heals your Lord twice as much. Her blows on structures heal her 1,200 (1,520 in late game)', un: 'Sunder', ut: 'Damnation may also strike an enemy tower within 3 tiles, never a Nexus: it loses 35% of the life it has left, with no cut for an untanked blow. Last Stand still shields it',
+    cn: 'Brimstone Presence', t2: 'Enemy towers and Nexuses within 3 tiles of your Lord hit your units 25% softer', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and flying assassins',
+    hint: 'Damnation: Sunder. Tap a red enemy or an enemy tower within 3 tiles',
+    score: me => -1.5,
+    on: {
+      kill: (l, v) => { if (l !== v && G.U.includes(l)) healCls(l, Math.round(3 * S * tierU(l, 'hp'))) }, /* the second Blood Pact share, under the path heal cap */
+      hitMul: (l, u, v) => { if (u === l && isB(v)) healCls(l, Math.round(TYR_LEECH * weapons(l)[0].d)) }, /* Infernal Hide: a Lord blow on a structure heals 20% of her base blow (880 / 1,200 / 1,520) */
+      takeMul: (l, v) => topOn(l) && G.U.includes(l) && SRC && DEF(SRC) && dist(SRC.pos, l.pos) <= 3 ? .75 : undefined, /* Brimstone Presence */
+      spots: l => [...G.U.filter(v => v.o !== l.o && !isLev(v) && !isB(v) && dist(l.pos, v.pos) <= 3), ...G.U.filter(b => sunderable(l, b))].map(v => v.pos),
+      ultCast: (l, k, hits, id) => { const b = at(k); if (id !== 'dlord' || !sunderable(l, b)) return; sunder(l, b); return true },
+      bot: (l, S1) => { const w = x => !x ? -1 : isB(x) ? (x.hp > 6 * S ? 2500 + x.hp / 10 : 500) : x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return S1.sort((a, b) => w(at(b)) - w(at(a)))[0] },
+      march: (l, foes) => G.round >= ASC_PICK && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(f => KIND[f.k]?.tower || (f.k === 'b_core' && topOn(l))) : undefined, /* push towers in mid game, the Nexus too once Brimstone wakes */
+    } },
   d_reaper: { rc: 'demon', n: 'Soul Reaper', tag: 'Carry · Assassin', role: 'Assassin', rng: 4, bounty: 100, lordPct: .3, ult: 'reap',
     t1: 'Damnation reaches 4 tiles. Every kill by your Lord pays 100 more gold', un: 'Reap Chain', ut: 'A warrior killed by Damnation passes the curse to the nearest enemy warrior within 2 tiles: below half life it dies, otherwise it takes 8,000. A Lord loses 30% of the life it has left',
     cn: 'Soul Harvest', t2: 'Every warrior Damnation kills is a Soul, up to 5. Each gives your Lord 5% more damage and 2,000 more life', good: 'Strong vs big armies and summons', bad: 'Weak vs towers and spread out warriors',
@@ -245,8 +258,26 @@ Object.assign(CLS, {
       ultAfter: (l, v, from, id) => { if (id === 'dlord' && v.k !== 'lord' && !G.U.includes(v)) reap(l, from) },
       bot: (l, S1, foes) => { const chain = x => x.k !== 'lord' && foes.some(f => f !== x && !isB(f) && f.k !== 'lord' && dist(f.pos, x.pos) <= 2) ? 3000 : 0, w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp + chain(x); return S1.sort((a, b) => w(at(b)) - w(at(a)))[0] },
     } },
-  d_covenant: { rc: 'demon', soon: 1, n: 'Covenant Warlock', tag: 'Support · Control', role: 'Support' },
+  d_covenant: { rc: 'demon', n: 'Covenant Warlock', tag: 'Support · Control', role: 'Support', ult: 'cov',
+    t1: "At the start of your turn, allies within 2 tiles of your Lord gain a 2,000 shield, more in mid and late game. Your Lord's blows poison warriors: 800 a turn for 3 turns", un: 'Blood Covenant', ut: 'Damnation strikes as usual, then your Lord heals 3,000 and allies within 3 tiles of her gain a 4,640 shield (6,080 in late game)',
+    cn: 'Mobile Throne', t2: 'Enemies within 2 tiles of your Lord deal 20% less damage to your side. Does not stack with Throne of Night', good: 'Strong vs melee rushes and assassins', bad: 'Weak vs long range poke and towers',
+    hint: 'Damnation: Blood Covenant. Tap a red enemy within 3 tiles. Allies near your Lord are shielded',
+    score: me => (built(me, 'd_sup').length ? 1 : 0) + (army(me).length >= 5 ? 1.5 : 0),
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= 2) { u.sh = Math.max(u.sh || 0, Math.round(COV_SH * tierU(u, 'hp'))); ev('ward', { u: u.id }) } },
+      hitMul: (l, u, v) => { if (u === l && !isB(v) && !isLev(v) && v.k !== 'lord') { v.psn = { n: 3, by: l.o }; ev('venom', { u: v.id }) } },
+      ultCast: (l, k, hits, id) => { if (id === 'dlord') covenant(l) }, /* falls through to the normal Damnation */
+      takeMul: (l, v, by) => topOn(l) && G.U.includes(l) && SRC && SRC.k && !isB(SRC) && SRC.o === by && dist(SRC.pos, l.pos) <= 2 && weak(SRC) === 1 ? .8 : undefined, /* Mobile Throne; Throne of Night (x0.7 on the blow) wins instead */
+    } },
 });
+/* Pit Tyrant: Sunder takes 35% of a tower's life left. The blow skips the untanked cut (NOCUT); Last Stand's 40% cut and shield still apply. Never a Nexus */
+const SUNDER = .35, TYR_LEECH = .2;
+const sunderable = (l, b) => !!b && !!KIND[b.k]?.tower && b.o >= 0 && b.o !== l.o && dist(l.pos, b.pos) <= 3;
+function sunder(l, b) { say(`${name(l)} sundered ${name(b)}`); NOCUT = 1; try { hurt(b, Math.ceil(b.hp * SUNDER), l.o, 0, 0, 'Sundered') } finally { NOCUT = 0 } }
+/* Covenant Warlock: Hell's Bulwark shields 2,000 x life tier, Blood Covenant shields 3,200 x ult tier. Shields go on warriors only (a Lord's shield would soak the Curse) */
+const COV_SH = 5 * S, COV_HEAL = 7.5 * S;
+function covenant(l) { const me = l.o, sh = Math.round(8 * S * tierOf('dlord', 'ult')); healCls(l, COV_HEAL);
+  for (const a of army(me)) if (a !== l && dist(a.pos, l.pos) <= 3) { a.sh = Math.max(a.sh || 0, sh); ev('ward', { u: a.id }) } say(`${name(l)} sealed a blood covenant`) }
 /* Reap Chain: the warrior Damnation killed passes the curse to the nearest enemy warrior within 2 tiles of where it stood */
 function reap(u, from) { soul(u); const t = G.U.filter(x => x.o >= 0 && x.o !== u.o && !isB(x) && x.k !== 'lord' && !(x.wing > 0) && dist(x.pos, from) <= 2).sort((a, b) => dist(a.pos, from) - dist(b.pos, from) || a.hp - b.hp)[0]; if (!t) return;
   ev('atk', { u: u.id, v: t.id, far: true, fx: 'scream', from, to: t.pos, crit: 0 }); say(`The curse leaps to ${name(t)}`);

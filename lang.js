@@ -1,6 +1,6 @@
 /* Blood Isles language layer.
    English is the source text everywhere. For another language, lang-<code>.js fills I18N.pack:
-   - data: names and texts for the KIND, RACE, ULT and GOODS tables, applied once core.js has loaded
+   - data: names and texts for the KIND, RACE, ULT, GOODS and CLS tables, applied once core.js has loaded
    - text: exact English strings shown on screen and their translation
    - re:   [RegExp, replacement string or function] for strings with numbers or names in them
    - html: whole blocks of markup to swap, keyed by element id (the Rules, for example)
@@ -17,7 +17,7 @@ const I18N = (() => {
   const doText = n => { if (skip(n.parentElement)) return; const o = I.t(n.data); if (o !== n.data) n.data = o };
   const doEl = el => { if (skip(el)) return; for (const a of ATTR) if (el.hasAttribute?.(a)) { const v = el.getAttribute(a), o = I.t(v); if (o !== v) el.setAttribute(a, o) } if (el.id && I.pack.html[el.id] && !el.dataset.i18n) { el.dataset.i18n = 1; el.innerHTML = I.pack.html[el.id] } };
   const walk = root => { if (root.nodeType === 3) return doText(root); if (root.nodeType !== 1) return; doEl(root); const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) n.nodeType === 3 ? doText(n) : doEl(n) };
-  I.data = () => { const D = I.pack?.data; if (!D) return; const T = { KIND, RACE, ULT, GOODS }; for (const tb in D) { const X = T[tb]; if (!X) continue; for (const k in D[tb]) if (X[k]) Object.assign(X[k], D[tb][k]) } I.pack.after?.() };
+  I.data = () => { const D = I.pack?.data; if (!D) return; const T = { KIND, RACE, ULT, GOODS, ...(typeof CLS !== 'undefined' ? { CLS } : {}) }; /* CLS: Lord Ascendancy paths */ for (const tb in D) { const X = T[tb]; if (!X) continue; for (const k in D[tb]) if (X[k]) Object.assign(X[k], D[tb][k]) } I.pack.after?.() };
   I.start = () => { const P = I.pack; if (!P) return; document.documentElement.lang = I.lang; if (P.title) document.title = P.title; walk(document.body);
     new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') doText(m.target); else if (m.type === 'attributes') doEl(m.target); else m.addedNodes.forEach(walk) } }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTR }) };
   /* the language picker: on the title screen and in Settings */

@@ -124,6 +124,79 @@ const phaseOf = r => r >= PHASE_AT[1] ? 2 : r >= PHASE_AT[0] ? 1 : 0;
 const tierOf = (k, stat, ph) => (TIER.k[k]?.[stat] || (k in ULT ? TIER.k.lord?.[stat] : 0) || TIER.role[KIND[k]?.role]?.[stat] || TIER.all[stat])[ph ?? phaseOf(G.round)];
 const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, ph);
 const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
+/* === RACE: mech === */
+/* Kilnforged, steam war engines (research/new-races-proposal-gemini.md 2.5; what was built: research/race-mech.md). Unit prefix k_, Lord klord.
+   Siege Pistons: a unit that attacks before it walks this turn is braced: that blow x1.3 and a shield (u.ksh) until your next turn.
+   u.ksh is the race's own shield: it soaks blows like u.sh but never the Curse, and tower and Nexus shots (true damage) pass it */
+Object.assign(RACE, { mech: { n: 'Kilnforged', one: 'Kilnforged', t: 'Steam war engines from the black forge', pas: 'Siege Pistons', pt: 'No poison. A unit that attacks before it walks is braced: 30% more damage and a 1,600 shield until your next turn, more in mid and late game' } });
+{ const K0 = {
+  b_kiln: { n: 'Dynamo Foundry', b: 1, sig: 1, rc: 'mech', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, kiln: 1, t: '10 more energy every turn. When you roll it burns 20 energy to Overclock: this turn every unit walks 2 more tiles and reaches 1 tile further' },
+  b_tw_k: { n: 'Rivet-Cannon Bunker', b: 1, tower: 1, rc: 'mech', p: 250, max: 2, hp: 75, d: 4.5, r: 3, fx: 'gun', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  k_sup: { n: 'Boiler Welder', role: 'Support', rc: 'mech', p: 190, f: 19, hp: 18, d: 3, r: 1, weld: 2, t: 'At the start of your turn it welds allies within 2 tiles for 2,000 (more in mid and late game) and repairs your towers within 2 tiles for 1,200' },
+  k_mid: { n: 'Harpoon Winch-Rig', role: 'Mid', rc: 'mech', p: 300, f: 30, hp: 19, d: 6, r: 3, fx: 'gun', harpoon: 1, t: 'Harpoons what it hits. Until your next turn the target cannot walk more than 3 tiles from the rig, and braced units hit it 15% harder' },
+  k_carry: { n: 'Walking Siege-Mortar', role: 'Carry', rc: 'mech', p: 450, f: 45, hp: 13, d: 9, r: 5, cr: 0.15, fx: 'fire', shrap: 1, t: 'Shells from 5 tiles. Braced, it reaches 6 tiles and the shrapnel hits every enemy beside the target for 40%' },
+  k_tank: { n: 'Boiler Mastodon', role: 'Tank', rc: 'mech', p: 440, f: 44, hp: 78, d: 7, r: 1, arm: 2, bulwark: 1, t: 'A walking furnace in plate. Every hit on it deals 800 less. Allies beside it gain 400 armor' },
+  k_jung: { n: 'Saw-Wheel Prowler', role: 'Jungle', rc: 'mech', p: 110, f: 11, hp: 9, d: 4, r: 1, spd: 2, grind: 1, t: 'Runs twice the roll. Every jungle beast or enemy warrior it kills feeds 10 energy to your furnaces' },
+};
+for (const x of Object.values(K0)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= S } Object.assign(KIND, K0) }
+SKIN.mech = 'klord'; ULTK.mech = 'klord'; LORDS.push('klord');
+ULT.klord = { n: 'Ironclad Barrage', t: 'Shell any tile within 6. It and the 4 tiles beside it with the most enemies take 5,600 (8,120 in mid game, 10,640 in late game). Those 5 tiles boil with slag for 2 rounds: enemies pay 2 walk to cross each one. Your units within 3 tiles of your Lord lock their pistons: a 2,000 shield (2,900, 3,800), and braced this turn even after walking' };
+TIER.k.klord = { hp: [1.05, 1.47, 1.89] }; /* heavy iron frame: 42,000 / 58,800 / 75,600 */
+/* K_BRACE: braced blow, K_SH: brace shield x life phase, K_ULT: barrage x S x ult tier, K_LOCK: ult shield x ult tier, K_R: barrage reach, K_AREA: tiles shelled,
+   K_SLAG: rounds the slag lasts, K_ANC: harpooned target vs braced blows, K_ANC_R: harpoon leash, K_SHRAP: mortar splash, K_WELD: weld heal x life tier,
+   K_FIX: tower repair, K_GRIND: energy per Prowler kill, K_KILN: Foundry energy, K_OVER: Overclock cost, K_WALL: Bulwark armor, K_LEGS: Turbine Legs walk */
+const K_BRACE = 1.3, K_SH = 4 * S, K_ULT = 14, K_LOCK = 5 * S, K_R = 6, K_AREA = 5, K_SLAG = 2, K_ANC = 1.15, K_ANC_R = 3, K_SHRAP = .4, K_WELD = 5 * S, K_FIX = 3 * S, K_GRIND = 10, K_KILN = 10, K_OVER = 20, K_WALL = 1 * S, K_LEGS = 2;
+const isK = u => !!u && u.o >= 0 && !KIND[u.k]?.b && G.P[u.o]?.rc === 'mech';
+/* braced: no walk yet this turn, or pistons locked by the ult, or (Boiler Executioner) the Lord walked 2 tiles or less */
+const kStill = u => isK(u) && (!u.mv || !!u.klk || (u.k === 'lord' && clsOf(u)?.ult === 'rail' && u.mv <= K_LEGS));
+const kOver = u => u.o >= 0 && G.turn === u.o && G.P[u.o]?.kov === G.round; /* Overclock: this turn only */
+const kReach = u => isK(u) ? (u.k === 'lord' ? 1 : 0) + (KIND[u.k].shrap && kStill(u) ? 1 : 0) + (kOver(u) ? 1 : 0) : 0; /* steam rivet gun r 2, braced mortar r 6, Overclock +1 */
+const kFx = u => u.k === 'lord' && isK(u) ? 'gun' : undefined;
+const kArmor = u => isK(u) && army(u.o).some(t => t !== u && KIND[t.k].bulwark && dist(t.pos, u.pos) === 1) ? K_WALL : 0; /* Blast Bulwark, never stacks */
+const kPsn = v => G.P[v.o]?.rc === 'mech' && v.o >= 0; /* poison does not take on iron */
+const kAnc = v => !!v.kanc && (G.round < v.kanc.r || (G.round === v.kanc.r && G.turn < v.kanc.t));
+const kHold = (u, k) => { if (!kAnc(u)) return true; const r = unit(u.kanc.id); return !r || dist(k, r.pos) <= K_ANC_R }; /* Anchor Harpoon leash */
+/* Boiling Slag: enemy slag tiles cost 2 walk. Flyers pass over */
+const kSlowSet = u => !G.slag?.length || isFly(u) || isB(u) ? null : new Set(G.slag.filter(s => s.o !== u.o && G.P[s.o]?.alive).map(s => s.k));
+const kCost = (u, path) => { const s = kSlowSet(u); return path.length - 1 + (s ? path.slice(1).filter(k => s.has(k)).length : 0) };
+const kShield = (u, n) => { u.ksh = Math.max(u.ksh || 0, Math.round(n)); ev('ward', { u: u.id }) };
+/* the barrage area: the tile and its 4 neighbours holding the most enemies (like the Star Spire's 3) */
+const kFoeAt = (k, me) => { const x = at(k); return !!x && x.o !== me && (!isLev(x) || awake()) };
+const kArea = (k, me) => [k, ...NB[k].filter(x => G.t[x] !== VOID).sort((a, b) => kFoeAt(b, me) - kFoeAt(a, me))].slice(0, K_AREA);
+const kSpots = u => G.t.map((x, i) => i).filter(i => G.t[i] !== VOID && G.t[i] !== WALL && dist(i, u.pos) <= K_R && kArea(i, u.o).some(k => kFoeAt(k, u.o)));
+const kHits = (u, k) => { const A = kArea(k, u.o); return G.U.filter(v => foe(u, v) && A.includes(v.pos)) };
+/* auras as the turn opens: brace shields and locks end, stunned units are noted (Aegis Dome frees them), Arc Weld, the owner's old slag cools */
+function kAuras(me, L) {
+  if (G.P[me]?.rc !== 'mech') return;
+  G.slag = (G.slag || []).filter(s => G.P[s.o]?.alive && !(s.o === me && G.round >= s.r));
+  for (const u of mine(me)) { u.ksh = 0; delete u.klk; if (!isB(u) && u.mv >= 99 && u.at >= 99) u.kst = 1; else delete u.kst }
+  for (const s of L) { const w = KIND[s.k]?.weld; if (!w) continue;
+    for (const u of L) if (u !== s && dist(u.pos, s.pos) <= w && u.hp < u.mx) { const h = Math.min(Math.round(K_WELD * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
+    for (const b of mine(me)) if (KIND[b.k]?.tower && dist(b.pos, s.pos) <= w && b.hp < b.mx) { const h = Math.min(K_FIX, b.mx - b.hp); b.hp += h; ev('heal', { u: b.id, d: h }) } } }
+/* after a blow lands: shrapnel (braced mortar), the harpoon, the brace shield. dmg(m) is attack()'s own damage roll */
+function kHit(u, v, kb, dmg) { const me = u.o;
+  if (kb && KIND[u.k].shrap) for (const o of G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1)) if (G.over === null && G.U.includes(o)) hurt(o, dmg(K_SHRAP), me, 1);
+  if (KIND[u.k].harpoon && G.U.includes(v) && !isB(v) && !isLev(v)) { v.kanc = { id: u.id, r: G.round + 1, t: G.turn }; ev('stun', { u: v.id, s: 'Harpooned' }) }
+  if (kb && G.U.includes(u)) kShield(u, K_SH * TIER.all.hp[phaseOf(G.round)] * (clsOf(lordOf(me))?.ult === 'dome' ? K_CONDUIT : 1)) }
+/* Scrap Grinder: a Prowler's kill of a jungle beast or an enemy warrior feeds the furnaces */
+function kKill(v, by) { if (SRC && KIND[SRC.k]?.grind && SRC.o === by && v.k !== 'lord' && !isB(v)) G.P[by].e += K_GRIND }
+/* Dynamo Foundry Overclock: once a turn, on the first roll after round 1 */
+function kOverclock(b, me) { const p = G.P[me]; if (p.e < K_OVER || p.kov === G.round) return; b.at = 1; p.e -= K_OVER; p.kov = G.round; say(`${p.n}'s Dynamo Foundry overclocked the warband`); ev('fx', { k: 'overclock', at: b.pos, p: me }) }
+/* Ironclad Barrage: o.cut scales the blow, o.all locks every engine on the map, o.sh is the lock shield (x S x ult tier) */
+function kBarrage(u, k, hits, id, o = {}) { const me = u.o, A = kArea(k, me), e = zUltEv(); if (e) e.area = A;
+  const d = K_ULT * S * (o.cut || 1) * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u);
+  for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const from = v.pos, m = clsHook(u, 'ultHit', v, id) || {}; NOCUT = m.nocut ? 1 : 0;
+    try { hurt(v, d + (m.add || 0), me, 1) } finally { NOCUT = 0 } if (G.over === null) clsHook(u, 'ultAfter', v, from, id) }
+  if (G.over !== null) return;
+  for (const t of A) G.slag = [...(G.slag || []).filter(s => s.k !== t), { k: t, o: me, r: G.round + K_SLAG }];
+  kLock(u, o.all ? army(me) : army(me).filter(a => dist(a.pos, u.pos) <= 3), (o.sh || K_LOCK) * tierOf(id, 'ult')) }
+function kLock(u, L, sh) { for (const a of L) { a.klk = 1; kShield(a, sh) } if (L.length) say(`${name(u)} locked the pistons of ${L.length} engines`) }
+/* bots: the barrage tile worth the most. Structures count at the untanked cut unless nocut, Lords and kills weigh more */
+function kBot(l, S1, nocut) { const me = l.o, d = K_ULT * S * tierOf('klord', 'ult') * (clsOf(l)?.ult === 'dome' ? K_DOME : 1),
+    val = k => kHits(l, k).reduce((s, v) => { const dd = isB(v) ? (nocut ? (v.k === 'b_core' ? NEX_NOCUT : 1) : G.U.some(x => tanks(x, v, me)) ? 1 : UNTANKED) * d : d, kill = dd >= v.hp && !isB(v);
+      return s + Math.min(dd, Math.max(0, v.hp)) * (v.k === 'lord' ? 1.6 : DEF(v) ? 1.2 : isCreep(v) ? .3 : 1) + (kill ? (v.k === 'lord' ? 1e7 : (KIND[v.k]?.p || 50) * 10) : 0) }, 0);
+  return S1.map(k => [val(k), k]).sort((a, b) => b[0] - a[0] || dist(a[1], l.pos) - dist(b[1], l.pos))[0]?.[1] }
+/* === END RACE: mech === */
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
 const WING_DODGE = [.9, .8, .7], RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
@@ -608,6 +681,65 @@ function moonHit(l, v) { const e = EV[EV.length - 1], me = e && e.t === 'atk' &&
   else if (l.ecl === 2) { l.ecl = 0; if (me && !me.crit) { me.crit = 1; m *= CRIT } }
   return m }
 /* === /ASC: fairy === */
+
+/* === ASC: mech === */
+/* Kilnforged paths, research/new-races-proposal-gemini.md 2.5 (K1-K3). Departures are listed in research/race-mech.md */
+Object.assign(CLS, {
+  k_siege: { rc: 'mech', n: 'Foundry Breaker', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, arm: 1.25 * S, ult: 'bust',
+    t1: 'Lord life +15%, armor 800 -> 1,300', un: 'Bunker Buster', ut: 'The barrage hits towers and the Nexus in full even with no tank (a Nexus takes half). A tower it hits is choked with soot for 2 rounds: its shots on your units deal 30% less',
+    cn: 'Hydraulic Ram', t2: 'Your units hit structures 35% harder with braced blows', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and flyers that never come to the guns',
+    hint: 'Ironclad Barrage: Bunker Buster. Tap a red tile within 6. Structures take full damage',
+    score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
+    on: {
+      ultHit: (l, v, id) => id === 'klord' && isB(v) ? { nocut: 1 } : undefined, /* a Nexus keeps NEX_NOCUT */
+      ultAfter: (l, v, from, id) => { if (id === 'klord' && G.U.includes(v) && KIND[v.k]?.tower) { v.kjam = { o: l.o, r: G.round + 2 }; ev('stun', { u: v.id, s: 'Choked' }) } },
+      takeMul: (l, v) => SRC && DEF(SRC) && SRC.kjam?.o === l.o && G.round < SRC.kjam.r ? K_JAM : undefined, /* soot: towers only, still true damage */
+      hitMul: (l, u, v) => topOn(l) && isB(v) && u.kb ? K_RAM : undefined, /* Hydraulic Ram */
+      bot: (l, S1) => kBot(l, S1, 1) ?? null,
+      march: (l, foes) => { const D = foes.filter(DEF); return topOn(l) && D.length && army(l.o).length >= 4 && l.hp > l.mx * .65 ? D : undefined }, /* late: a healthy Breaker with an army walks on enemy structures */
+    } },
+  k_assassin: { rc: 'mech', n: 'Boiler Executioner', tag: 'Carry · Assassin', role: 'Assassin', ult: 'rail',
+    t1: 'Your Lord stays braced after walking up to 2 tiles, and lands a critical hit 30% of the time', un: 'Rail-Slug', ut: 'The barrage becomes one straight slug up to 8 tiles: every enemy in the line takes 8,000 (11,600 in mid game, 15,200 in late game), and the first ignores armor. No slag. Your units within 3 still lock their pistons',
+    cn: 'Meltdown Protocol', t2: 'Once a turn, when your Lord attacks with 15 energy or more, she burns 15 energy and fires again for 60% more damage', good: 'Strong vs lone Lords and backline carries', bad: 'Weak vs crowds, towers and energy starvation',
+    hint: 'Ironclad Barrage: Rail-Slug. Tap a red line, up to 8 tiles. The first enemy hit ignores armor',
+    score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6) ? 1.5 : 0,
+    on: {
+      hitMul: (l, u, v) => u === l ? kRailHit(l, v) : undefined,
+      spots: l => kRails(l).filter(L => G.U.some(v => foe(l, v) && L.includes(v.pos))).flat(),
+      ultCast: (l, k, hits, id) => { if (id !== 'klord') return; kRail(l, k); return true },
+      bot: (l, S1) => { const R1 = kRails(l), t = tierOf('klord', 'ult'), val = L => kRailHits(l, L).reduce((s, v, i) => { const d = K_RAIL * S * t * (isB(v) ? UNTANKED : 1) + (i ? 0 : armor(v)), k = d >= v.hp && !isB(v);
+          return s + Math.min(d, Math.max(0, v.hp)) * (v.k === 'lord' ? 2 : 1) + (k ? (v.k === 'lord' ? 1e6 : (KIND[v.k]?.p || 50) * 20) : 0) }, 0);
+        return S1.sort((a, b) => val(R1.find(L => L.includes(b))) - val(R1.find(L => L.includes(a))))[0] },
+      march: (l, foes) => { const w = foes.filter(f => f.k === 'lord' && G.U.includes(f) && f.hp < f.mx * .5 && dist(f.pos, l.pos) <= 9); return l.hp > l.mx * .6 && w.length ? w : undefined }, /* hunt a wounded Lord nearby */
+    } },
+  k_support: { rc: 'mech', n: 'Master Boilermaker', tag: 'Support · Control', role: 'Support', ult: 'dome',
+    t1: 'Brace shields are 50% thicker (2,400, more in mid and late game). 10 more energy every turn', un: 'Aegis Dome', ut: 'The barrage falls at 60%: 3,360 (4,872 in mid game, 6,384 in late game). Every engine of yours on the map locks its pistons with a 3,200 shield (4,640, 6,080) and shakes off a stun',
+    cn: 'Automated Turret Grid', t2: 'Your towers gain 25% more life. At the start of your turn each of them shields allies within 2 tiles for 2,000', good: 'Strong vs burst, stuns and long fights', bad: 'Weak vs true damage and armies that never engage',
+    hint: 'Ironclad Barrage: Aegis Dome. Tap a red tile within 6. Every engine of yours is shielded',
+    score: me => (built(me, 'k_sup').length ? 1 : 0) + (army(me).length >= 5 ? 1 : 0),
+    on: {
+      begin: (l, L) => { if (!l) return; G.P[l.o].e += K_CONDUIT_E; if (!topOn(l)) return; const T = mine(l.o).filter(b => KIND[b.k]?.tower);
+        for (const b of T) if (!b.kgrid) { b.kgrid = 1; const n = Math.round(b.mx * (K_GRID - 1)); b.mx += n; b.hp += n }
+        for (const a of L) if (T.some(b => dist(b.pos, a.pos) <= 2)) kShield(a, K_GRID_SH) },
+      ultCast: (l, k, hits, id) => { if (id !== 'klord') return; kBarrage(l, k, hits, id, { cut: K_DOME, all: 1, sh: 8 * S });
+        for (const a of army(l.o)) if (a !== l && (a.kst || a.st)) { a.kst = 0; a.st = 0; if (a.mv >= 99 && a.at >= 99) { a.mv = 0; a.at = 0 } ev('stun', { u: a.id, s: 'Freed' }) } return true },
+      bot: (l, S1) => kBot(l, S1) ?? null,
+    } },
+});
+const K_CONDUIT = 1.5, K_CONDUIT_E = 10, K_DOME = .6, K_RAIL = 20, K_RAIL_R = 8, K_MELT = 1.6, K_MELT_E = 15, K_RAM = 1.35, K_JAM = .7, K_GRID = 1.25, K_GRID_SH = 5 * S, K_CRIT = .3;
+/* Rail-Slug lines: the six straight lines from the Lord, 8 tiles long; the enemies in a line, nearest first */
+const kRails = l => rays(l.pos).map(L => L.slice(0, K_RAIL_R));
+const kRailHits = (l, L) => G.U.filter(v => foe(l, v) && L.includes(v.pos)).sort((a, b) => L.indexOf(a.pos) - L.indexOf(b.pos));
+function kRail(u, k) { const me = u.o, L = kRails(u).find(x => x.includes(k)) || [], H = kRailHits(u, L), t = tierOf('klord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), e = zUltEv();
+  if (e) { e.line = L; e.reach = Math.max(0, ...H.map(v => L.indexOf(v.pos) + 1)); e.hits = H.map(v => [v.id, v.pos]); e.area = null; e.rail = 1 }
+  H.forEach((v, i) => { if (G.over === null && G.U.includes(v)) hurt(v, K_RAIL * S * t * m + (i ? 0 : armor(v)), me, 1) }); /* the first ignores armor (added back like Damnation) */
+  if (G.over === null) kLock(u, army(me).filter(a => dist(a.pos, u.pos) <= 3), K_LOCK * t) }
+/* Turbine Legs: crit 20% -> 30% (a non-crit becomes a crit with chance 0.1 / 0.8, upgrading the 'atk' event like Riposte). Meltdown Protocol: x1.6, 15 energy, once a turn */
+function kRailHit(l, v) { const e = duelEv(l); let m = 1;
+  if (e && !e.crit && Math.random() < (K_CRIT - KIND.lord.cr) / (1 - KIND.lord.cr)) { e.crit = 1; m *= CRIT }
+  const p = G.P[l.o]; if (topOn(l) && p.e >= K_MELT_E && l.kmd !== G.round) { p.e -= K_MELT_E; l.kmd = G.round; m *= K_MELT; ev('stun', { u: l.id, s: 'Meltdown' }) }
+  return m }
+/* === /ASC: mech === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -682,13 +814,14 @@ const netWorth = i => { const p = G.P[i]; let w = p.g; for (const u of mine(i)) 
 const income = i => { const live = G.P.map((p, j) => j).filter(j => G.P[j].alive), n = live.length; if (n < 2 || !G.P[i].alive) return PAY;
   const w = netWorth(i), below = live.filter(j => netWorth(j) > w).length, same = live.filter(j => netWorth(j) === w).length;
   const rank = below + (same - 1) / 2; return Math.round(PAY + STEP * (rank - (n - 1) / 2)) };
-const foodIn = i => 20 + (G.P[i].rc === 'human' ? 10 : 0) + built(i, 'b_farm').length * 30, powerIn = i => (G.P[i].rc === 'mage' ? 10 : 0) + built(i, 'b_power').length * 15;
+const foodIn = i => 20 + (G.P[i].rc === 'human' ? 10 : 0) + built(i, 'b_farm').length * 30, powerIn = i => (G.P[i].rc === 'mage' ? 10 : 0) + built(i, 'b_power').length * 15 + built(i, 'b_kiln').length * K_KILN; /* RACE: mech, Dynamo Foundry */
 /* what the warband does for itself as its turn opens */
 function auras(me) {
   const L = army(me);
   for (const s of L) { const x = KIND[s.k]; for (const u of L) { if (u === s) continue; const d = dist(s.pos, u.pos);
     if (x.heal && d <= x.heal && u.hp < u.mx) { const h = Math.min(Math.round(6 * S * tierU(u, 'hp')), u.mx - u.hp); /* heals and shields grow with the phase tier of the one who receives them */ u.hp += h; ev('heal', { u: u.id, d: h }) }
     if (x.ward && d <= x.ward) { u.sh = Math.round(8 * S * tierU(u, 'hp')); ev('ward', { u: u.id }) } } }
+  kAuras(me, L); /* RACE: mech */
   clsHook(me, 'begin', L); /* path auras as the turn opens */
 }
 /* towers and the Nexus fire once a round, as their owner's turn opens, and at once on any enemy that walks into range (tripwire).
@@ -735,6 +868,7 @@ function begin(first) {
   G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
   auras(me); fountains(); raids(me); towers(me); shrines(me);
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
+  for (const u of [...mine(me)]) if (u.psn && kPsn(u)) delete u.psn; /* RACE: mech, no poison */
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
   if (!p.alive && G.over === null) endTurn();
 }
@@ -751,7 +885,7 @@ const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.
 const roll = () => { if (G.roll || G.over !== null || needAsc(G.turn)) return false; /* choose your path first */ G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
 const moreWhy = () => { const p = cur(); return !G.roll ? 'Roll first' : swings() >= DICE_TURN ? `Already ${DICE_TURN} dice this turn` : (p.dice || 0) >= DICE_GAME ? `All ${DICE_GAME} extra dice of this game are used` : !p.inv.die ? 'No Cursed Die left' : '' };
 const reroll = () => { const p = cur(); if (moreWhy() || G.over !== null) return false; p.inv.die--; p.dice = (p.dice || 0) + 1; const n = throwDie(); say(`${p.n} threw another die and got ${n}. Total ${G.roll}`); return true };
-const speed = u => KIND[u.k].walk || G.roll * (KIND[u.k].spd || 1) + (rcOf(u) === 'fish' ? 1 : 0);
+const speed = u => KIND[u.k].walk || G.roll * (KIND[u.k].spd || 1) + (rcOf(u) === 'fish' ? 1 : 0) + (kOver(u) ? 2 : 0); /* RACE: mech, Overclock */
 const left = u => G.roll && !isB(u) ? Math.max(0, speed(u) - u.mv) : 0;
 /* the 15 floor tiles nearest to the throne */
 const darkTiles = p => new Set(G.t.map((x, k) => k).filter(k => k !== p && G.t[k] !== VOID).sort((a, b) => dist(a, p) - dist(b, p) || a - b).slice(0, 15));
@@ -765,6 +899,7 @@ function wake() {
   for (const b of mine(me)) {
     if (b.at) continue;
     if (b.k === 'b_dragon' && lastDie() >= 5 && !peace() && p.e >= SHOT) { const L = lines(b.pos).sort((x, y) => worth(y, me) - worth(x, me))[0]; if (!worth(L, me)) continue; b.at = 1; p.e -= SHOT; say(`${p.n}'s dragon breathed fire`); ev('big', { s: 'Dragonfire', d: `${p.n}'s Dragon Keep burns the hall` }); blast(b.pos, L, 12.5, me) }
+    if (KIND[b.k].kiln && !peace()) kOverclock(b, me); /* RACE: mech */
     if (b.k === 'b_den') { b.at = 1; let n = 0; while (n < lastDie() && mine(me).filter(u => u.wild).length < HIVE_CAP) { const k = nearFree(b); if (k === undefined) break; const u = add('a_jung', me, k); u.wild = 1; u.mv = 99; u.at = 99; ev('spawn', { u: u.id }); n++ } if (n) say(`${n} Skitterlings hatched for ${p.n}`) }
   }
 }
@@ -773,14 +908,14 @@ const spireArea = k => [k, ...NB[k].filter(x => G.t[x] !== VOID).sort((a, b) => 
 function shoot(b, k) { if (!spireReady(b) || G.t[k] === VOID) return false; b.at = 1; b.cd = G.round + 2; cur().e -= SHOT; say(`${cur().n}'s Star Spire struck`); blast(b.pos, spireArea(k), 5, G.turn); return true }
 const isFly = u => !isLev(u) && (KIND[u.k].fly || u.wing > 0);
 function reach(u) {
-  const max = left(u), from = new Map([[u.pos, null]]); let edge = [u.pos];
-  for (let s = 0; s < max; s++) { const nx = []; for (const k of edge) for (const m of NB[k]) { if (from.has(m)) continue; const x = at(m); if (x && x.o !== u.o) continue; if (G.t[m] !== LAND && !(G.t[m] === SEA && swim(u))) continue; from.set(m, k); nx.push(m) } edge = nx }
+  const max = left(u), from = new Map([[u.pos, null]]), slow = kSlowSet(u); let edge = [u.pos], wait = []; /* RACE: mech, Boiling Slag: a slow tile is reached one step late */
+  for (let s = 0; s < max; s++) { const nx = wait; wait = []; for (const k of edge) for (const m of NB[k]) { if (from.has(m)) continue; const x = at(m); if (x && x.o !== u.o) continue; if (G.t[m] !== LAND && !(G.t[m] === SEA && swim(u))) continue; if (slow?.has(m)) { if (s + 2 <= max) { from.set(m, k); wait.push(m) } continue } from.set(m, k); nx.push(m) } edge = nx }
   return from;
 }
-const canGo = u => { if (!left(u)) return []; const f = reach(u); return [...f.keys()].filter(k => k !== u.pos && !at(k)) };
+const canGo = u => { if (!left(u)) return []; const f = reach(u); return [...f.keys()].filter(k => k !== u.pos && !at(k) && kHold(u, k)) }; /* RACE: mech, kHold: harpoon leash */
 function move(u, k) {
   if (!left(u) || !canGo(u).includes(k)) return false; const f = reach(u), path = []; for (let x = k; x !== null; x = f.get(x)) path.unshift(x);
-  ev('move', { u: u.id, path }); u.pos = k; u.mv += path.length - 1; if (u.load) u.load.pos = k; tripwire(u, path); if (!G.U.includes(u)) return true;
+  ev('move', { u: u.id, path }); u.pos = k; u.mv += kCost(u, path); /* RACE: mech, slag costs 2 */ if (u.load) u.load.pos = k; tripwire(u, path); if (!G.U.includes(u)) return true;
   const i = G.chest.indexOf(k);
   if (i >= 0) { G.chest.splice(i, 1); const p = G.P[u.o], x = R(10); let s; if (x < 6) { const g = 60 + R(5) * 20; p.g += g; s = `${g} gold` } else { const it = ['die', 'potion', 'potion', 'die'][x - 6]; p.inv[it] += GOODS[it].inv; s = GOODS[it].n } ev('chest', { k, s }); say(`${p.n} found ${s}`) }
   return true;
@@ -789,10 +924,10 @@ function move(u, k) {
 const near = (u, key) => G.U.some(s => s !== u && s.o === u.o && !isLev(s) && KIND[s.k][key] && dist(s.pos, u.pos) <= KIND[s.k][key]);
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0), fx: KIND[u.k].fx }];
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + kReach(u), fx: KIND[u.k].fx || kFx(u) }]; /* RACE: mech, kReach / kFx */
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
-const armor = u => isLev(u) ? 0 : (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0);
+const armor = u => isLev(u) ? 0 : (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0) + kArmor(u); /* RACE: mech, Blast Bulwark */
 /* Fae Grace: a Glade Queen Lord lifts it for warriors within 2 tiles */
 const dodgeOf = v => { const l = lordOf(v.o), c = clsOf(l); return c?.dodge && G.U.includes(l) && dist(l.pos, v.pos) <= 2 ? c.dodge : .25 };
 const peace = () => G.round === 1;
@@ -807,6 +942,7 @@ function hurt(v, d, by, par, crit, lbl, tru) {
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
   if (!tru && v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
   if (!tru && v.fort?.sh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
+  if (!tru && v.ksh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.ksh, d); v.ksh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 } /* RACE: mech, brace shield: never the Curse */
   if (by >= 0 && by !== v.o && G.P[by]) G.P[by].dmg = (G.P[by].dmg || 0) + Math.min(d, Math.max(0, v.hp)); /* damage dealt, for the Stats graphs */
   v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0) kill(v, by);
   else if (DEF(v) && !v.forted && by >= 0 && by !== v.o && v.hp < FORT_AT * v.mx) fortify(v); /* only an enemy's blow wakes Last Stand, never the Curse */
@@ -817,7 +953,7 @@ function kill(v, by) {
   if (!G.U.includes(v)) return; G.U.splice(G.U.indexOf(v), 1); ev('die', { u: v.id }); say(by >= 0 ? `${G.P[by].n} killed ${name(v)}` : `${name(v)} perished`);
   if (isLev(v)) { if (by >= 0) { G.P[by].g += BOUNTY; for (const u of army(by)) { u.x2 = 1; if (u.load) u.load.x2 = 1 } ev('big', { s: `${G.P[by].n} slew Seraphine`, d: '1,000 gold. Every warrior they have on the field now strikes twice as hard' }) } return }
   if (isCreep(v)) { const c = (G.camps || []).find(c => c.k === v.camp); if (c) c.back = G.round + CREEP_BACK }
-  if (by >= 0 && by !== v.o) { G.P[by].kills++; G.P[by].g += reward(v); if (SRC?.k === 'lord' && SRC.o === by) G.P[by].g += clsOf(SRC)?.bounty || 0; clsHook(by, 'kill', v); if (G.P[by].rc === 'demon') { const l = lordOf(by); if (l && l !== v && l.hp < l.mx && l.hp > 0) { const h = Math.min(Math.round(3 * S * tierU(l, 'hp')), l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) } } }
+  if (by >= 0 && by !== v.o) { kKill(v, by); /* RACE: mech */ G.P[by].kills++; G.P[by].g += reward(v); if (SRC?.k === 'lord' && SRC.o === by) G.P[by].g += clsOf(SRC)?.bounty || 0; clsHook(by, 'kill', v); if (G.P[by].rc === 'demon') { const l = lordOf(by); if (l && l !== v && l.hp < l.mx && l.hp > 0) { const h = Math.min(Math.round(3 * S * tierU(l, 'hp')), l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) } } }
   if (v.k === 'b_core') { const p = G.P[v.o]; p.nexusOut = G.round; /* for the Stats graphs */ ev('big', { s: `${p.n}'s Nexus is shattered`, d: 'Their fountain runs dry and they can build no more. Slay their Lord to finish them' }) } /* Patch 3.2: the Nexus no longer ends a player */
   else if (v.k === 'lord') {
     const p = G.P[v.o], c = built(v.o, 'b_core')[0], k = c && nearFree(c);
@@ -841,14 +977,15 @@ function autoFight(me) { if (G.over !== null || !G.roll || peace()) return 0; le
     let t, guard = 0; while (guard++ < 6 && G.U.includes(u) && G.over === null && (t = targets(u)).length) { const v = near(u, t); const at0 = u.at || 0; attack(u, v); if ((u.at || 0) === at0) break; n++ } }
   return n }
 function attack(u, v) {
-  if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) ? 1 : 0; u.at = (u.at || 0) + 1; u.mv = 99;
+  if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) ? 1 : 0, kb = kStill(u) ? K_BRACE * (kAnc(v) ? K_ANC : 1) : 0; u.at = (u.at || 0) + 1; u.mv = 99; u.kb = kb ? 1 : 0; /* RACE: mech, kb: braced blow */
   const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : [];
-  ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash, from: u.pos, to: v.pos, crit });
-  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * m;
+  ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash || !!(kb && x.shrap), from: u.pos, to: v.pos, crit, brace: kb ? 1 : 0 });
+  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * (kb || 1) * m;
   SRC = u; hurt(v, dmg(1), u.o, 0, crit);
   for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(.6), u.o, 1);
+  if (isK(u) && G.over === null) kHit(u, v, kb, dmg); /* RACE: mech */
   SRC = null;
-  if (x.venom && G.U.includes(v) && !isB(v) && !isLev(v)) { v.psn = { n: 3, by: u.o }; ev('venom', { u: v.id }) }
+  if (x.venom && G.U.includes(v) && !isB(v) && !isLev(v) && !kPsn(v)) { /* RACE: mech, kPsn */ v.psn = { n: 3, by: u.o }; ev('venom', { u: v.id }) }
   if (x.shock && G.U.includes(v) && !isB(v) && !isLev(v) && Math.random() < x.shock) { v.st = 1; ev('stun', { u: v.id, s: 'Stunned' }); say(`${name(v)} is stunned`) }
   return true;
 }
@@ -872,6 +1009,7 @@ function ultSpots(u) {
   if (k === 'zlord') return G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v) && dist(u.pos, v.pos) <= 2).map(v => v.pos);
   if (k === 'flord') return soakable(u).map(v => v.pos);
   if (k === 'ylord') return [u.pos];
+  if (k === 'klord') return kSpots(u); /* RACE: mech */
   return G.U.filter(v => foe(u, v)).map(v => v.pos);
 }
 function ult(u, k) {
@@ -885,6 +1023,7 @@ function ultGo(u, k, id, me) {
   else if (id === 'alord') hits = G.U.filter(v => foe(u, v));
   else if (id === 'zlord') hits = prey(u);
   else if (id === 'flord') hits = soakable(u).filter(v => !dry(v));
+  else if (id === 'klord') hits = kHits(u, k); /* RACE: mech */
   else hits = gang(u);
   const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : id === 'zlord' ? roarAt(u).map(v => [v.id, v.pos]) : null;
   const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* Kingsfall: tiles of the line up to the last enemy */
@@ -899,6 +1038,7 @@ function ultGo(u, k, id, me) {
   if (id === 'mlord') { const spots = [k, ...NB[k], ...NB[k].flatMap(i => NB[i])].filter((i, n, a) => a.indexOf(i) === n && G.t[i] === LAND && !at(i)); for (const a of hits.sort((a, b) => (b === u) - (a === u))) { const to = spots.shift(); if (to === undefined) break; a.pos = to; ev('warp', { u: a.id, k: to }) }
     ev('fx', { k: 'starfall', at: k, pts: fall.map(f => f[1]), warped: hits.map(a => a.id) });
     for (const [vid] of fall) { const v = G.U.find(x => x.id === vid); if (!v || G.over !== null) continue; hurt(v, 20 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } return true }
+  if (id === 'klord') { kBarrage(u, k, hits, id); return true } /* RACE: mech */
   for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue;
     const from = v.pos;
     if (id === 'dlord') { if (v.k === 'lord') hurt(v, Math.ceil(v.hp * (c?.lordPct || .25)) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom') }
@@ -1026,6 +1166,7 @@ function botStep() {
       if (hb === undefined) {
       if (p.rc === 'fairy') { if (!(l.wing > 0) && (l.hp < l.mx * .7 || foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4))) return ult(l, S1[0]) }
       else if (p.rc === 'fish' || p.rc === 'dino') return ult(l, S1[0]);
+      else if (p.rc === 'mech') { const b = kBot(l, S1); if (b !== undefined) return ult(l, b) } /* RACE: mech */
       else if (p.rc === 'demon') return ult(l, S1.sort((a, b) => { const A = at(a), B = at(b), w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return w(B) - w(A) })[0]);
       else if (p.rc !== 'mage') { const R1 = kfRays(l), wr = L => worth(L, me); return ult(l, p.rc === 'human' ? S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] : S1[0]) }
       if (p.rc === 'mage') { const goal = foes.filter(f => f.k === 'b_core').sort((a, b) => a.hp - b.hp)[0], D = x => dist(x, goal.pos);

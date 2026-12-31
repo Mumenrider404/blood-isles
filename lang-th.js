@@ -448,6 +448,8 @@ I18N.pack = {
     'Abandon this war?': 'ละทิ้งสงครามนี้?', 'The current game will be lost.': 'เกมที่เล่นอยู่จะหายไป', Abandon: 'ละทิ้ง', 'Keep Fighting': 'สู้ต่อ',
     'Ultimate cutscenes': 'ฉากอัลติ', 'Turn off': 'ปิด', 'Turn on': 'เปิด', 'Now playing': 'กำลังเล่น', Volume: 'ระดับเสียง', 'Music volume': 'ระดับเสียงเพลง',
     'Use my own track': 'ใช้เพลงของฉัน', 'Back to the score': 'กลับไปเพลงเดิม',
+    Graphics: 'กราฟิก', High: 'สูง', Medium: 'กลาง', Low: 'ต่ำ', Rain: 'ฝน', Full: 'เต็ม', Light: 'เบา', Off: 'ปิด',
+    'Lower graphics if the game lags. Low turns off shadows and embers. Rain Light or Off keeps a blue tint so you still see the rain.': 'ถ้าเกมกระตุก ให้ลดกราฟิกลง ระดับต่ำจะปิดเงาและประกายไฟ ฝนแบบเบาหรือปิดยังมีจอสีฟ้าให้รู้ว่าฝนตกอยู่',
     'Pick an audio file you have. It loops during the game and stays in this browser. Nothing is uploaded.': 'เลือกไฟล์เสียงของคุณ เพลงจะวนเล่นระหว่างเกมและเก็บไว้ในเบราว์เซอร์นี้ ไม่มีการอัปโหลดใดๆ',
     'Ashes of the Isles, the original score': 'Ashes of the Isles เพลงประกอบต้นฉบับ',
     Understood: 'เข้าใจแล้ว',

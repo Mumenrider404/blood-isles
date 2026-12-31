@@ -157,13 +157,13 @@ V3.ascFx = Object.assign(V3.ascFx || {}, {
       for (let i = 0; i < (R ? 2 : 8); i++) { const a = i / 8 * TAU; later(i * 30, () => comet([x + Math.cos(a) * 3.4, y + .4, z + Math.sin(a) * 3.4], [x, y + tall * .6, z], i % 2 ? '#ff1a0a' : '#7a0806', 380, 1.2, .55)) }
       await hold(380); embers(x, y, z, P.c, 50, 1.4, 1000, 3); await crown(e, v, P, p, { big: .8 }); B.back() }),
     /* Devour: Pounce: the Lord leaps out of the brush onto the landing tile, then Devours from there */
-    ult: guard(async (e, v) => { const to = e.to ?? e.from, [x, y, z] = xyz(e.from), [p, ty, q] = xyz(to), r = v?.root.position;
-      if (v && to !== e.from) { const B = body(v); v.act = 1; K.dim(ZA.dim, .6, 300); gradeTo(.8, 300); if (!bot()) await look([(x + p) / 2, (z + q) / 2], 18, 260);
+    ult: guard(async (e, v) => { const to = e.leap !== undefined ? e.from : e.to ?? e.from, o = e.leap ?? e.from, [x, y, z] = xyz(o), [p, ty, q] = xyz(to), r = v?.root.position; /* the rules move the Lord after this event: e.leap is the start, e.from the landing */
+      if (v && to !== o) { const B = body(v); v.act = 1; K.dim(ZA.dim, .6, 300); gradeTo(.8, 300); if (!bot()) await look([(x + p) / 2, (z + q) / 2], 18, 260);
         v.g.rotation.y = Math.atan2(p - x, q - z); swarm(ms0().leaf, '#2a6a20', 40, 900, (s, t, d) => { const k = out3(t), a = s.a; d.position.set(x + Math.cos(a) * (.6 + k * 3 * s.s), y + .3 + s.h * 2 * k, z + Math.sin(a) * (.6 + k * 3 * s.s)); d.rotation.set(t * 6, s.a, t * 3); d.scale.setScalar(2.2) });
         sfx('wolf_atk', { at: e.from, r: .5, g: 1.3 }); await K.tw(200, t => B.set(1 + .12 * t, 1 - .2 * t)); B.set(.9, 1.2);
         const H = 2.6 + Math.hypot(p - x, q - z) * .25; comet([x, y + 1, z], [p, ty + 1, q], ZA.c, 360, H, 1.1); sfx('swingbig', { r: .55, g: 1.4 });
         await K.tw(360, t => { const k = K.sEase(t); r.set(x + (p - x) * k, y + (ty - y) * k + Math.sin(t * Math.PI) * H, z + (q - z) * k); if (!bot() && !V3.freeCam) { const V = K.view(); V.x = r.x; V.z = r.z - 1.1 } });
-        r.set(p, ty, q); B.back(); sfx('boom', { at: to, r: .6, g: 1.4 }); K.quake(.9, 500); K.shock(p, ty, q, ZA.c, 3, 600); K.debris(p, ty, q, 10, '#4a3a2a', 5); flashKick(1.6); for (let i = 0; i < 3; i++) cracksAt(p + (i - 1) * .5, ty, q, v.g.rotation.y, ZA.c) }
+        r.set(p, ty, q); v.leapt = to; B.back(); sfx('boom', { at: to, r: .6, g: 1.4 }); K.quake(.9, 500); K.shock(p, ty, q, ZA.c, 3, 600); K.debris(p, ty, q, 10, '#4a3a2a', 5); flashKick(1.6); for (let i = 0; i < 3; i++) cracksAt(p + (i - 1) * .5, ty, q, v.g.rotation.y, ZA.c) }
       for (const [, pos] of e.hits || []) later(1700, () => { const [a, h, b] = xyz(pos); K.slash(a, h + 1, b, Math.random() * 3, 3, true) });
       await base('zlord', { ...e, from: to }, v) }),
   },

@@ -189,6 +189,7 @@ const critFx = (e, r, v) => {
 };
 V3.play = async (e, next) => {
   const v = VU.get(e.u);
+  if (e.t === 'move' && v && e.leap && v.leapt === e.path[e.path.length - 1]) { v.leapt = null; return } /* the Apex Pounce VFX already flew the Lord there */
   if (e.t === 'move' && v) {
     const off = Math.abs(X(e.path[0])[0] - view.x) > view.d * .3 || Math.abs(X(e.path[0])[1] - view.z) > view.d * .22; if (off) await V3.focus(e.path[0], 0, 300);
     for (let i = 1; i < e.path.length; i++) { const a = e.path[i - 1], b = e.path[i], [x, z] = X(a), [p, q] = X(b), lev = isLev(v.u), fly = !lev && isFly(v.u), sea = G.t[b] === SEA; face(v, a, b); const y0 = v.root.position.y, y1 = yOf(b) + (fly && sea ? .5 : 0); if (lev) i % 2 && V3.sfx('step', { at: b, r: .55, g: 2 }); else if (fly) i % 2 && V3.sfx('wing', { at: b, g: .4 }); else if (sea) V3.sfx('splash', { at: b }); else { V3.sfx('step', { at: b, r: { d_tank: .7, h_tank: .8, a_tank: .72, m_tank: .7, a_jung: 1.4, d_jung: 1.25 }[v.u.k] || 1, g: v.u.k === 'd_tank' ? 1.8 : 1 }); } await tw(150, t => v.root.position.set(x + (p - x) * t, y0 + (y1 - y0) * t + (sea || lev ? 0 : Math.sin(t * 3.14) * .05), z + (q - z) * t)) }

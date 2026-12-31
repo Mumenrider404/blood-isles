@@ -10,6 +10,7 @@ const RACE = {
   fish: { n: 'Leviathans', one: 'Leviathan', t: 'Beasts of the ancient seas, from the age of dinosaurs', pas: 'Riptide', pt: 'Every unit walks 1 more tile and swims through blood' },
   fairy: { n: 'Fairies', one: 'Fairy', t: 'Quick wings and old forest magic', pas: 'Fae Grace', pt: 'Every warrior dodges 25% of hits' },
   wyrm: { n: 'Ashwyrms', one: 'Ashwyrm', t: 'Elder drakes forged in magma and gold', pas: 'Dragon Hoard', pt: 'At the start of your turn, every 250 gold you hold (up to 750) gives your Lord and warriors 10% more damage and 150 armor until your next turn' }, /* RACE: wyrm */
+  elf: { n: 'Eclipse Elves', one: 'Elf', t: 'Blindfolded hunters of the dead sun', pas: 'Deadeye Grace', pt: 'A unit that strikes with no enemy beside it deals 600 more (840 mid game, 1,080 late), then may step 1 more tile' }, /* RACE: elf */
 };
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
@@ -96,6 +97,15 @@ const KIND = {
   w_tank: { n: 'Magma Drake', role: 'Tank', rc: 'wyrm', p: 460, f: 46, hp: 82, d: 8, r: 1, arm: 1, slag: 2, t: 'Molten scales. Every hit on it deals 400 less, and an enemy that strikes it from within 2 tiles is spattered for 800, more in mid and late game' },
   w_jung: { n: 'Cinder Wyvernling', role: 'Jungle', rc: 'wyrm', p: 140, f: 14, hp: 10, d: 5, r: 1, spd: 2, plunder: 1, t: 'Runs twice the roll. Every jungle beast it kills and every chest it opens brings 60 more gold' },
   /* === END RACE: wyrm === */
+  /* === RACE: elf === */
+  b_grove: { n: 'Eclipse Hearttree', b: 1, sig: 1, rc: 'elf', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, sight: 4, grove: 4, t: 'Your units within 4 tiles reach 1 tile further and step 2 tiles after they strike. Enemies within 4 tiles walk 1 tile less' },
+  b_tw_e: { n: 'Blackwood Sentinel', b: 1, tower: 1, rc: 'elf', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  e_sup: { n: 'Veil Cantor', role: 'Support', rc: 'elf', p: 200, f: 20, hp: 16, d: 3, r: 3, chorus: 2, fx: 'arcane', t: 'At the start of your turn allies within 2 tiles heal 1,600 (more in mid and late game) and walk 1 more tile this turn' },
+  e_mid: { n: 'Bloodthorn Weaver', role: 'Mid', rc: 'elf', p: 300, f: 30, hp: 15, d: 6, r: 4, snare: 1, fx: 'arcane', t: 'Casts from 4 tiles. Its thorns root the target: it cannot walk on its next turn, but can still strike. Not again for a round after' },
+  e_carry: { n: 'Moonbow Stalker', role: 'Carry', rc: 'elf', p: 420, f: 42, hp: 12, d: 9, r: 5, cr: 0.25, twin: 1, fx: 'arrow', t: 'Shoots 5 tiles. 25% critical, and always critical on a rooted or stunned warrior or Lord' },
+  e_tank: { n: 'Ironbark Glaiveguard', role: 'Tank', rc: 'elf', p: 360, f: 36, hp: 58, d: 6, r: 2, arm: 1, halt: 1, t: 'Strikes from 2 tiles. Every hit on him deals 400 less. The first enemy each turn that steps beside him takes 1,200 (more later) and must stop' },
+  e_jung: { n: 'Dusk Panther', role: 'Jungle', rc: 'elf', p: 120, f: 12, hp: 8, d: 4, r: 1, spd: 2, cr: 0.25, hams: 1, t: 'Runs twice the roll. 25% critical. Its bite slows the target by 2 tiles on its next turn (it still walks at least 1)' },
+  /* === END RACE: elf === */
 };
 const GOODS = {
   die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
@@ -108,7 +118,7 @@ const GOODS = {
   dawn: { n: 'Second Dawn', cat: 'relics', p: 900, inv: 1, t: 'Your Lord gains one more ultimate this turn, whatever the roll. Late game only. One per game' },
 };
 for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= S }
-const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord' }, LORDS = Object.values(SKIN);
+const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord' }, LORDS = Object.values(SKIN);
 /* ultimates belong to the Lords alone and wake only on a roll of 6 */
 const ULT = {
   hlord: { n: 'Kingsfall', t: 'Cleave an enemy next to you for three times your damage plus 15% of the life it has left. After a kill the Lord leaps on at the next enemy within 3 tiles by itself, and a kill gives the ultimate back for this turn. Never a building. On a turn you roll a single 6, it becomes the Cross of Ruin: an X cut across the whole isle, every warrior on it dies and a Lord loses a tenth of its life' },
@@ -119,6 +129,7 @@ const ULT = {
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and dodges 90% of hits (80% in mid game, 70% in late game). No stuns, and towers cannot aim at her' },
   wlord: { n: 'Cataclysm Breath', t: 'Your Lord soars to any tile within 5 and breathes fire on it and the 6 tiles around it: 6,400 to every enemy there (more in mid and late game). She lands on the nearest free tile. The ground stays molten for 2 rounds: enemies that start their turn on it burn for 1,600 and have no armor while they stand in it' }, /* RACE: wyrm */
+  elord: { n: 'Umbral Eclipse', t: 'Any tile within 6. A dome of night, 2 tiles wide, holds for 2 rounds. Every enemy in it takes 4,800 (6,960 in mid game, 9,120 in late game) and is rooted for its next turn. Your units in the dome always have Deadeye Grace, and enemies outside it cannot strike them from more than 2 tiles away' }, /* RACE: elf */
 };
 /* Patch 3.2 game phases. Early: rounds 1-7, Mid: 8-15, Late: 16+. Each stat is [early, mid, late] multipliers on the base numbers.
    lookup order: TIER.k[kind] > TIER.role[role] > TIER.all. hp scales Lords and warriors (life keeps its percentage when the phase turns),
@@ -139,13 +150,14 @@ const TIER = { /* Patch 3.2 tuning: recommended by Gemini (gemini-4-neon-xhigh) 
     dlord: { hp: [1.1, 1.5, 1.9], d: [1.1, 1.5, 1.9] }, /* Demons 13.5%: tougher Lord (Damnation is % based, ult tier unused) */
     zlord: { hp: [1.1, 1.5, 1.9], ult: [1.1, 1.6, 2.1] }, /* Dinosaurs 16.4%: tougher Lord, harder roar */
     wlord: { hp: [1.1, 1.5, 1.9] }, /* RACE: wyrm. Ashwyrm Lord: 44,000 / 60,000 / 76,000 life, default damage and ult tiers */
+    elord: { hp: [0.9, 1.26, 1.62], d: [0.9, 1.26, 1.62] }, /* RACE: elf. Eclipse Lord: 36,000 life and 3,600 blows early, but strikes from 2 tiles */
   },
 };
 const phaseOf = r => r >= PHASE_AT[1] ? 2 : r >= PHASE_AT[0] ? 1 : 0;
 /* k is a KIND key, or a Lord's skin (hlord, dlord ...) which falls back to TIER.k.lord */
 const tierOf = (k, stat, ph) => (TIER.k[k]?.[stat] || (k in ULT ? TIER.k.lord?.[stat] : 0) || TIER.role[KIND[k]?.role]?.[stat] || TIER.all[stat])[ph ?? phaseOf(G.round)];
 const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, ph);
-const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord' };
+const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord', elf: 'elord' };
 /* === RACE: mech === */
 /* Kilnforged, steam war engines (research/new-races-proposal-gemini.md 2.5; what was built: research/race-mech.md). Unit prefix k_, Lord klord.
    Siege Pistons: a unit that attacks before it walks this turn is braced: that blow x1.3 and a shield (u.ksh) until your next turn.
@@ -894,6 +906,126 @@ function kRailHit(l, v) { const e = duelEv(l); let m = 1;
   const p = G.P[l.o]; if (topOn(l) && p.e >= K_MELT_E && l.kmd !== G.round) { p.e -= K_MELT_E; l.kmd = G.round; m *= K_MELT; ev('stun', { u: l.id, s: 'Meltdown' }) }
   return m }
 /* === /ASC: mech === */
+/* === RACE: elf === */
+/* Eclipse Elves (research/new-races-proposal-gemini.md 2.2, built in research/race-elf.md). Deadeye Grace: a blow struck with no enemy
+   beside the striker deals 1.5 x S x the general damage tier more (600 / 840 / 1,080), then the striker may step 1 tile (2 near the
+   Hearttree or for the Glaivemaster Lord). Rooted: the unit cannot walk on its next turn but still strikes (u.ert waits for the owner's turn,
+   u.eroot holds through it). Domes: G.edome = [{ o, k, r, t, hush }], t counts the owner's turns left */
+const E_GRACE = 1.5, E_ULT = 12, E_ULT_R = 6, E_DOME_T = 2, E_ZONE = 3, E_CHORUS = 4, E_GROVE_R = 4, E_CRUSH = 18, E_DUSK = 11, E_VOW = 4, E_RANGED = .75, E_TWI = .7, E_SIEGE = 1.35;
+const isElf = u => !!u && u.o >= 0 && !isB(u) && rcOf(u) === 'elf';
+const eShadow = u => u?.k === 'lord' && clsOf(u)?.ult === 'shadow';
+const eIn = (u, o) => !!G.edome && G.edome.some(d => d.o === o && dist(u.pos, d.k) <= d.r);
+const eRooted = v => !!(v && (v.ert || v.eroot));
+const eDomeR = u => clsOf(u)?.ult === 'dusk' ? 3 : 2;
+const eHits = (u, k) => G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= eDomeR(u));
+const eUltEv = () => { for (let i = EV.length - 1; i >= 0; i--) if (EV[i].t === 'ult') return EV[i] };
+/* the Glaivemaster Lord reaches 3 tiles, every other elf Lord 2 */
+const eReach = u => u.k === 'lord' && u.rc === 'elf' ? (eShadow(u) ? 2 : 1) : 0;
+/* walk: rooted 0, Veil Cantor haste +1, Hamstring -2 and the enemy Hearttree -1 (never below 1) */
+function eWalk(u, n) { if (!G || u.o < 0) return n; if (u.eroot) return 0; let s = u.eslow || 0; const m = n + (u.ehaste ? 1 : 0);
+  if (n > 0 && G.U.some(b => b.k === 'b_grove' && b.o !== u.o && dist(b.pos, u.pos) <= E_GROVE_R)) s++;
+  return s && n > 0 ? Math.max(1, m - s) : m }
+/* a root sticks on warriors and Lords. Bramble Snare cannot root the same unit again until its owner's turn one round after the last root */
+const eImmune = v => !!v.erx && (G.round < v.erx.r || (G.round === v.erx.r && G.turn < v.erx.t));
+function eRoot(v, snare) { if (!v || !G.U.includes(v) || isB(v) || v.o < 0 || v.wing > 0 || (snare && eImmune(v))) return false; v.ert = 1; ev('stun', { u: v.id, s: 'Snared' }); return true }
+/* the dome hides its owner's units: an enemy outside it cannot strike them from more than 2 tiles */
+const eVeil = (u, v) => !!G.edome?.length && !isB(v) && dist(u.pos, v.pos) > 2 && G.edome.some(d => d.o === v.o && d.o !== u.o && dist(v.pos, d.k) <= d.r && dist(u.pos, d.k) > d.r);
+/* Rootcrusher: towers in the dome cannot trip on walkers while it holds */
+const eHush = b => !!G.edome?.length && G.edome.some(d => d.hush && d.o !== b.o && dist(b.pos, d.k) <= d.r);
+/* Deadeye Grace: flat damage for a blow with no enemy beside the striker, or from inside the striker's own dome */
+function eGrace(u, v) { if (!isElf(u)) return 0; if (!eIn(u, u.o) && G.U.some(x => x !== u && foe(u, x) && !isB(x) && dist(x.pos, u.pos) === 1)) return 0;
+  return E_GRACE * S * TIER.all.d[phaseOf(G.round)] * (eShadow(u) ? 2 : 1) }
+/* Twin-Crescent Shot: the Moonbow Stalker never misses the crit on a rooted or stunned warrior or Lord */
+const eSure = (u, v) => !!KIND[u.k]?.twin && !isB(v) && !isLev(v) && (eRooted(v) || !!v.st);
+function eAfterAtk(u, v) { if (G.over !== null || !G.U.includes(u) || !isElf(u)) return; const x = KIND[u.k], live = G.U.includes(v) && !isB(v) && !isLev(v);
+  if (live && x.snare) eRoot(v, 1);
+  if (live && x.hams && v.o >= 0) { v.eslp = 2; ev('stun', { u: v.id, s: 'Hamstrung' }) }
+  const n = near(u, 'grove') || eShadow(u) ? 2 : 1; u.mv = Math.max(0, speed(u) - n); u.estep = 1 }
+/* Halberd Zone: the first enemy each turn that steps beside an Ironbark Glaiveguard is struck and stops */
+function eZone(u, path) { if (u.o < 0 || isB(u) || G.over !== null || path.length < 2) return; const st = G.round * 8 + G.turn;
+  for (const t of G.U.filter(t => KIND[t.k]?.halt && t.o >= 0 && t.o !== u.o && t.hz !== st)) { if (!G.U.includes(u) || G.over !== null) return;
+    if (dist(path[0], t.pos) > 1 && path.slice(1).some(k => dist(k, t.pos) === 1)) { t.hz = st; const s0 = SRC; ev('atk', { u: t.id, v: u.id, far: dist(t.pos, u.pos) > 1, fx: null, from: t.pos, to: u.pos, crit: 0 });
+      SRC = t; try { hurt(u, E_ZONE * S * tierU(t, 'd'), t.o, 0, 0, 'Halberd') } finally { SRC = s0 } if (G.U.includes(u)) { u.mv = 99; ev('stun', { u: u.id, s: 'Halted' }) } } } }
+/* every seat's turn: roots, slows and haste take hold; the seat's own domes tick down; Veil Cantors sing */
+function eBegin(me) {
+  for (const u of mine(me)) { if (isB(u)) continue; u.eroot = 0; if (u.ert) { delete u.ert; u.eroot = 1; u.erx = { r: G.round + 1, t: me } } u.eslow = u.eslp || 0; delete u.eslp; u.ehaste = 0; delete u.estep }
+  if (G.edome?.length) G.edome = G.edome.filter(d => G.P[d.o]?.alive && !(d.o === me && --d.t <= 0));
+  if (G.P[me]?.rc !== 'elf') return; const L = army(me), S2 = L.filter(s => KIND[s.k].chorus);
+  for (const u of L) { if (!S2.some(s => s !== u && dist(s.pos, u.pos) <= KIND[s.k].chorus)) continue; u.ehaste = 1;
+    if (u.hp < u.mx) { const h = Math.min(Math.round(E_CHORUS * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } } }
+/* Umbral Eclipse: the dome, the arrows and the roots. Paths: crush (structures too, towers hushed), shadow (the Lord lands inside), dusk (wider, heals) */
+function eclipse(u, k, hits) { const me = u.o, c = clsOf(u), tier = tierOf('elord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), r = eDomeR(u), from = u.pos, e = eUltEv();
+  if (c?.ult === 'shadow') { const to = eLand(u, k, r); if (to !== undefined && to !== from) { ev('warp', { u: u.id, k: to }); u.pos = to; if (e) e.warp = to } }
+  const d = { o: me, k, r, t: E_DOME_T + (c?.ult === 'dusk' && topOn(u) ? 1 : 0), hush: c?.ult === 'crush' ? 1 : 0 }; (G.edome || (G.edome = [])).push(d);
+  if (e) { e.r = r; e.dome = 1 } ev('fx', { k: 'edome', at: k, r, o: me, path: c ? G.P[me].cls : undefined });
+  for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; hurt(v, E_ULT * S * tier * m, me, 1); if (G.U.includes(v)) eRoot(v, 0) }
+  if (G.over !== null) return true;
+  if (c?.ult === 'crush') for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== me && dist(b.pos, k) <= r)) { if (G.over !== null || !G.U.includes(b)) continue; aWall(u, b, E_CRUSH * S * tier * m) }
+  if (c?.ult === 'dusk') { const h = Math.round(E_DUSK * S * tier); for (const a of army(me)) { if (dist(a.pos, k) > r) continue; delete a.psn; delete a.soak; if (a === u) healCls(a, h); else if (a.hp < a.mx) { const x = Math.min(h, a.mx - a.hp); a.hp += x; ev('heal', { u: a.id, d: x }) } } }
+  if (c?.ult === 'shadow' && G.over === null && G.U.includes(u)) { u.at = Math.max(0, (u.at || 0) - 1); if (u.pos !== from) tripwire(u, [from, u.pos]) }
+  return true }
+/* Shadowstep: the free tile in the dome the fewest enemy towers can reach, then the one with no enemy beside it, then the nearest to the centre */
+function eLand(u, k, r) { const defs = G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o && aim(b, u)), dg = t => defs.filter(b => dist(t, b.pos) <= KIND[b.k].r).length, adj = t => G.U.filter(x => foe(u, x) && !isB(x) && dist(x.pos, t) === 1).length;
+  return G.t.map((x, i) => i).filter(i => G.t[i] === LAND && (i === u.pos || !at(i)) && dist(i, k) <= r).sort((a, b) => dg(a) - dg(b) || adj(a) - adj(b) || dist(a, k) - dist(b, k) || a - b)[0] }
+/* bots: the dome where the arrows, roots (and the path's extra) are worth the most. An unused 6 is lost, so any worth casts */
+function eUltBot(l, S1, foes) { const me = l.o, c = clsOf(l), r = eDomeR(l), tier = tierOf('elord', 'ult'), d = E_ULT * S * tier * (l.x2 ? 2 : 1) * weak(l), H = E_DUSK * S * tier;
+  const hot = G.U.filter(f => foe(l, f) && !isB(f)), defs = foes.filter(b => DEF(b) && !b.wild), mates = army(me);
+  const val = k => { let s = 0;
+    for (const f of hot) if (dist(f.pos, k) <= r && !(f.wing > 0)) s += Math.min(d, f.hp) * (f.k === 'lord' ? 1.5 : isLev(f) ? .4 : 1) + (d >= f.hp ? (f.k === 'lord' ? 1e6 : (KIND[f.k]?.p || 50) * 10) : 0) + (f.o >= 0 ? 600 : 0);
+    if (c?.ult === 'crush') for (const b of defs) if (dist(b.pos, k) <= r) s += Math.min(E_CRUSH * S * tier * (b.k === 'b_core' ? NEX_NOCUT : 1) * (b.fort ? 1 - FORT_CUT : 1), b.hp) * 1.3;
+    if (c?.ult === 'dusk') for (const a of mates) if (dist(a.pos, k) <= r) s += Math.min(a === l ? CLS_HEAL : H, a.mx - a.hp) + (a.psn ? 1500 : 0);
+    if (c?.ult === 'shadow' && s > 0) { const to = eLand(l, k, r); if (to === undefined) return -1; const dg = G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== me && aim(b, l) && dist(to, b.pos) <= KIND[b.k].r).reduce((t, b) => t + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * 2, 0); if (dg >= l.hp * .5) return -1; s -= dg }
+    return s };
+  const near2 = S1.filter(k => hot.some(f => dist(f.pos, k) <= r) || (c?.ult === 'crush' && defs.some(b => dist(b.pos, k) <= r)) || (c?.ult === 'dusk' && mates.some(a => a.hp < a.mx && dist(a.pos, k) <= r)));
+  const b = near2.map(k => [val(k), k]).sort((a, x) => x[0] - a[0] || dist(a[1], l.pos) - dist(x[1], l.pos))[0]; return b && b[0] > 0 ? b[1] : null }
+/* bots: after a blow, step out of reach of melee and towers, keeping a target in range; a healthy tank holds its ground */
+function eKiteBot(u, foes, core) { delete u.estep; if (G.over !== null || !G.U.includes(u)) return false; const go = canGo(u);
+  if (!go.length || (KIND[u.k].role === 'Tank' && u.hp > u.mx * .5)) { u.mv = 99; return false }
+  const defs = G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o && aim(b, u)), hot = foes.filter(f => !isB(f)).map(f => [f, Math.max(0, ...weapons(f).map(w => w.r))]), r = Math.max(1, ...weapons(u).map(w => w.r)), low = !core.gone && u.hp < u.mx * (u.k === 'lord' ? .5 : .4);
+  const sc = k => { let s = 0, inR = 0; const dg = defs.filter(b => dist(k, b.pos) <= KIND[b.k].r).reduce((t, b) => t + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * (dist(u.pos, b.pos) <= KIND[b.k].r ? 1 : 2), 0);
+    if (dg) s -= dg >= u.hp ? 60 : 4 + 10 * dg / u.hp;
+    for (const [f, fr] of hot) { const d = dist(k, f.pos); if (d === 1) s -= 3; else if (d === 2 && fr <= 1) s -= 1; if (d <= r) inR++ }
+    s += Math.min(2, inR) * .5; if (eIn({ pos: k }, u.o)) s += 2; if (low) s -= dist(k, core.pos) * 2; return s + Math.random() * .2 };
+  const b = go.map(k => [sc(k), k]).sort((a, c) => c[0] - a[0])[0]; if (b && b[0] > sc(u.pos) + .3) { move(u, b[1]); if (G.U.includes(u)) u.mv = 99; return true } u.mv = 99; return false }
+/* === END RACE: elf === */
+
+/* === ASC: elf === */
+Object.assign(CLS, {
+  e_siege: { rc: 'elf', n: 'Witherbark Warden', tag: 'Siege · Tank', role: 'Siege', hp: 1.2, arm: 1 * S, ult: 'crush',
+    t1: 'Lord life +20%, armor +400', un: 'Rootcrusher', ut: 'The dome also crushes enemy towers and Nexuses inside it for 7,200 (10,440 in mid game, 13,680 in late game), full even with no tank. A Nexus takes half. While the dome holds, its towers do not fire at walkers who step into reach',
+    cn: 'Ancient Stranglehold', t2: 'Your units inside your dome or within 3 tiles of your Lord hit structures 35% harder', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and damage that ignores armor',
+    hint: 'Umbral Eclipse: Rootcrusher. Tap a tile within 6. Enemy towers in the dome are crushed too',
+    on: {
+      hitMul: (l, u, v) => topOn(l) && isB(v) && (eIn(u, l.o) || (G.U.includes(l) && dist(u.pos, l.pos) <= 3)) ? E_SIEGE : undefined,
+      march: (l, foes) => G.round >= ASC_PICK && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(f => KIND[f.k]?.tower || (f.k === 'b_core' && topOn(l))) : undefined,
+    } },
+  e_assassin: { rc: 'elf', n: 'Umbral Glaivemaster', tag: 'Carry · Assassin', role: 'Assassin', ult: 'shadow',
+    t1: 'Your Lord strikes from 3 tiles. Deadeye Grace gives her twice the bonus (1,680 in mid game, 2,160 in late game) and she steps 2 tiles after a blow', un: 'Shadowstep Ambush', ut: 'Your Lord steps through the night to the safest free tile in the dome and may still strike this turn. Towers in reach of that tile see her land',
+    cn: 'Lunar Perforation', t2: "Your Lord's blows on a rooted enemy, or one with no ally beside it, ignore armor and are critical 50% of the time", good: 'Strong vs lone Lords and backline carries', bad: 'Weak vs towers and tight packs',
+    hint: 'Umbral Eclipse: Shadowstep Ambush. Tap a tile within 6. Your Lord lands inside the dome',
+    on: {
+      hitMul: (l, u, v) => u === l && topOn(l) && !isB(v) ? eLunar(l, v) : undefined,
+      march: (l, foes) => { if (l.hp < l.mx * .55) return; const t = foes.filter(f => !isB(f) && (f.k === 'lord' || f.hp < f.mx * .5) && dist(f.pos, l.pos) <= 8); return t.length ? t : undefined },
+    } },
+  e_support: { rc: 'elf', n: 'Eclipse Hierophant', tag: 'Support · Control', role: 'Support', ult: 'dusk',
+    t1: 'At the start of your turn allies within 3 tiles of your Lord heal 1,600 (more in mid and late game). They take 25% less from blows struck from 3 tiles or more, not from towers or the Nexus', un: 'Sanctuary of Dusk', ut: 'The dome is 3 tiles wide. Every ally in it heals 4,400 (6,380 in mid game, 8,360 in late game) and is cleansed of poison and rain',
+    cn: 'Eternal Twilight', t2: 'Your domes hold 3 rounds, and rooted enemies inside them deal 30% less damage to your side', good: 'Strong vs poke, poison and long fights', bad: 'Weak vs towers and Lord burst',
+    hint: 'Umbral Eclipse: Sanctuary of Dusk. Tap a tile within 6 where your company stands',
+    score: me => army(me).length >= 6 ? 1 : 0,
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (dist(u.pos, l.pos) <= 3 && u.hp < u.mx) { const h = Math.round(E_VOW * S * tierU(u, 'hp')); if (u === l) healCls(l, h); else { const x = Math.min(h, u.mx - u.hp); u.hp += x; ev('heal', { u: u.id, d: x }) } } },
+      takeMul: (l, v) => { const s = SRC; if (!s || !s.k || isB(s) || s.o === l.o) return; let m = 1;
+        if (G.U.includes(l) && dist(v.pos, l.pos) <= 3 && dist(s.pos, v.pos) >= 3) m *= E_RANGED;
+        if (topOn(l) && eRooted(s) && eIn(s, l.o)) m *= E_TWI; return m < 1 ? m : undefined },
+    } },
+});
+/* Lunar Perforation (Glaivemaster capstone): on a rooted or lone target the Lord's blow adds the target's armor back (exact at the middle
+   of the spread, like Moonstrike) and turns a plain hit into a crit with chance (0.5 - 0.2) / 0.8, read from the 'atk' event like Riposte */
+function eLunar(l, v) { const lone = !G.U.some(x => x !== v && x.o === v.o && !isB(x) && dist(x.pos, v.pos) === 1); if (!eRooted(v) && !lone) return 1;
+  const e = EV[EV.length - 1], me = e && e.t === 'atk' && e.u === l.id ? e : null; let m = 1;
+  if (me && !me.crit && Math.random() < (.5 - KIND.lord.cr) / (1 - KIND.lord.cr)) { me.crit = 1; m *= CRIT }
+  return m * (1 + armor(v) / Math.max(1, (weapons(l)[0].d + eGrace(l, v)) * weak(l) * (me?.crit ? CRIT : 1))) }
+/* === /ASC: elf === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -1003,7 +1135,7 @@ function towers(me) {
 /* the moment an enemy walks into a tower's or Nexus's range it is struck once */
 function tripwire(u, path) { if (peace() || u.o < 0 || isB(u)) return;
   for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o)) { if (G.over !== null || !G.U.includes(u)) return; const r = KIND[b.k].r;
-    if (dist(path[0], b.pos) > r && path.slice(1).some(k => dist(k, b.pos) <= r) && aim(b, u)) { inRange(b); (b.q || (b.q = {}))[u.id] ??= (G.qn = (G.qn || 0) + 1); shot(b, u) } } }
+    if (dist(path[0], b.pos) > r && path.slice(1).some(k => dist(k, b.pos) <= r) && aim(b, u) && !eHush(b)) { inRange(b); (b.q || (b.q = {}))[u.id] ??= (G.qn = (G.qn || 0) + 1); shot(b, u) } } } /* eHush: Rootcrusher (RACE: elf) */
 /* the fountain: the 6 tiles around each Nexus heal its owner's Lord and warriors standing there, at the start of every player's turn */
 const FOUNT = [800, 1000, 1400];
 function fountains() {
@@ -1034,6 +1166,7 @@ function begin(first) {
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
   if (G.prime && (G.prime.o === me && --G.prime.t <= 0 || !G.P[G.prime.o]?.alive)) { delete G.prime; ev('fx', { k: 'prime', on: 0 }); say('The age of dinosaurs passes') }
   fill(); G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.egg && --u.egg.t <= 0) { delete u.egg; ev('stun', { u: u.id, s: 'Shook it off' }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && !u.wild && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
+  eBegin(me); /* RACE: elf. roots, slows and haste take hold as their owner's turn opens; the elf's own domes tick down */
   auras(me); fountains(); raids(me); towers(me); shrines(me);
   wyTurn(me); /* RACE: wyrm. Dragon Hoard count, embers, Vault heat, molten ground */
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
@@ -1056,7 +1189,7 @@ const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.
 const roll = () => { if (G.roll || G.over !== null) return false; /* the path pick can wait: choose it on any later turn */ G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
 const moreWhy = () => { const p = cur(); return !G.roll ? 'Roll first' : swings() >= DICE_TURN ? `Already ${DICE_TURN} dice this turn` : (p.dice || 0) >= DICE_GAME ? `All ${DICE_GAME} extra dice of this game are used` : !p.inv.die ? 'No Cursed Die left' : '' };
 const reroll = () => { const p = cur(); if (moreWhy() || G.over !== null) return false; p.inv.die--; p.dice = (p.dice || 0) + 1; const n = throwDie(); say(`${p.n} threw another die and got ${n}. Total ${G.roll}`); return true };
-const speed = u => KIND[u.k].walk || G.roll * (KIND[u.k].spd || 1) * (u.dst >= 3 ? 2 : 1) + (rcOf(u) === 'fish' ? 1 : 0) + (kOver(u) ? 2 : 0); /* RACE: mech, Overclock */
+const speed = u => KIND[u.k].walk || eWalk(u, G.roll * (KIND[u.k].spd || 1) * (u.dst >= 3 ? 2 : 1) + (rcOf(u) === 'fish' ? 1 : 0) + (kOver(u) ? 2 : 0)); /* RACE: mech, Overclock */ /* eWalk: elf root, slow, haste (RACE: elf) */
 const left = u => G.roll && !isB(u) ? Math.max(0, speed(u) - u.mv) : 0;
 /* the 15 floor tiles nearest to the throne */
 const darkTiles = p => new Set(G.t.map((x, k) => k).filter(k => k !== p && G.t[k] !== VOID).sort((a, b) => dist(a, p) - dist(b, p) || a - b).slice(0, 15));
@@ -1087,6 +1220,7 @@ const canGo = u => { if (!left(u)) return []; const f = reach(u); return [...f.k
 function move(u, k) {
   if (!left(u) || !canGo(u).includes(k)) return false; const f = reach(u), path = []; for (let x = k; x !== null; x = f.get(x)) path.unshift(x);
   ev('move', { u: u.id, path }); u.pos = k; u.mv += kCost(u, path); /* RACE: mech, slag costs 2 */ if (u.load) u.load.pos = k; tripwire(u, path); if (!G.U.includes(u)) return true;
+  eZone(u, path); if (!G.U.includes(u)) return true; /* RACE: elf. Halberd Zone */
   const i = G.chest.indexOf(k);
   if (i >= 0) { G.chest.splice(i, 1); const p = G.P[u.o], x = R(10); let s; if (x < 6) { const g = 60 + R(5) * 20; p.g += g; s = `${g} gold` } else { const it = ['die', 'potion', 'potion', 'die'][x - 6]; p.inv[it] += GOODS[it].inv; s = GOODS[it].n } ev('chest', { k, s }); say(`${p.n} found ${s}`); if (KIND[u.k].plunder) { p.g += WY_PLUNDER; ev('fx', { k: 'wy_gold', at: k, n: WY_PLUNDER }); say(`${name(u)} plundered ${WY_PLUNDER} gold`) } }
   return true;
@@ -1098,7 +1232,7 @@ const hellAt = u => !!G.hell && u.o === G.hell.o && !isB(u) && G.U.some(s => s.k
 const primeAt = u => !!G.prime && u.o === G.prime.o && !isB(u);
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1) * (hellAt(u) ? 2 : 1) * (primeAt(u) ? 2 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u), fx: KIND[u.k].fx || kFx(u) }]; /* RACE: mech, kReach / kFx */
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u) + eReach(u), fx: KIND[u.k].fx || kFx(u) }]; /* RACE: mech, kReach / kFx */ /* eReach: the elf Lord's glaive (RACE: elf) */
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
 const armor = u => isLev(u) ? 0 : wyArm(u, (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0)) + kArmor(u); /* wyArm: RACE wyrm (Hoard, ember, sunder, molten) */ /* RACE: mech, Blast Bulwark */
@@ -1106,7 +1240,7 @@ const armor = u => isLev(u) ? 0 : wyArm(u, (KIND[u.k].arm || 0) + (rcOf(u) === '
 const dodgeOf = v => { const l = lordOf(v.o), c = clsOf(l); return c?.dodge && G.U.includes(l) && dist(l.pos, v.pos) <= 2 ? c.dodge : .25 };
 const peace = () => G.round === 1 && !sand();
 const foe = (u, v) => v.o !== u.o && (!isLev(v) || awake());
-const targets = u => (u.at || 0) >= HITS || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && !walled(v) && best(u, dist(u.pos, v.pos)));
+const targets = u => (u.at || 0) >= HITS || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && !walled(v) && best(u, dist(u.pos, v.pos)) && !eVeil(u, v)); /* eVeil: an elf dome hides its units from far blows (RACE: elf) */
 function hurt(v, d, by, par, crit, lbl, tru) {
   if (isLev(v) && !awake()) return 0;
   if (v.wing > 0 && lbl !== 'Curse' && Math.random() < WING_DODGE[phaseOf(G.round)]) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 } /* Fae Flight dodges 90/80/70% by phase; never the Curse */
@@ -1156,16 +1290,17 @@ function autoFight(me) { if (G.over !== null || !G.roll || peace()) return 0; le
     let t, guard = 0; while (guard++ < 6 && G.U.includes(u) && G.over === null && (t = targets(u)).length) { const v = near(u, t); const at0 = u.at || 0; attack(u, v); if ((u.at || 0) === at0) break; n++ } }
   return n }
 function attack(u, v) {
-  if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) ? 1 : 0, kb = kStill(u) ? K_BRACE * (kAnc(v) ? K_ANC : 1) : 0; u.at = (u.at || 0) + 1; u.mv = 99; u.kb = kb ? 1 : 0; /* RACE: mech, kb: braced blow */
+  if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) || eSure(u, v) ? 1 : 0, kb = kStill(u) ? K_BRACE * (kAnc(v) ? K_ANC : 1) : 0; u.at = (u.at || 0) + 1; u.mv = 99; u.kb = kb ? 1 : 0; /* RACE: mech, kb: braced blow */ /* eSure: Twin-Crescent Shot (RACE: elf) */
   const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : x.pierce ? wyPierce(u, v) : []; /* pierce: RACE wyrm */
   ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash || !!(kb && x.shrap), from: u.pos, to: v.pos, crit, brace: kb ? 1 : 0 });
-  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * wyMul(u, v) * (kb || 1) * m;
+  const dmg = m => (w.d + eGrace(u, v)) * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * wyMul(u, v) * (kb || 1) * m;
   SRC = u; hurt(v, dmg(1), u.o, 0, crit); if (u.dst >= 1 && !G.U.includes(v) && v.k !== 'lord') feast(u, v);
   for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(x.pierce ? WY_PIERCE : .6), u.o, 1);
   if (isK(u) && G.over === null) kHit(u, v, kb, dmg); /* RACE: mech */
   SRC = null; if (G.over === null) wyAtk(u, v); /* RACE: wyrm */
   if (x.venom && G.U.includes(v) && !isB(v) && !isLev(v) && !kPsn(v)) { /* RACE: mech, kPsn */ v.psn = { n: 3, by: u.o }; ev('venom', { u: v.id }) }
   if (x.shock && G.U.includes(v) && !isB(v) && !isLev(v) && Math.random() < x.shock) { v.st = 1; ev('stun', { u: v.id, s: 'Stunned' }); say(`${name(v)} is stunned`) }
+  eAfterAtk(u, v); /* RACE: elf. snare, hamstring, and the step after the blow */
   return true;
 }
 const ultReady = u => !!u && u.k === 'lord' && u.o === G.turn && ultLeft() > 0 && !peace() && G.U.includes(u);
@@ -1202,6 +1337,7 @@ function ultSpots(u) {
   if (k === 'ylord') return [u.pos];
   if (k === 'wlord') return wySpots(u); /* RACE: wyrm */
   if (k === 'klord') return kSpots(u); /* RACE: mech */
+  if (k === 'elord') return G.t.map((x, i) => i).filter(i => G.t[i] !== VOID && dist(i, u.pos) <= E_ULT_R); /* RACE: elf */
   return G.U.filter(v => foe(u, v)).map(v => v.pos);
 }
 /* Damnation stacks: the demon Lord grows, and drinks half the life of each kill */
@@ -1222,6 +1358,7 @@ function ultGo(u, k, id, me) {
   else if (id === 'flord') hits = soakable(u).filter(v => !dry(v));
   else if (id === 'wlord') { const Z = wyZone(k); hits = G.U.filter(v => foe(u, v) && Z.includes(v.pos)) } /* RACE: wyrm */
   else if (id === 'klord') hits = kHits(u, k); /* RACE: mech */
+  else if (id === 'elord') hits = eHits(u, k); /* RACE: elf */
   else hits = gang(u);
   const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : null;
   const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* line Kingsfall: tiles of the line up to the last enemy */
@@ -1230,6 +1367,7 @@ function ultGo(u, k, id, me) {
   if (id === 'hlord' && !kl) return kingsfall(u, k, me);
   if (id === 'alord') { const t = tierOf(id, 'ult'); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; v.egg = { by: me, t: 3 }; ev('egg', { u: v.id }); hurt(v, 3 * S * (u.x2 ? 2 : 1) * t * weak(u), me, 1) } return true }
   if (id === 'wlord') { wyBreath(u, k, hits); return true } /* RACE: wyrm */
+  if (id === 'elord') return eclipse(u, k, hits); /* RACE: elf */
   if (id === 'ylord') { u.wing = 3; ev('ward', { u: u.id }); ev('stun', { u: u.id, s: 'Fae Flight' }); return true }
   if (id === 'zlord') return primeval(u, me);
   if (id === 'flord') { G.rain = { o: me, t: 3 }; ev('rain', { on: 1 }); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
@@ -1389,7 +1527,8 @@ function botStep() {
   if (ultReady(l)) {
     if (p.inv.bomb) { const B = bombSpots(), val = k => { let v = 0; for (const u of G.U) if ((u.pos === k || NB[k].includes(u.pos)) && !isLev(u) && u.k !== 'lord') v += (u.o === me ? -2 : u.o < 0 ? .3 : 1) * ((KIND[u.k]?.p || 200) + (u.hp <= BOMB * S ? 300 : 0)); return v }, bk = B.sort((a, b) => val(b) - val(a))[0]; if (bk !== undefined && val(bk) >= 600 && bomb(bk)) return true }
     const S1 = ultSpots(l); if (S1.length) {
-      const hb = clsHook(me, 'bot', S1, foes); /* a path's own ult choice: a tile to cast on, null to hold, undefined for the race default */
+      let hb = clsHook(me, 'bot', S1, foes); /* a path's own ult choice: a tile to cast on, null to hold, undefined for the race default */
+      if (hb === undefined && p.rc === 'elf') hb = eUltBot(l, S1, foes); /* RACE: elf */
       if (hb != null) return ult(l, hb);
       if (hb === undefined) {
       if (p.rc === 'wyrm') { const wk = wyAim(l, S1, foes, null); if (wk != null) return ult(l, wk) } /* RACE: wyrm. holds the breath when nothing is worth it */
@@ -1411,6 +1550,7 @@ function botStep() {
     const T = targets(u).sort((a, b) => rank(a) + cut(a) - rank(b) - cut(b));
     const mend = !core.gone && (u.hp < u.mx * (u.k === 'lord' ? .5 : .4) || (u.mend && u.hp < u.mx * .8)) && dist(u.pos, core.pos) > 1 && !u.mv && canGo(u).length; /* hurt: walk home first, strike after if still in reach */
     if (T.length && !mend) { attack(u, T[0]); return true }
+    if (u.estep && eKiteBot(u, foes, core)) return true; /* RACE: elf. the step after the blow */
     if (u.mv) continue; const go = canGo(u), rng = Math.max(1, ...weapons(u).map(w => w.r)), lord = u.k === 'lord', uc = lord ? clsOf(u) : null, raid = foes.filter(f => !isB(f) && dist(f.pos, core.pos) <= (uc?.role === 'Assassin' ? 7 : 5));
     const mt = lord && !raid.length ? clsHook(me, 'march', foes) : undefined, push = !!mt; /* a path may send its Lord to march on a target list (Bastion: enemy structures) */
     const goal = push ? mt : lord ? raid : foes.filter(f => f.k === 'b_core' || f.k === 'lord' || !isB(f));

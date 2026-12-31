@@ -605,6 +605,65 @@ Object.assign(BODY, {
   b_tw_w: tw2(WL, c => [[...ring(7, a => wHorn(WB, [Math.cos(a) * .3, 1.4, Math.sin(a) * .3], [Math.cos(a) * .42, 1.92, Math.sin(a) * .42], .07, 4)), ['k', [.18, .4, 6], WB, [0, 1.62, 0]], ...sym(d => [wHorn(WASH, [d * .12, 1.7, .1], [d * .3, 1.86, -.1], .03, 4)]), ...tatter(c, 0, 1.16, .33, .2, .35)], [['s', [.07, 1], WL, [0, 1.62, .14]], ['s', [.035, 0], WY, [0, 1.62, .19]]]]),
 });
 /* === END RACE: wyrm === */
+/* === RACE: elf === */
+/* eclipse elves: tall and slender, night-blue silk, blackwood armour polished like jet, moon-silver edges, a silver-stitched blindfold,
+   crescent pauldrons, and glaives and bows longer than they are tall. c is the owner's colour: cloak, sash and banner */
+const ELN = '#141829', ELV = '#3b2854', ELS = '#c9d6ea', ELR = '#8c1d32', ELW = '#221e24', ELK = '#9aa3ba', ELH = '#d9dde8', ELG = '#b8c8ff', ELM = '#9a7cff', ELB = '#2a2228';
+/* one elf, feet at 0, head at about 1.55 x s. robe: skirt colour, long: skirt to the ground */
+const elfMan = (s, c, robe = ELN, long = false) => [
+  ...sym(d => [['c', [.045 * s, .032 * s, .78 * s, 6], ELW, [d * .075 * s, .4 * s, 0]], ['b', [.07 * s, .05 * s, .16 * s], ELB, [d * .075 * s, .025 * s, .03 * s]], ['k', [.04 * s, .12 * s, 4], ELS, [d * .075 * s, .7 * s, .04 * s], [.3, 0, 0]]]),
+  ['k', [(long ? .3 : .22) * s, (long ? 1.0 : .62) * s, 10], robe, [0, (long ? .52 : .78) * s, 0]], ...ring(8, a => ['k', [.04 * s, .16 * s, 3], robe, [Math.cos(a) * (long ? .27 : .2) * s, (long ? .06 : .5) * s, Math.sin(a) * (long ? .27 : .2) * s], [3.14, 0, 0]]),
+  ['c', [.13 * s, .095 * s, .46 * s, 10], ELW, [0, 1.12 * s, 0]], ['c', [.135 * s, .135 * s, .05 * s, 10], c, [0, .9 * s, 0]], ['b', [.03 * s, .3 * s, .02 * s], ELS, [0, 1.13 * s, .11 * s]],
+  ...sym(d => [['t', [.11 * s, .028 * s, 3.4], ELS, [d * .16 * s, 1.32 * s, 0], [0, 1.57, d * -.4]], blade(ELS, d * .26 * s, 1.36 * s, 0, .26 * s, .05 * s, d * .9, .55),
+    ['c', [.032 * s, .024 * s, .46 * s, 6], ELW, [d * .2 * s, 1.08 * s, .02], [.15, 0, d * .22]], ['s', [.035 * s, 0], ELK, [d * .25 * s, .84 * s, .05 * s]]]),
+  ['c', [.04 * s, .05 * s, .12 * s, 8], ELK, [0, 1.38 * s, 0]], ['s', [.1 * s, 1], ELK, [0, 1.52 * s, .01 * s], [0, 0, 0], [.8, 1.12, .95]],
+  ...sym(d => [['k', [.024 * s, .24 * s, 4], ELK, [d * .1 * s, 1.55 * s, -.02 * s], [0, 0, -d * 1.2]]]),
+  ['s', [.11 * s, 1], ELH, [0, 1.56 * s, -.03 * s], [0, 0, 0], [.85, 1, 1]], ['k', [.1 * s, .7 * s, 8], ELH, [0, 1.25 * s, -.1 * s], [-.12, 0, 0], [1, 1, .55]],
+  ['t', [.088 * s, .02 * s], ELN, [0, 1.52 * s, .015 * s], [1.57, 0, 0], [1, 1.08, 1]], ...tatter(c, 0, 1.36 * s, -.13 * s, .34 * s, (long ? 1.25 : 1.05) * s, -.1)];
+/* the silver stitch on the blindfold: two crescents where the eyes would be */
+const elfEyes = (s, g = ELG) => sym(d => [['t', [.022 * s, .006 * s, 3.1], g, [d * .035 * s, 1.52 * s, .092 * s], [0, 0, d > 0 ? 0 : 3.14]]]);
+/* a crescent blade on a shaft: top at (x, y, z) */
+const glaive = (x, y, z, len, r, col = ELS) => [['c', [.016, .016, len, 5], ELW, [x, y - len / 2, z]], ['t', [r, .028, 3.6], col, [x + r * .55, y + r * .2, z], [0, 1.57, 2.2]], ['k', [.02, .14, 4], col, [x, y + .05, z]]];
+const elfMoon = (x, y, z, r) => [['t', [r, .02], ELG, [x, y, z]], ['c', [r * .92, r * .92, .01, 16], '#05060a', [x, y, z - .005], [1.57, 0, 0]]];
+Object.assign(BODY, {
+  elord: c => [[...elfMan(1.12, c, ELV), ...glaive(.34, 2.35, .16, 2.2, .26), ...ring(7, a => ['k', [.014, .2, 4], ELS, [Math.cos(a) * .1, 1.84 + Math.sin(a * 2) * .01, -.03 + Math.sin(a) * .09], [Math.sin(a) * .3, 0, -Math.cos(a) * .3]]),
+    ...sym(d => [blade(ELV, d * .2, 1.55, -.2, .55, .12, d * .55, -.85, 1.2)]), ['t', [.12, .03], c, [0, 1.5, -.12], [1.4, 0, 0]], ['c', [.03, .03, .5, 5], ELW, [-.3, .95, .12], [.2, 0, .4]], ['k', [.05, .2, 4], ELS, [-.4, .72, .17], [.2, 0, .4]]],
+    [...elfEyes(1.12), ...elfMoon(0, 1.86, -.24, .3), ['t', [.26, .012, 3.6], '#e8eeff', [.34 + .143, 2.35 + .052, .16], [0, 1.57, 2.2]], ['s', [.035, 0], ELM, [0, 1.27, .13]]]],
+  e_sup: c => [[...elfMan(.98, c, '#232a44', true), ['h', [.14, 1.6], '#2c3456', [0, 1.5, -.02], [-.35, 0, 0], [1, 1.15, 1.1]], ...tatter('#8a96b8', 0, 1.5, .1, .22, .3, .1),
+    ['c', [.014, .014, 1.6, 5], ELW, [.3, .85, .14]], ['t', [.08, .014], ELS, [.3, 1.7, .14], [0, 1.57, 0]], ...ring(3, a => ['c', [.004, .004, .3, 3], ELS, [.3 + Math.cos(a) * .06, 1.5, .14 + Math.sin(a) * .06]])],
+    [...elfEyes(.98, '#d8c8ff'), ['s', [.06, 1], '#cdbaff', [.3, 1.7, .14]], ...ring(5, (a, i) => ['s', [.02, 0], i % 2 ? '#e8e0ff' : ELM, [Math.cos(a) * .4, .5 + i * .18, Math.sin(a) * .4]])]],
+  e_mid: c => [[...elfMan(1.0, c, '#2a1622', true), ['h', [.14, 1.5], '#3a1a26', [0, 1.5, -.03], [-.35, 0, 0], [1, 1.15, 1.1]],
+    ...Array.from({ length: 14 }, (_, i) => { const a = i * .9, y = .15 + i * .085; return ['k', [.025, .14, 4], ELR, [Math.cos(a) * (.3 - i * .01), y, Math.sin(a) * (.3 - i * .01)], [Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2]] }),
+    ...Array.from({ length: 10 }, (_, i) => ['t', [.27 - i * .012, .012, 1.4], '#4a1420', [0, .2 + i * .11, 0], [1.57, 0, i * .8]]),
+    ['c', [.016, .02, 1.55, 5], '#3a1a20', [-.3, .82, .16]], ...[0, 1, 2, 3].map(i => ['k', [.018, .12, 4], ELR, [-.3 + (i % 2 ? .04 : -.04), 1.2 + i * .14, .16], [0, 0, i % 2 ? -1.2 : 1.2]])],
+    [...elfEyes(1.0, '#ff6a7a'), ['s', [.07, 1], '#ff3a52', [-.3, 1.66, .16]], ...ring(4, a => ['s', [.022, 0], '#ff5a6a', [Math.cos(a) * .32, .6 + Math.sin(a * 2) * .2, Math.sin(a) * .32]])]],
+  e_carry: c => [[...elfMan(1.02, c, ELN), ['h', [.13, 1.5], '#1a2036', [0, 1.52, -.03], [-.4, 0, 0], [1, 1.12, 1.1]],
+    ['t', [.85, .026, 2.7], ELW, [-.28, 1.05, .08], [0, 1.57, 1.57 + .21]], ['t', [.85, .01, 2.7], ELS, [-.28, 1.05, .1], [0, 1.57, 1.57 + .21]], ['c', [.004, .004, 1.65, 3], '#d8dce8', [-.31, 1.05, .14]],
+    ['c', [.055, .05, .5, 8], ELB, [.12, 1.15, -.17], [0, 0, -.35]], ...[-.03, 0, .03].map(o => ['k', [.018, .12, 3], ELS, [.21 + o, 1.43, -.17], [0, 0, -.35]])],
+    [...elfEyes(1.02), ['k', [.02, .1, 4], ELG, [-.31, 1.95, .14]], ['k', [.02, .1, 4], ELG, [-.31, .15, .14], [3.14, 0, 0]]]],
+  e_tank: c => [[...elfMan(1.12, c, ELB), ...sym(d => [['b', [.16, .24, .2], '#2e2620', [d * .2, 1.25, 0], [0, 0, d * .25]], ['b', [.1, .3, .16], '#2e2620', [d * .09, .5, .06]], ...[0, 1, 2].map(i => ['k', [.025, .14, 4], '#4a3a2c', [d * (.24 + i * .04), 1.4 - i * .06, -.05 + i * .05], [0, 0, -d * 1.1]])]),
+    ['b', [.3, .36, .08], '#2e2620', [0, 1.12, .12]], ...[0, 1, 2, 3].map(i => ['b', [.26, .02, .09], i % 2 ? '#3a2e24' : ELS, [0, .98 + i * .09, .13]]), ['h', [.13, 1.7], '#2e2620', [0, 1.55, 0], [-.2, 0, 0]],
+    ...glaive(.42, 2.25, .2, 2.1, .34), ['b', [.06, .4, .03], ELS, [.42 + .19, 2.0, .2], [0, 0, .2]]],
+    [...elfEyes(1.12, '#9ad8ff'), ['b', [.2, .015, .01], '#9ad8ff', [0, 1.12, .165]]]],
+  e_jung: c => [[['s', [.3, 1], '#15131c', [0, .55, -.05], [0, 0, 0], [.75, .72, 1.6]], ['s', [.18, 1], '#1a1822', [0, .72, .42], [0, 0, 0], [.95, .9, 1.1]], ['b', [.12, .08, .16], '#1a1822', [0, .66, .58]],
+    ...sym(d => [['k', [.04, .12, 4], '#1a1822', [d * .1, .9, .4], [-.2, 0, -d * .3]], ['c', [.045, .035, .5, 6], '#15131c', [d * .13, .25, .28]], ['c', [.05, .035, .5, 6], '#15131c', [d * .14, .25, -.38], [.2, 0, 0]], ...claws(d * .13, .02, .36, 3, .5, ELS)]),
+    ...Array.from({ length: 6 }, (_, i) => ['c', [.04 - i * .004, .036 - i * .004, .2, 5], '#15131c', [0, .6 + Math.sin(i * .6) * .25, -.5 - i * .14], [-.8 + i * .3, 0, 0]]),
+    ['t', [.2, .025], c, [0, .62, .25], [1.4, 0, 0]], ...tatter(c, 0, .62, .28, .12, .14)],
+    [...sym(d => [['s', [.028, 0], ELG, [d * .07, .76, .55]]]), ['t', [.05, .01, 3.4], '#e8eeff', [0, .84, .5], [-.3, 0, 0]]]],
+  b_grove: c => [[['c', [.6, .66, .1, 10], '#1a161c', [0, .05, 0]], ...ring(7, a => ['c', [.04, .09, .7, 5], ELW, [Math.cos(a) * .42, .16, Math.sin(a) * .42], [Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25]]),
+    ...Array.from({ length: 6 }, (_, i) => ['c', [.17 - i * .02, .2 - i * .02, .32, 7], ELW, [Math.sin(i * .9) * .05, .2 + i * .3, Math.cos(i * .9) * .05], [Math.sin(i) * .12, i * .6, Math.cos(i) * .12]]),
+    ...ring(5, (a, i) => ['c', [.025, .06, .9, 5], ELW, [Math.cos(a) * .3, 1.95 + (i % 2) * .15, Math.sin(a) * .3], [Math.sin(a) * .9, 0, -Math.cos(a) * .9]]), ...ring(5, (a, i) => ['c', [.012, .025, .5, 4], ELW, [Math.cos(a + .4) * .62, 2.35, Math.sin(a + .4) * .62], [Math.sin(a + .4) * 1.4, 0, -Math.cos(a + .4) * 1.4]]),
+    ...ring(6, a => ['k', [.018, .12, 4], ELR, [Math.cos(a) * .2, .8 + Math.sin(a * 3) * .3, Math.sin(a) * .2], [Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3]]), ...tatter(c, .2, 1.4, .18, .22, .5, .1), ['c', [.62, .62, .03, 10], c, [0, .1, 0]],
+    /* the canopy: dusk-violet leaf clusters so the tree reads from the board camera */
+    ...ring(6, (a, i) => ['s', [.34 + (i % 2) * .06, 0], i % 2 ? ELV : '#2a1f40', [Math.cos(a) * .62, 2.15 + (i % 3) * .1, Math.sin(a) * .62], [a, a * 2, 0], [1, .55, 1]]), ['s', [.42, 0], ELV, [0, 2.55, 0], [0, .4, 0], [1, .5, 1]]],
+    [...elfMoon(0, 2.95, 0, .34), ...ring(6, a => ['s', [.05, 0], ELG, [Math.cos(a + .5) * .78, 1.85, Math.sin(a + .5) * .78]]), ...ring(6, a => ['s', [.025, 0], ELG, [Math.cos(a) * .5, .12, Math.sin(a) * .5]]), ['s', [.06, 1], ELM, [0, 1.1, .17]]]],
+});
+Object.assign(BODY, {
+  b_tw_e: tw2('#8fa8ff', c => [[...ring(3, a => ['c', [.04, .05, 1.0, 5], ELW, [Math.cos(a) * .34, .8, Math.sin(a) * .34], [Math.sin(a) * .25, 0, -Math.cos(a) * .25]]),
+    ...ring(6, a => ['c', [.012, .02, .42, 4], ELW, [Math.cos(a) * .32, 1.6, Math.sin(a) * .32], [Math.sin(a) * .8, 0, -Math.cos(a) * .8]]), ['t', [.25, .03, 3.6], ELS, [0, 1.68, 0], [0, 0, 2.3]], ['c', [.008, .008, .7, 3], ELS, [0, 1.78, 0], [0, 0, 1.57]], ...tatter(c, 0, 1.16, .33, .2, .35)],
+    [['k', [.02, .1, 4], ELG, [.36, 1.78, 0], [0, 0, -1.57]], ...elfMoon(0, 2.05, -.05, .16)]]),
+});
+/* === END RACE: elf === */
 const raw = (b, A) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return new A(u.buffer) }, geoC = {};
 const load = k => geoC[k] ??= (() => { const d = MESH[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(raw(d.p, Int16Array), x => x / d.s), 3)); g.setAttribute('normal', new T.BufferAttribute(raw(d.n, Int8Array), 3, true)); g.setAttribute('color', new T.BufferAttribute(Float32Array.from(raw(d.c, Uint8Array), x => (x / 255) ** 2 * 2.2), 3)); g.setAttribute('aM', new T.BufferAttribute(raw(d.m, Uint8Array), 3, true)); g.setIndex(new T.BufferAttribute(raw(d.i, d.w === 2 ? Uint16Array : Uint32Array), 1)); if (HATLESS[k]) unhat(g); return g })();
 /* only the mage Lord keeps the pointed hat. For the others drop every loose piece of mesh that floats above the brow on the head's axis: the hat cone, brim and band.
@@ -633,7 +692,7 @@ const cache = {};
 M.make = (k, o = 0, u) => {
   const g = new T.Group();
   if (k === 'lord' && u?.rc) k = SKIN[u.rc]; k = { m_tank: 'golem', d_tank: 'baron', d_jung: 'hound', c_hound: 'hound', c_golem: 'golem' }[k] || k; const hold = false; if (PROC[k]) { const tc = PCOL[o] || '#888888', ps = newPose(k), mat = inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), tc, 0, unis(k, 0, ps)), [a, b] = cache[k + o] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, mat); m.castShadow = m.receiveShadow = true; g.add(m); g.userData = { pose: ps, eyes: [], mats: [mat] }; if (b) { const e = new T.Mesh(b, M.lit), h = new T.Object3D(); g.add(e); g.userData.eyes.push([e, h, 0, 0, 0, 0, false]) } return g }
-  if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfyw](lord|_)/.test(k), tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
+  if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfywe](lord|_)/.test(k), tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
   const L = MESH[k] ? [k] : [(MESH['w_' + k] ? 'w_' : 'a_') + k], ps = newPose(k), mats = [], mt = all => mats[all] ??= inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), k === 'lev' || o < 0 ? '#888888' : PCOL[o], 0, unis(k, all, ps)); g.userData = { pose: ps, eyes: [], mats }; 
   for (const x of L) { const m = new T.Mesh(load(x), MESH[k] ? mt(/^w_/.test(x) ? 1 : 0) : M.mat); m.castShadow = m.receiveShadow = true; g.add(m); for (const [a, b, c, r, col] of MESH[x].e) { const e = new T.Mesh(EG, EM[col] ??= new T.MeshBasicMaterial({ color: new T.Color(col).convertSRGBToLinear().multiplyScalar(2.4), toneMapped: false })); e.position.set(a, b, c); e.scale.setScalar(r); const h = new T.Sprite(HM[col] ??= new T.SpriteMaterial({ map: halo, color: new T.Color(col).convertSRGBToLinear(), blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, opacity: .85 })); h.position.set(a, b, c + r); h.scale.setScalar(r * 11); g.add(e, h); g.userData.eyes.push([e, h, a, b, c, r, /^w_/.test(x) || (hold && Math.abs(a) > .25)]) } }
   if (HEAD[k]) { /* solid parts take the unit's posed material so they lean and turn with the head. glowing ones ride along as extra eyes */

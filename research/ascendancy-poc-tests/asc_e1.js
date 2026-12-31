@@ -17,12 +17,12 @@ let h, w, ray, T;
 
 /* ================= Crown Duelist ================= */
 let [DL, DF] = e1game('human', 'h_duelist', 8); e1keep([DL, DF]); DF.pos = e1far(DL.pos);
-e1eq('Duelist Lord damage mid 4,000 x 1.4 x 1.15', weapons(DL)[0].d, 6440);
+e1eq('Duelist Lord damage mid 4,000 x 1.4 x 1.05', weapons(DL)[0].d, 5880);
 w = add('h_tank', 1, e1spot(DL.pos, 1)); e1ready(DL); h = w.hp; e1seq([.5, .5, .9]); attack(DL, w); e1un();
-e1eq('plain hit: 6,440 - 400 armor', h - w.hp, 6440 - 400);
-e1ready(DL); h = w.hp; EV = []; e1seq([.5, .5, .1]); attack(DL, w); e1un();
-e1eq('Riposte turns a non-crit into a crit: 6,440 x 2.5 - 400', h - w.hp, 6440 * 2.5 - 400); e1tr('atk event marked crit for VFX', EV.some(e => e.t === 'atk' && e.u === DL.id && e.crit === 1));
-{ let c = 0; const N = 40000; for (let i = 0; i < N; i++) { EV = [{ t: 'atk', u: DL.id, crit: Math.random() < .2 ? 1 : 0 }]; duelHit(DL, w); if (EV[0].crit) c++ } e1tr('Riposte crit rate ~35% (' + (c / N).toFixed(3) + ')', Math.abs(c / N - .35) < .01) }
+e1eq('plain hit: 5,880 - 400 armor', h - w.hp, 5880 - 400);
+e1ready(DL); h = w.hp; EV = []; e1seq([.5, .5, .05]); attack(DL, w); e1un();
+e1eq('Riposte turns a non-crit into a crit: 5,880 x 2.5 - 400', h - w.hp, 5880 * 2.5 - 400); e1tr('atk event marked crit for VFX', EV.some(e => e.t === 'atk' && e.u === DL.id && e.crit === 1));
+{ let c = 0; const N = 40000; for (let i = 0; i < N; i++) { EV = [{ t: 'atk', u: DL.id, crit: Math.random() < .2 ? 1 : 0 }]; duelHit(DL, w); if (EV[0].crit) c++ } e1tr('Riposte crit rate ~30% (' + (c / N).toFixed(3) + ')', Math.abs(c / N - .30) < .01) }
 e1keep([DL, DF]); ray = e1line(DL, 4); w = add('h_tank', 1, ray[1]); DF.pos = e1far(DL.pos); e1ready(DL); h = w.hp; ult(DL, w.pos);
 e1eq('Execution Line on a full Shield Champion mid: (6,000 + 18% x 37,200) x 1.45 - 400', h - w.hp, Math.round((6000 + .18 * 37200) * 1.45) - 400);
 e1eq('no kill, no extra walk', left(DL), 0);
@@ -31,15 +31,15 @@ e1tr('ult event carries the path', EV.some(e => e.t === 'ult' && e.path === 'h_d
 e1keep([DL, DF]); DF.pos = ray[2]; DF.hp = 50000; e1ready(DL); ult(DL, DF.pos); e1eq('Execution Line on a Lord at 50,000: (6,000 + 9,000) x 1.45 - 800', 50000 - DF.hp, Math.round((6000 + 9000) * 1.45) - 800);
 e1keep([DL, DF]); ray = e1line(DL, 6); DF.pos = e1far(DL.pos); T = add('b_tw_a', 1, ray[4]); e1ready(DL); h = T.hp; ult(DL, T.pos);
 e1eq('Execution Line on an untanked tower: plain Kingsfall x 0.3', h - T.hp, Math.round((6000 + .15 * 24000) * 1.45 * .3));
-[DL, DF] = e1game('human', 'h_duelist', 16); e1keep([DL, DF]); DF.pos = e1spot(DL.pos, 1); e1eq('Duelist Lord damage late 4,000 x 1.8 x 1.15', weapons(DL)[0].d, 8280);
+[DL, DF] = e1game('human', 'h_duelist', 16); e1keep([DL, DF]); DF.pos = e1spot(DL.pos, 1); e1eq('Duelist Lord damage late 4,000 x 1.8 x 1.05', weapons(DL)[0].d, 7560);
 e1eq('Execution Line late on a 64,800 Lord: 11,400 + 18% x 1.9', Math.round((6000 + .18 * 64800) * 1.9), 33562);
-DF.hp = DF.mx * .4; e1ready(DL); h = DF.hp; e1seq([.5, .5, .9]); attack(DL, DF); e1un(); e1eq('Regicide: Lord below half x1.5: 8,280 x 1.5 - 800', h - DF.hp, 8280 * 1.5 - 800);
-DF.hp = DF.mx * .6; e1ready(DL); h = DF.hp; e1seq([.5, .5, .9]); attack(DL, DF); e1un(); e1eq('no Regicide above half', h - DF.hp, 8280 - 800);
+DF.hp = DF.mx * .4; e1ready(DL); h = DF.hp; e1seq([.5, .5, .9]); attack(DL, DF); e1un(); e1eq('Regicide: Lord below half x1.5: 7,560 x 1.5 - 800', h - DF.hp, 7560 * 1.5 - 800);
+DF.hp = DF.mx * .6; e1ready(DL); h = DF.hp; e1seq([.5, .5, .9]); attack(DL, DF); e1un(); e1eq('no Regicide above half', h - DF.hp, 7560 - 800);
 DL.hp = DL.mx - 10000; DF.hp = DF.mx; e1ready(DL); h = DL.hp; e1seq([.1, .5, .9]); attack(DL, DF); e1un(); e1eq('crit heals 2,000', DL.hp - h, 2000);
 e1ready(DL); h = DL.hp; e1seq([.1, .5, .9]); attack(DL, DF); e1un(); e1eq('second crit same round: 2,000 (cap 4,000 reached)', DL.hp - h, 2000);
 e1ready(DL); h = DL.hp; e1seq([.1, .5, .9]); attack(DL, DF); e1un(); e1eq('third crit: capped', DL.hp - h, 0);
 [DL, DF] = e1game('human', 'h_duelist', 10); e1keep([DL, DF]); DF.pos = e1spot(DL.pos, 1); DF.hp = DF.mx * .4; DL.hp = DL.mx - 10000; e1ready(DL); h = DF.hp; const dh = DL.hp; e1seq([.1, .5, .9]); attack(DL, DF); e1un();
-e1eq('mid game: no Regicide, crit only (6,440 x 2.5 - 800)', h - DF.hp, 6440 * 2.5 - 800); e1eq('mid game: no crit heal', DL.hp - dh, 0);
+e1eq('mid game: no Regicide, crit only (5,880 x 2.5 - 800)', h - DF.hp, 5880 * 2.5 - 800); e1eq('mid game: no crit heal', DL.hp - dh, 0);
 /* bot: Execution Line goes for the killable wounded Lord */
 newGame([{ n: 'A', rc: 'human', bot: 1 }, { n: 'B', rc: 'human' }, { n: 'C', rc: 'mage' }]); G.round = 8; phaseTurn(); G.turn = 0; ascend(0, 'h_duelist'); DL = lordOf(0); DF = lordOf(1); const DF2 = lordOf(2); e1keep([DL, DF, DF2]); DL.mx = DL.hp = 999999;
 ray = e1line(DL, 4); { const other = rays(DL.pos).find(r => r !== ray && r.length >= 2 && G.t[r[0]] === LAND && !at(r[0])); DF.pos = ray[2]; DF.hp = 8000; DF2.pos = other ? other[0] : e1far(DL.pos); DF2.hp = DF2.mx;

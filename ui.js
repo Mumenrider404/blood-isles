@@ -61,6 +61,9 @@ const rangeOf = s => { if (!s || isLev(s)) return []; const r = isB(s) ? KIND[s.
 /* warband control: the chosen units, the tiles from which one of them could hit v, and the two group orders */
 const squad = () => { const L = (U.group || []).map(unit).filter(u => u && u.o === G.turn && !isB(u)); if (L.length > 1) return L; const s = unit(U.sel); return s && s.o === G.turn && !isB(s) ? [s] : [] };
 const stepsTo = (f, k) => { let n = 0; for (let x = k; f.get(x) !== null && f.get(x) !== undefined; x = f.get(x)) n++; return n };
+/* one unit's moves and blows, worked out once per redraw: the same answer as spot(u, v) !== null for every v, without a path search per enemy */
+const plan = u => { const f = left(u) ? reach(u) : null, go = f ? [...f.keys()].filter(k => k !== u.pos && !at(k) && kHold(u, k)) : [], can = (u.at || 0) < HITS && !peace() && !!G.roll, T = can ? new Set(targets(u)) : null, ws = can ? weapons(u) : [], ok = d => ws.some(w => w.r >= d);
+  return { go, hits: v => can && foe(u, v) && (T.has(v) || go.some(k => ok(dist(k, v.pos)))) } };
 const spot = (u, v) => { if ((u.at || 0) >= HITS || peace() || !G.roll || !foe(u, v)) return null; if (targets(u).includes(v)) return u.pos; const f = reach(u); return canGo(u).filter(k => best(u, dist(k, v.pos))).sort((a, b) => stepsTo(f, a) - stepsTo(f, b))[0] ?? null };
 function charge_(L, v) {
   let hit = 0; const order = [...L].sort((a, b) => targets(b).includes(v) - targets(a).includes(v) || dist(a.pos, v.pos) - dist(b.pos, v.pos));
@@ -84,7 +87,7 @@ function marks() {
   if (U.mode === 'drop') { const B = s ? dropSpots(s) : []; if (B.length) { tell('Tap where to set your passenger down'); return V3.marks(s.pos, B, [], '#8dffb0') } U.mode = null }
   if (!G.roll) tell('Roll the die. Units walk the total. Cursed Dice add more dice, and every full 6 of the total wakes your Lord');
   if (!s) return V3.marks(null, [], []); if (s.o !== G.turn || isB(s)) return V3.marks(s.pos, [], [], null, null, rangeOf(s));
-  const L = squad(), go = [...new Set(L.flatMap(canGo))], tg = G.U.filter(v => L.some(u => v.o !== u.o && spot(u, v) !== null)).map(v => v.pos);
+  const L = squad(), P = L.map(plan), go = [...new Set(P.flatMap(p => p.go))], tg = G.U.filter(v => P.some(p => p.hits(v))).map(v => v.pos);
   if (L.length > 1 && G.roll) tell(`${L.length} units chosen. Tap a red enemy to attack together, or a tile to march`);
   V3.marks(s.pos, go, tg, null, L.map(u => u.pos), L.length > 1 ? [] : rangeOf(s));
 }

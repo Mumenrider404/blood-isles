@@ -705,7 +705,8 @@ function gGrudge(v, by) { const k = SRC && SRC.k && SRC.o === by && !isLev(SRC) 
   ev('fx', { k: 'g_grudge', at: v.pos, to: k.pos, u: k.id, p: v.o }); const sv = SRC; SRC = { pos: v.pos };
   try { if (isB(k)) hurt(k, c === 'hex' ? d : d / 2, v.o, 1, 0, 'Grudge', 1); else hurt(k, d + armor(k), v.o, 1, 0, 'Grudge') } finally { SRC = sv } }
 const gPhraiCap = o => gTag(o) === 'lantern' ? 5 : KIND.b_shrine.shrine;
-function gPhrai(o, k) { if (k === undefined || at(k) || G.t[k] !== LAND || !G.P[o]?.alive || mine(o).filter(u => u.k === 'g_phrai').length >= gPhraiCap(o)) return null;
+function gPhrai(o, k) { if (typeof canSummon === 'function' && !canSummon(o)) return null; /* shared summon cap, when core has one */
+  if (k === undefined || at(k) || G.t[k] !== LAND || !G.P[o]?.alive || mine(o).filter(u => u.k === 'g_phrai').length >= gPhraiCap(o)) return null;
   const s = add('g_phrai', o, k); s.wild = 1; s.mv = 99; s.at = 99; ev('spawn', { u: s.id }); say(`A Phrai Spirit rose for ${G.P[o].n}`); return s }
 function gPot(l, v) { const sv = SRC; SRC = { pos: v.pos };
   try { for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== l.o && dist(b.pos, v.pos) <= 3)) { if (G.over !== null || !G.U.includes(b)) continue; b.gpot = b.gpot?.r === G.round ? b.gpot : { r: G.round, n: 0 }; const d = Math.min(G_POT, G_POT_CAP - b.gpot.n); if (d <= 0) continue;

@@ -711,6 +711,7 @@ Object.assign(CLS, {
     t1: 'Lord life +15%, armor +400. Your Lord hits structures 25% harder', un: 'Crumbling Mausoleum', ut: 'The bell also strikes enemy towers and Nexuses in the circle: 6,000 (more in mid and late game) plus 15% of the life they have lost, at most 10,000, with no cut for an untanked blow. A Nexus takes half',
     cn: 'Silent Sanctuary', t2: 'Enemy towers and Nexuses within 3 tiles of your Lord raise a Last Stand shield of only 10% of their life, not 20%', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and fast assassins',
     hint: "Death's Verdict: Crumbling Mausoleum. Tap a red tile within 4. Towers and Nexuses in the circle are struck too",
+    score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
     on: {
       hitMul: (l, u, v) => { if (DEF(v) && topOn(l)) rSilence(l); return u === l && isB(v) ? 1.25 : undefined },
       begin: l => { if (topOn(l)) rSilence(l) },

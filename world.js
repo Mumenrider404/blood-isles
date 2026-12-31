@@ -111,15 +111,17 @@ const SHIELD = '<svg viewBox="0 0 16 16"><path d="M8 1 2.5 3v4.2C2.5 11 5 13.6 8
 let badges = []; const pv = new T.Vector3();
 const setBadges = L => { badges.forEach(b => b.e.remove()); badges = L.map(b => { const e = document.createElement('b'); e.innerHTML = SHIELD + '−70%'; wfx.append(e); return { id: b.id, e } }) };
 const wRange = u => Math.max(0, ...weapons(u).map(w => w.r));
-let selK = null, hovK = null;
+let selK = null, hovK = null, lit = new Set();
+/* a tower lit red or gold by hover or selection hides its faint yellow ring, so the two never blend */
+const litZones = () => { for (const g of AZ.children) g.visible = !lit.has(g.userData.id) };
 const drawThreat = () => {
-  clearTG(); const live = G && !K.view().demo && G.over === null; if (!live) { setBadges([]); return }
-  const me = G.turn, s = selK !== null ? at(selK) : null, h = hovK !== null ? at(hovK) : null, B = [];
-  for (const d of [s, h]) if (isDef(d) && KIND[d.k].r) outline([d], d.o === me ? 'gold' : 'red');
+  clearTG(); lit = new Set(); litZones(); const live = G && !K.view().demo && G.over === null; if (!live) { setBadges([]); return }
+  const me = G.turn, s = selK !== null ? at(selK) : null, h = hovK !== null ? at(hovK) : null, B = []; lit = new Set();
+  for (const d of [s, h]) if (isDef(d) && KIND[d.k].r) { outline([d], d.o === me ? 'gold' : 'red'); lit.add(d.id) }
   if (s && s.o === me && !isB(s) && !isLev(s)) {
-    const foes = G.U.filter(b => isDef(b) && b.o >= 0 && b.o !== me && KIND[b.k].r); if (foes.length && s !== h) outline(foes.filter(b => b !== h), 'red');
+    const foes = G.U.filter(b => isDef(b) && b.o >= 0 && b.o !== me && KIND[b.k].r); if (foes.length && s !== h) { outline(foes.filter(b => b !== h), 'red'); foes.forEach(b => lit.add(b.id)) }
     const wr = wRange(s); for (const b of foes) if (wr && dist(s.pos, b.pos) <= wr && dist(s.pos, b.pos) > KIND[b.k].r && !G.U.some(a => tanks(a, b, me))) B.push(b) }
-  setBadges(B) };
+  setBadges(B); litZones() };
 V3.onMarks = sel => { selK = sel; drawThreat() };
 /* hover a tower or Nexus to see its reach */
 let hT = 0; document.getElementById('gl').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || !G || K.view().demo) return; const now = performance.now(); if (now - hT < 90) return; hT = now;
@@ -139,7 +141,8 @@ const drawTele = () => {
 /* always-on reach of every tower and Nexus: a faint yellow ring, redrawn only when one is built, falls or the game changes */
 const AZ = new T.Group(); let azKey = '', azG = null;
 const drawReach = () => { const L = G && !K.view().demo && G.over === null ? G.U.filter(b => isDef(b) && b.o >= 0 && KIND[b.k].r) : [], key = L.map(b => b.id + '@' + b.pos).join(); if (key === azKey && G === azG) return; azKey = key; azG = G;
-  for (const m of [...AZ.children]) { AZ.remove(m); if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } for (const b of L) outline([b], 'zone', AZ) };
+  for (const g of [...AZ.children]) { AZ.remove(g); for (const m of g.children) { if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } }
+  for (const b of L) { const g = new T.Group(); g.userData.id = b.id; outline([b], 'zone', g); AZ.add(g) } litZones() };
 /* Sky Raid marks: every player sees where the bombs will fall */
 const RZ = new T.Group(); let rzKey = '';
 const drawRaids = () => { const L = G && !K.view().demo && G.over === null ? (G.raids || []) : [], key = L.map(r => r.k).join(); if (key === rzKey) return; rzKey = key;

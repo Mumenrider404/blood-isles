@@ -102,3 +102,13 @@ ul.pts.sm li { font-size: 15px; margin-bottom: 4px }
 
 /* credits */
 .cred td:first-child { color: #e8b04a; font-family: "Krub", sans-serif; font-weight: 600; width: 58% }
+
+/* screenshot grids */
+.pg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px }
+.pg4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 12px }
+.ph img { width: 100%; display: block; border-radius: 5px; border: 1px solid #3a3226; aspect-ratio: 1280 / 633; object-fit: cover }
+.ph figcaption { font-size: 14px; line-height: 1.35; color: #bdb6aa; margin-top: 4px }
+.ph figcaption b { color: #e8b04a; font-family: 'Krub', sans-serif }
+.pg2 .ph img { aspect-ratio: 16 / 7.2 }
+.pg4 .ph figcaption { font-size: 13px }
+.pg4 .ph img { aspect-ratio: 16 / 9.6 }

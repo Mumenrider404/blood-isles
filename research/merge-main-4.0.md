@@ -67,3 +67,64 @@ the merge chose.
 - Titan's ascfx ult still plays the old Devour roar show (harmless).
 - Duelist ascfx thrust uses `e.to`; reap VFX could fit the leap better.
 - Balance of the four reworked ults against the 21 paths is unmeasured.
+
+## New races
+
+Six race branches, each built by a Claude Opus 5.5 race agent from 30f604b (before the 4.0
+merge), merged in this order: race-wyrm (Ashwyrms), race-mech (Kilnforged), race-elf (Eclipse
+Elves), race-reaper (Ashen Reapers), race-puppet (Threadbound), race-ghost (Night Phantoms).
+Then each branch's path-look commits (ascskin-<race>.js, beats in ascfx-<race>.js) were merged
+again. Numbers are untouched (merge now, balance later). Reports: research/race-<race>.md and
+research/ascskin-<race>.md.
+
+Integration decisions:
+
+1. Every race's one-line hook was kept. Shared lines now chain them: `speed` = rWalk(eWalk(...
+   demon walk, fish +1, Overclock)), `weapons` = wyDmg, kReach, eReach, lordR, pFlat/pReach/pFx,
+   `armor` = wyArm(...) + kArmor, `attack` = feast, Lancer pierce, Reaping Arc, brace, Deadeye
+   Grace, wyMul, rHit, pHit, gHit, then kHit, wyAtk, eAfterAtk, gAfter. `targets` keeps the 4.0
+   wall check plus the elf dome veil. `botStep` asks the path `bot` hook first, then each race.
+2. hurt() order: wall, dodge, path takeMul/dealMul, then puppet pTake, armor, shields (mech
+   brace shield after the 4.0 halving), save hook, kill. pTake passes the Curse, doom and own
+   damage; Rescue Strings (the only branch that swallows a hit) never takes true damage; Martyr
+   Strings keeps the true flag, so tower and Nexus shots stay true. Ghost reads hurt()'s return.
+3. Towers. All six new towers are plain KIND towers, so they obey `TOWERS_GAME` (2 a game) and
+   the first-come queue (`inRange`/`b.q`). The elf Rootcrusher dome only stops the tripwire shot
+   of a tower inside it; the round shot still uses the queue. Puppet's Hijacked Turret fires
+   through `shot()`. Their text now matches the 4.0 tower text (English and Thai).
+4. Summons. Reaper Scythe Shades now need `canSummon` (8-warrior cap, HIVE_CAP) on top of the
+   reaper's own cap of 6. Ghost Phrai Spirits already call `canSummon` (typeof guard) on top of
+   the shrine cap 3 / Spirit-Pot cap 5. Both are `wild`. Wyrm, mech, elf and puppet create no
+   units outside the shop.
+5. Nexus walls. 4.0 walls every Nexus; the new races had no wall kind, so their Nexus stood
+   open. Each now has `b_wall_<race>` with the median numbers (gate 2, life 11,200, armor 800)
+   and borrows an existing wall model (wyrm and reaper: demon, mech: human, elf: fairy,
+   puppet: mage, ghost: dino). Thai names added.
+6. Lord models: each race's Lord comes from its own BODY block; the 4.0 procedural Lords are
+   untouched. The team-colour regex in models.js tests z f y w e, then r, p and g; mech tints
+   through its own M.make wrapper. scene.js keeps the 4.0 SIZE table and adds each race's sizes.
+7. Path looks: the six path-look branches add `V3.ascSkin` entries for the 18 new paths;
+   ascskin-<race>.js loads right after ascfx-<race>.js. Their copies of the path line under
+   Assets (68b017b) were duplicates; this line's ui.js, lang-th.js, scene.js and CSS were kept.
+8. Race picker (stage.js): past 7 races the Lords stand in two staggered rows, the back row on a
+   riser, the front row split around the brazier, scaled 88%. The camera lifts the deck on
+   screens narrower than 16:9. Race buttons wrap 7 to a row. All 13 show and can be clicked at
+   1280x800 and 1680x945.
+9. Rules text: "Pick a race" no longer lists seven races, and the wall gate sentence covers the
+   newer races (English and Thai). The fx.js test checks 3 paths for every race.
+
+Tests changed: only fx.js (one 3-paths-per-race check replacing "21 paths"). tower_queue.js is
+flaky on random maps (about 7% of runs, the same on origin/main 2f24d84); unchanged.
+
+Results after all six races and their path looks (before 21f5827):
+
+- jsc: asc 75/0, asc_e1 136/0, asc_e2 197/0, asc_e3 124/0, fx 10/0, tower_queue all true,
+  race_wyrm 122/0, race_mech 109/0, race_elf 117/0, race_reaper 107/0 (one 106/1 run seen in
+  about 10, random-map flake), race_puppet 117/0, race_ghost 123/0.
+- Thai: th2 417/0, th2_e1 427/0, th_e2 69/0, race_elf_th 64/0, th_reaper 77/0, th_puppet 50/0,
+  th_ghost 42/0. `node --check` clean on every .js.
+- Quick sim, 11 bot games mixing 2 new races with 2 others (all 13 races played): 0 exceptions,
+  0 stalls, every game won (rounds 20 to 44).
+- Browser (headless Chrome): picker at 1280x800 and 1680x945 in English and Thai, 13/13 Lords
+  clickable; two bot games from round 7 to 16 (wyrm, demon, mech, elf in English; reaper,
+  fairy, puppet, ghost in Thai): 0 console errors, no missing Thai.

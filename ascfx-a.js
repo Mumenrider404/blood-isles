@@ -83,9 +83,12 @@ const crown = (x, y, z, id, c, ms = 1300, s = 1.7) => { const g = new T.Group(),
 
 /* ---------- the two shared shows: ascension (pick) and awakening (capstone) ---------- */
 /* P = { id, c, c2, dim, r (sfx pitch), rise(ctx) -> promise ~1 s, cap(ctx) -> promise ~0.8 s, aura (tiles) } */
+/* the path look (ascskin-a.js): hidden at the start of a show, built and materialized on its flash */
+const beat = (e, v, k) => { try { V3.ascSkin?.[e.path]?.beat?.(e, v, k) } catch (err) { console.error(err) } };
 const ctxOf = (e, v) => { const at = e.at ?? v?.u.pos, [x, y, z] = xyz(at); return { e, v, at, x, y, z, tall: v?.tall || 2.4, o: v?.u.o } };
 const ascend = async (e, P) => {
   const v = grab(VOf(e)), C = ctxOf(e, v), { x, y, z, at, tall } = C, c = P.c, c2 = P.c2;
+  beat(e, v, 'pre');
   try {
     await stage(e, v, { at, d: 13, dimC: P.dim, dimA: .68, grade: .78 });
     if (v) M.pose(v.g, { r: 2.2, l: 2.2, lean: -.2, glow: 2.4 }); sfx('ultrise', { g: 1.1 }); sfx('arcane', { at, r: P.r || .7, g: 1.1 });
@@ -96,12 +99,13 @@ const ascend = async (e, P) => {
     /* the crowning */
     const so = P.soft || 1; flashKick(1 + .45 * so); K.flash(c, .32 * so, 420); K.quake(.45, 420); sfx('ulthit', { at, g: .9 }); sfx('gong', { at, r: P.gong || .8, g: .7 }); lightTo(10 * so, 60);
     column(x, y, z, c, .8, 9, 900, { spin: 5, o: .5 * so }); K.shock(x, y, z, c, 3.4, 700); later(90, () => K.shock(x, y, z, c2, 2.2, 600)); K.rays(x, y + tall * .5, z, c, 7 * (.4 + .6 * so), 800);
-    crown(x, y + tall + 1, z, P.id, c, fast() ? 900 : 1300); embers(x, y, z, c2, 60, 1.6, 1300, 3.2);
+    crown(x, y + tall + 1, z, P.id, c, fast() ? 900 : 1300); embers(x, y, z, c2, 60, 1.6, 1300, 3.2); beat(e, v, 'pick');
     if (v) M.pose(v.g, { r: .6, l: .6, lean: .1, glow: 2 });
     await V3.wait(fast() ? 600 : 1000); finish(600);
-  } finally { letGo(v); K.release() } };
+  } finally { beat(e, v, 'end'); letGo(v); K.release() } };
 const awaken = async (e, P) => {
   const v = grab(VOf(e)), C = ctxOf(e, v), { x, y, z, at, tall } = C, c = P.c, c2 = P.c2;
+  beat(e, v, 'pre');
   try {
     await stage(e, v, { at, d: 14, ms: 260, dimC: P.dim, dimA: .55, grade: .85 });
     if (v) M.pose(v.g, { r: 2.4, l: 2.4, lean: -.25, glow: 2.6 }); sfx('arcane', { at, r: (P.r || .7) * 1.2, g: 1 }); sfx('gong', { at, r: P.gong || .8, g: .6 });
@@ -109,10 +113,10 @@ const awaken = async (e, P) => {
     const g = new T.Group(), em = sprite(emb(P.id), c2, 1), rs = sprite(K.RAYT, c, .9); g.add(rs, em); g.position.set(x, y + tall + 1.1, z);
     run(g, 700, (t, g) => { const k = out3(Math.min(1, t * 2.5)); em.scale.setScalar(2.6 * k * (1 - ease3(seg(t, .6, 1)) * .7)); rs.scale.setScalar(5 * k); rs.material.rotation = t * 2; em.material.opacity = rs.material.opacity = Math.min(1, (1 - t) * 3) });
     await P.cap({ ...C, c, c2 });
-    flashKick(1.4); K.flash(c, .38, 360); sfx('ulthit', { at, g: .7, r: 1.1 }); lightTo(12, 60);
+    flashKick(1.4); K.flash(c, .38, 360); sfx('ulthit', { at, g: .7, r: 1.1 }); lightTo(12, 60); beat(e, v, 'top');
     const ar = (P.aura || 2) * TILE + .4; ring(x, y + .15, z, c, ar, 800); K.shock(x, y, z, c2, ar * .9, 700); K.pillar(x, y, z, c, 7, 700);
     if (v) M.pose(v.g, { r: .4, l: .4, glow: 1.8 }); await V3.wait(fast() ? 300 : 520); finish(500);
-  } finally { letGo(v); K.release() } };
+  } finally { beat(e, v, 'end'); letGo(v); K.release() } };
 
 /* =====================================================================================================
    HUMANS

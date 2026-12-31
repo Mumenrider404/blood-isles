@@ -53,10 +53,10 @@ const floorEm = (path, x, y, z, c, ms = 2200, s = 2.6) => run(new T.Mesh(K.DISC,
 const crest = (path, x, y, z, c, ms = 1300, s = 1.6) => { const g = new T.Group(), h = spr(halo(), c, .9), m = spr(em()[path], '#ffffff', 1); m.material.color.copy(lin(c)).lerp(lin('#ffffff'), .45).multiplyScalar(1.7); g.add(h, m);
   return run(g, ms, t => { const k = out3(Math.min(1, t * 3)); g.position.set(x, y + 1.3 * k, z); m.scale.setScalar(s * (.4 + .6 * k)); h.scale.setScalar(s * 2.4 * k); const o = Math.min(1, (1 - t) * 3); m.material.opacity = o; h.material.opacity = .7 * o }) };
 /* the shared ascension frame: frame the Lord, dim to the path's colour, floor emblem and rune, a gather pillar */
-const rise = async (e, v, P, { d = 15, ms = 2400, g = .82 } = {}) => { const at = e.at ?? e.from; if (v) v.act = 1; K.dim(P.dim, .62, 360); gradeTo(g, 500); if (!bot()) await look(at, d, 300); const [x, y, z] = xyz(at);
+const rise = async (e, v, P, { d = 15, ms = 2400, g = .82 } = {}) => { const at = e.at ?? e.from; if (v) v.act = 1; try { V3.ascSkinFx?.hide(e) } catch (err) { console.error(err) } /* ascskin-b.js: the new look waits for the flash */ K.dim(P.dim, .62, 360); gradeTo(g, 500); if (!bot()) await look(at, d, 300); const [x, y, z] = xyz(at);
   floorEm(e.path, x, y, z, P.c, ms); sigil(x, y, z, P.c2, ms * .6, 3.6); K.pillar(x, y, z, P.c, 9, 700); sfx('ultrise', { g: 1.1 }); lightAt(P.c, x, y + 3, z); lightTo(8, 400); return [x, y, z] };
 /* the shared close: crest, ring, flash, fade back */
-const crown = async (e, v, P, [x, y, z], { big = 1 } = {}) => { const tall = v?.tall || 2.4; crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, 1.5 + .3 * big); K.shock(x, y, z, P.c, 2.6 * big, 600); K.rays(x, y + 1, z, P.c2, 4 + 2 * big, 600); flashKick(1.25 + .25 * big); K.flash(P.c, .25 * big, 360); sfx('ulthit', { at: e.at ?? e.from, g: .6, r: 1.2 });
+const crown = async (e, v, P, [x, y, z], { big = 1 } = {}) => { const tall = v?.tall || 2.4; try { V3.ascSkinFx?.reveal(e, v, P) } catch (err) { console.error(err) } /* ascskin-b.js: the look materializes */ crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, 1.5 + .3 * big); K.shock(x, y, z, P.c, 2.6 * big, 600); K.rays(x, y + 1, z, P.c2, 4 + 2 * big, 600); flashKick(1.25 + .25 * big); K.flash(P.c, .25 * big, 360); sfx('ulthit', { at: e.at ?? e.from, g: .6, r: 1.2 });
   await hold(500); finish(500); K.release(); if (v) v.act = 0 };
 
 /* ---------- small shared pieces ---------- */

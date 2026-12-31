@@ -212,11 +212,74 @@ function soul(u) { if (!topOn(u) || clsOf(u).ult !== 'reap' || (u.souls || 0) >=
 /* === /ASC: demon === */
 
 /* === ASC: beast === */
+/* Patch 4.0 numbers follow research/ascendancy-review-gemini.md (A1-A3); departures are listed in research/ascendancy-e2.md */
 Object.assign(CLS, {
-  a_lance: { rc: 'beast', soon: 1, n: 'Starbreaker', tag: 'Siege', role: 'Siege' },
-  a_abduct: { rc: 'beast', soon: 1, n: 'Abductor', tag: 'Carry · Assassin', role: 'Assassin' },
-  a_hive: { rc: 'beast', soon: 1, n: 'Hive Overmind', tag: 'Support · Swarm', role: 'Support' },
+  a_lance: { rc: 'beast', n: 'Starbreaker', tag: 'Siege', role: 'Siege', hp: 1.1, ult: 'lance',
+    t1: 'Lord life +10%. Your Lord regrows twice as much (720 more at the start of your turn, more in mid and late game) and hits structures 25% harder', un: 'Focused Lance', ut: 'No sweep of the whole map. One enemy within 8 tiles takes 7,200 (10,800 in mid game, 13,500 in late game) and enemies beside it take 1,600 (2,400, 3,000). Structures take full damage even with no tank. A Nexus takes half',
+    cn: 'Beacon', t2: 'A tower struck by the Lance is sundered for 2 rounds: it takes 20% more damage from your side', good: 'Strong vs towers and wounded Lords', bad: 'Weak vs wide armies: one target instead of the whole map',
+    hint: 'Orbital Ray: Focused Lance. Tap a red enemy within 8 tiles',
+    score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
+    on: {
+      begin: l => { if (G.U.includes(l)) healCls(l, Math.round(2 * S * tierU(l, 'hp'))) }, /* Regrowth x2 on the Lord: the extra half is a path heal */
+      hitMul: (l, u, v) => u === l && isB(v) ? 1.25 : undefined,
+      dealMul: (l, v) => l && v.asun && v.asun.o === l.o && G.round < v.asun.r ? A_SUNDER : undefined, /* Beacon: towers only, so a Nexus never passes 50% uncut */
+      spots: l => G.U.filter(v => foe(l, v) && dist(v.pos, l.pos) <= A_LANCE_R).map(v => v.pos),
+      ultCast: (l, k) => { aLance(l, at(k)); return true },
+      bot: (l, S1) => { const d = A_LANCE * S * tierOf('alord', 'ult'), sp = 4 * S * tierOf('alord', 'ult'), val = t => { const dd = isB(t) ? (t.k === 'b_core' ? d * NEX_NOCUT : d) * (t.fort ? 1 - FORT_CUT : 1) : d, kill = dd >= t.hp;
+          return Math.min(dd, t.hp) * (t.k === 'lord' ? 1.6 : DEF(t) ? 1.3 : isLev(t) ? .5 : 1) + (kill ? (t.k === 'lord' ? 1e7 : (KIND[t.k]?.p || 0) * 10) : 0)
+            + G.U.filter(x => x !== t && foe(l, x) && !isB(x) && dist(x.pos, t.pos) === 1).reduce((s, x) => s + Math.min(sp, x.hp), 0) };
+        return S1.map(at).sort((a, b) => val(b) - val(a))[0].pos },
+      march: l => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== l.o) : undefined, /* late: a healthy Starbreaker with an army walks into Lance range of enemy structures */
+    } },
+  a_abduct: { rc: 'beast', n: 'Abductor', tag: 'Carry · Assassin', role: 'Assassin', ult: 'abduct',
+    t1: 'Your Lord hits enemies below half life 50% harder', un: 'Tractor Beam', ut: 'No sweep of the whole map. One enemy warrior or Lord within 6 tiles takes 3,200 (4,800 in mid game, 6,000 in late game) and is pulled beside your Lord. A warrior is also stunned. Not structures or flying Fairies',
+    cn: 'Specimen Jar', t2: 'Every warrior your Lord kills hatches a free Skitterling beside it (a summon: it cannot tank, up to 6 alive)', good: 'Strong vs backline carries and lone Lords', bad: 'Weak vs thick tanks and wide armies',
+    hint: 'Orbital Ray: Tractor Beam. Tap a red enemy within 6 tiles to pull it beside your Lord',
+    score: me => G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && KIND[u.k]?.role === 'Carry').length * .5,
+    on: {
+      hitMul: (l, u, v) => u === l && !isB(v) && v.hp < v.mx / 2 ? 1.5 : undefined, /* Gemini's cls.exec at x1.5 */
+      spots: l => G.U.filter(v => v.o >= 0 && v.o !== l.o && !isB(v) && !(v.wing > 0) && dist(v.pos, l.pos) <= A_ABDUCT_R).map(v => v.pos),
+      ultCast: (l, k) => { aAbduct(l, at(k)); return true },
+      kill: (l, v) => { if (SRC === l && topOn(l) && v.k !== 'lord' && !isB(v) && G.U.includes(l)) aJar(l, v) },
+      bot: (l, S1) => { const me = l.o, d = 8 * S * tierOf('alord', 'ult'), crew = army(me).filter(a => a !== l && dist(a.pos, l.pos) <= 3).reduce((s, a) => s + (weapons(a)[0]?.d || 0), 0),
+        val = t => t.k === 'lord' ? (t.hp - d < crew * .8 ? 9000 : 300) : (KIND[t.k].p || 100) * (t.hp - d < crew ? 3 : 1) * (KIND[t.k].role === 'Tank' ? .3 : 1);
+        return S1.map(at).sort((a, b) => val(b) - val(a))[0].pos },
+    } },
+  a_hive: { rc: 'beast', n: 'Hive Overmind', tag: 'Support · Swarm', role: 'Support', ult: 'storm',
+    t1: 'Units within 3 tiles of your Lord, the Lord too, regrow 50% more: 400 more at the start of your turn, more in mid and late game', un: 'Signal Storm', ut: 'The beam rakes the whole map for a third less: 1,067 (1,600 in mid game, 2,000 in late game). Every unit of yours heals 1,600 (2,400, 3,000)',
+    cn: 'Hivemind', t2: 'Warriors within 2 tiles of your Lord take 15% less damage. Not from towers, the Nexus or the Curse', good: 'Strong in long fights and vs poke', bad: 'Weak vs burst that wipes the swarm at once',
+    hint: 'Orbital Ray: Signal Storm. Tap any red enemy. All enemies take less and all your units heal',
+    score: me => built(me, 'b_den').length ? 1.5 : 0,
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (dist(u.pos, l.pos) <= 3 && u.hp < u.mx) { const h = Math.round(S * tierU(u, 'hp')); if (u === l) healCls(l, h); else { const x = Math.min(h, u.mx - u.hp); u.hp += x; ev('heal', { u: u.id, d: x }) } } },
+      takeMul: (l, v) => topOn(l) && G.U.includes(l) && v !== l && !isB(v) && dist(v.pos, l.pos) <= 2 && !(SRC && DEF(SRC)) ? .85 : undefined, /* Hivemind: never tower or Nexus shots (true damage stays true); hurt() already skips the Curse */
+      ultCast: (l, k, hits) => { aStorm(l, hits); return true },
+      bot: (l, S1) => S1[0], /* an unused 6 is lost: always cast */
+    } },
 });
+const A_LANCE = 18, A_LANCE_R = 8, A_ABDUCT_R = 6, A_SUNDER = 1.2;
+/* a path blow on a structure with no untanked cut. A Nexus keeps exactly NEX_NOCUT of it, tanked or not (guardCut halves it only when untanked) */
+function aWall(u, v, d) { const tk = v.k === 'b_core' && (G.U.some(x => tanks(x, v, u.o)) || (dist(u.pos, v.pos) <= KIND[v.k].r && aim(v, u))); NOCUT = 1; try { return hurt(v, d * (tk ? NEX_NOCUT : 1), u.o, 1) } finally { NOCUT = 0 } }
+/* Focused Lance (Starbreaker ult): one enemy within A_LANCE_R takes A_LANCE x S x ult tier, the enemies beside it 4 x S x tier. Beacon sunders a struck tower */
+function aLance(u, t) { const me = u.o, tier = tierOf('alord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), k = t.pos, sp = G.U.filter(v => v !== t && foe(u, v) && !isB(v) && dist(v.pos, k) === 1);
+  const e = EV[EV.length - 1]; if (e?.t === 'ult') e.hits = [t, ...sp].map(v => [v.id, v.pos]); /* the ult event lists what the Lance really strikes */
+  if (isB(t)) aWall(u, t, A_LANCE * S * tier * m); else hurt(t, A_LANCE * S * tier * m, me, 1);
+  if (topOn(u) && G.U.includes(t) && KIND[t.k]?.tower) { t.asun = { o: me, r: G.round + 2 }; ev('stun', { u: t.id, s: 'Sundered' }) }
+  for (const v of sp) if (G.over === null && G.U.includes(v)) hurt(v, 4 * S * tier * m, me, 1) }
+/* Tractor Beam (Abductor ult): damage, then pull the target to the free tile beside the Lord nearest to it. Being pulled into a tower's
+   range trips it like any step. A warrior is stunned for its next turn (st, like Star Gate); a Lord is not */
+function aAbduct(u, t) { const me = u.o, from = t.pos; hurt(t, 8 * S * tierOf('alord', 'ult') * (u.x2 ? 2 : 1) * weak(u), me, 1); if (!G.U.includes(t) || G.over !== null || !G.U.includes(u)) return;
+  const to = NB[u.pos].filter(k => G.t[k] === LAND && !at(k)).sort((a, b) => dist(a, from) - dist(b, from))[0];
+  if (to !== undefined && dist(from, u.pos) > 1) { ev('move', { u: t.id, path: [from, to], pull: 1 }); t.pos = to; if (t.load) t.load.pos = to; say(`${name(t)} was pulled by a tractor beam`); tripwire(t, [from, to]) }
+  if (G.U.includes(t) && t.k !== 'lord') { t.st = 1; t.at = 99; ev('stun', { u: t.id, s: 'Stunned' }) } }
+/* Specimen Jar (Abductor capstone): a warrior the Lord kills hatches a wild Skitterling (summon rules: u.wild, HIVE_CAP, never tanks) */
+function aJar(u, v) { if (mine(u.o).filter(x => x.wild).length >= HIVE_CAP) return; const k = [...(v.load ? [] : [v.pos]), ...NB[v.pos]].find(x => G.t[x] === LAND && !at(x)); if (k === undefined) return;
+  const s = add('a_jung', u.o, k); s.wild = 1; s.mv = 99; s.at = 99; ev('spawn', { u: s.id }); say(`A Skitterling hatched for ${G.P[u.o].n}`) }
+/* Signal Storm (Hive Overmind ult): the ray at 2/3 (4 x S x 2/3 x tier, the usual untanked cut on structures), then every unit of the seat
+   heals 4 x S x ult tier (the Lord through healCls). No extra walk: speed() has no hook, and a negative u.mv stops bots moving */
+function aStorm(u, hits) { const me = u.o, tier = tierOf('alord', 'ult'), d = 4 * S * 2 / 3 * tier * (u.x2 ? 2 : 1) * weak(u), h = Math.round(4 * S * tier);
+  for (const v of hits) if (G.over === null && G.U.includes(v)) hurt(v, d, me, 1); if (G.over !== null) return;
+  for (const a of army(me)) { if (a === u) healCls(a, h); else if (a.hp < a.mx) { const x = Math.min(h, a.mx - a.hp); a.hp += x; ev('heal', { u: a.id, d: x }) } } }
 /* === /ASC: beast === */
 
 /* === ASC: mage === */

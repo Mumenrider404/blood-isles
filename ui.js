@@ -74,7 +74,14 @@ function march(L, k) {
   let n = 0; for (const u of [...L].sort((a, b) => dist(a.pos, k) - dist(b.pos, k))) { const to = canGo(u).sort((a, b) => dist(a, k) - dist(b, k))[0]; if (to !== undefined && dist(to, k) < dist(u.pos, k) && move(u, to)) n++ } return n;
 }
 const selectAll = () => { if (!human()) return; const L = army(G.turn); U.group = L.map(u => u.id); U.sel = lordOf(G.turn)?.id ?? null; U.mode = null; ui() };
-function marks() {
+/* AoE preview (core.js areaOf): in a tap mode, the ground the hovered tile would strike. U.hk: the tile under the mouse, or the touch
+   tile waiting for its second tap. A fixed ult (cast where the Lord stands) shows its ground as soon as the mode opens */
+const AOE_M = ['ult', 'bomb', 'raid', 'spire', 'gate'];
+const aoeAt = k => { if (!human() || !AOE_M.includes(U.mode)) return null; const s = unit(U.sel);
+  try { if (U.mode === 'ult' && s && ultFixed(s) && ultSpots(s).length) return ultArea(s, ultSpots(s)[0]); return k === null || k === undefined ? null : areaOf(U.mode, s, k) } catch (err) { console.error(err); return null } };
+const aoeShow = () => { if (!AOE_M.includes(U.mode)) U.hk = null; U.btn = 0; V3.aoe(aoeAt(U.hk)) };
+const marks = () => { marks0(); aoeShow() };
+function marks0() {
   const h = $('#hint'); h.hidden = true; if (!human()) return V3.marks(null, [], []); const s = unit(U.sel);
   const tell = t => { h.textContent = t; h.hidden = false };
   if (U.mode === 'bomb') { const B = bombSpots(); tell(B.length ? 'Tap where to throw. The blast hits your own side too' : !G.roll ? 'Roll the die first' : peace() ? 'No attacks during the truce' : 'Your Lord already attacked this turn'); return V3.marks(lordOf(G.turn).pos, B, [], '#ff9a3c') }
@@ -188,8 +195,10 @@ document.addEventListener('input', e => { if (e.target.dataset.n) U.seats[e.targ
 $('#mfile').addEventListener('change', e => { const f = e.target.files[0]; if (f) V3.song(f).then(musicUI); e.target.value = '' }); $('#mvol').addEventListener('input', e => { V3.setMusic(+e.target.value); $('#mon').textContent = V3.mvol > 0 ? 'Turn off' : 'Turn on' });
 $('#cine').addEventListener('pointerdown', () => V3.skipCut()); addEventListener('keydown', e => { if (!$('#cine').hidden) { e.stopImmediatePropagation(); e.preventDefault(); V3.skipCut() } }, true);
 document.addEventListener('keydown', e => { if (e.target.matches('input') || document.querySelector('dialog[open]') || !G || V3.view.demo || (e.repeat && !/^Arrow/.test(e.code))) return; const k = e.key.toLowerCase(); if (k === 'b' || e.code === 'KeyB') DO.shop(); if (e.code === 'KeyM') DO.map(); if (e.code === 'KeyV') DO.cam(); if (e.code === 'KeyP') DO.pause(); if (e.code === 'KeyQ' || k === '5') DO.ult(); { const g = Object.keys(KEYS).find(x => KEYS[x] === k); if (g) DO.use(g) } if (e.code === 'KeyR') DO.roll(); if (e.code === 'KeyF') DO.auto(); if (e.code === 'KeyA') { e.preventDefault(); selectAll() } if (/^Arrow/.test(e.code)) { e.preventDefault(); const d = vw.d * .08; vw.x += e.code === 'ArrowLeft' ? -d : e.code === 'ArrowRight' ? d : 0; vw.z += e.code === 'ArrowUp' ? -d : e.code === 'ArrowDown' ? d : 0; clamp() } if ((k === 'enter' || k === ' ') && !e.target.matches('button')) G.roll ? k === 'enter' && DO.end() : DO.roll(); if (k === 'escape' && human()) { U.mode = null; U.group = []; ui() } });
-function tap(x, y, plus) {
+function tap(x, y, plus, touch) {
   if (!human()) return; const k = V3.pick(x, y); if (k === null) return; const s = unit(U.sel), v = at(k);
+  if (AOE_M.includes(U.mode)) { const A = touch && U.hk !== k && aoeAt(k); /* touch: the first tap on an area shows it, the second casts */
+    if (A && (A.a.length > 1 || A.b.length) && !(U.mode === 'ult' && s && ultFixed(s))) { U.hk = k; V3.aoe(A); return } U.hk = null; V3.aoe(null) }
   if (U.mode === 'bomb') { const ok = bomb(k); U.mode = null; ok ? flush() : ui(); return }
   if (U.mode === 'gate') { const ok = gate(k); U.mode = null; ok ? flush() : ui(); return }
   if (U.mode === 'raid') { const ok = raid(k); U.mode = null; ok ? flush() : ui(); return }
@@ -221,7 +230,16 @@ cv.addEventListener('pointermove', e => {
   if (pt.size === 2) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) vw.d *= pinch / d; pinch = d; moved = 99 } else if (moved > 8 && box) { bx.hidden = false; Object.assign(bx.style, { left: Math.min(box[0], e.clientX) + 'px', top: Math.min(box[1], e.clientY) + 'px', width: Math.abs(e.clientX - box[0]) + 'px', height: Math.abs(e.clientY - box[1]) + 'px' }) } else if (moved > 8) { const f = vw.d * .575 / innerHeight; vw.x -= dx * f; vw.z -= dy * f * 1.3 } clamp()
 });
 const up = e => { if (!pt.delete(e.pointerId) || pt.size) return; const q = box; boxEnd(); if (e.type !== 'pointerup') return; const plus = e.shiftKey || e.ctrlKey || e.metaKey;
-  if (moved <= 8) { if (e.button === 2) { if (human()) { U.group = []; U.mode = null; ui() } return } tap(e.clientX, e.clientY, plus) } else if (q && human()) pickBox(q[0], q[1], e.clientX, e.clientY, plus) }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  if (moved <= 8) { if (e.button === 2) { if (human()) { U.group = []; U.mode = null; ui() } return } tap(e.clientX, e.clientY, plus, e.pointerType === 'touch') } else if (q && human()) pickBox(q[0], q[1], e.clientX, e.clientY, plus) }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+/* AoE hover (mouse only): one pick a frame, and the preview is redrawn only when the tile under the mouse changes */
+let hovQ = null; cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || pt.size || !G || vw.demo) return;
+  if (!AOE_M.includes(U.mode)) { if (U.hk !== null && U.hk !== undefined) { U.hk = null; V3.aoe(null) } return }
+  const q = !hovQ; hovQ = [e.clientX, e.clientY]; if (q) requestAnimationFrame(() => { const [x, y] = hovQ; hovQ = null; if (!AOE_M.includes(U.mode)) return; const k = V3.pick(x, y); if (k === U.hk && !U.btn) return; U.hk = k; aoeShow() }) });
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && U.hk !== null && U.hk !== undefined) { U.hk = null; aoeShow() } });
+/* hovering the ULT button shows a fixed ult's ground; the Potion and Second Dawn buttons light the Lord they act on */
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || !G || vw.demo) return; const a = e.target.closest?.('[data-a]')?.dataset.a; let A = null;
+  if (human()) try { const s = unit(U.sel); if (a === 'ult' && s && s.o === G.turn && ultFixed(s) && ultSpots(s).length) A = ultArea(s, ultSpots(s)[0]); else if (a === 'use:potion' || a === 'use:dawn') A = areaOf(a.slice(4), s) } catch (err) { console.error(err) }
+  if (A) { U.btn = 1; V3.aoe(A) } else if (U.btn) aoeShow() });
 /* overview mode: rest the mouse on a screen edge to pan */
 let edge = null; addEventListener('mousemove', e => { edge = [e.clientX, e.clientY] }); document.addEventListener('mouseleave', () => { edge = null });
 const edgeTick = () => { requestAnimationFrame(edgeTick); if (!V3.freeCam || !edge || !G || vw.demo || pt.size || document.querySelector('dialog[open]')) return; const m = 12, [x, y] = edge, dx = x < m ? -1 : x > innerWidth - m ? 1 : 0, dz = y < m ? -1 : y > innerHeight - m ? 1 : 0; if (dx || dz) { const f = vw.d * .011; vw.x += dx * f; vw.z += dz * f; clamp() } }; requestAnimationFrame(edgeTick);

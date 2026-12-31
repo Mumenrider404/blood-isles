@@ -1887,6 +1887,45 @@ function crossRuin(u, k, me) { const tiles = crossTiles(u), hs = crossHits(u);
   ev('ult', { u: u.id, k: 'hlord', from: u.pos, to: k, line: null, hits: hs.map(x => [x.id, x.pos]), cross: 1 }); ev('fx', { k: 'cross', u: u.id, from: u.pos, tiles, ends: crossArms(u).map(a => a[a.length - 1]).filter(k => k !== undefined), hits: hs.map(x => x.pos) });
   for (const v of hs) { if (G.over !== null || !G.U.includes(v)) continue; if (v.k === 'lord') hurt(v, Math.ceil(v.mx / 10) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom', 'Cut down') }
   ev('stun', { u: u.id, s: 'Cross of Ruin' }); return true }
+/* === AoE preview === the ground a tap would strike, for ui.js to draw before the player commits. Pure: reads the board, changes nothing.
+   Built from the same helpers the casts use (wyZone, kArea, kRails, kfRays, crossTiles, pHits, spireArea, bombArea, eDomeR ...); for the
+   rest research/ascendancy-poc-tests/aoe.js casts every ult on a crowded board and checks the struck units stand on these tiles.
+   Returns null (no preview) or { a: main tiles, b: tiles hit softly (a sweep), g: 1 when the tiles are allies helped, not enemies struck } */
+const tilesIn = (k, r) => G.t.map((x, i) => i).filter(i => G.t[i] !== VOID && dist(i, k) <= r);
+const bombArea = k => [k, ...NB[k]];
+const raidArea = k => tilesIn(k, RAID_R);
+const posOf = L => [...new Set(L.map(v => v.pos))];
+function ultArea(u, k) {
+  if (!u || u.k !== 'lord' || !ultSpots(u).includes(k)) return null; const id = SKIN[u.rc], p = clsOf(u)?.ult, F = a => ({ a, b: [], g: 0 }), A = a => ({ a, b: [], g: 1 });
+  if (id === 'hlord') { if (clsOf(u)?.kfLine) return F(kfRays(u).find(L => L.includes(k)) || []); return natSix() ? F(crossTiles(u)) : F([k]) } /* the leaping cleave: its first target (later leaps depend on kills) */
+  if (id === 'dlord') return F([k]);
+  if (id === 'alord') { const all = G.U.filter(v => foe(u, v));
+    if (p === 'lance') { const a = [k, ...NB[k]]; return { a, b: posOf(all).filter(i => !a.includes(i)), g: 0 } }
+    if (p === 'abduct') return { a: [k], b: posOf(all).filter(i => i !== k), g: 0 };
+    if (p === 'storm') return F(posOf(all));
+    return F(posOf(broodable(u))) }
+  if (id === 'mlord') return F(tilesIn(k, p === 'blink' ? 1 : 2));
+  if (id === 'zlord') { if (p === 'quake') return F(tilesIn(u.pos, 2)); if (p === 'pounce') return F(tilesIn(k, 3)); if (p === 'brood') return F(tilesIn(u.pos, 3)); return A(posOf(army(u.o))) } /* Primeval Age: every unit of yours */
+  if (id === 'flord') return F(posOf([...soakable(u).filter(v => !dry(v)), ...(p === 'surge' ? G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o && !dry(b)) : [])]));
+  if (id === 'ylord') { if (p === 'root') return F(NB[u.pos].filter(i => G.t[i] !== VOID)); if (p === 'sanct') return A(tilesIn(k, 2)); return A([u.pos]) } /* Briar: thorns on the 6 tiles around her */
+  if (id === 'wlord') { if (p === 'dive') { const l = wyLanding(u, k, NB[k]); return F([k, l].filter(i => i !== undefined)) } return F(wyZone(k)) }
+  if (id === 'klord') return F(p === 'rail' ? kRails(u).find(L => L.includes(k)) || [] : kArea(k, u.o));
+  if (id === 'elord') return F(tilesIn(k, eDomeR(u)));
+  if (id === 'rlord') return F(tilesIn(k, 2));
+  if (id === 'plord') return F(p === 'cord' ? [k] : posOf(pHits(u, k))); /* Hijacked Turret: pHits of a tower is the tower */
+  if (id === 'glord') return F(tilesIn(k, G_RING));
+  return F([k]) }
+/* an ultimate cast where it stands: the area does not depend on the tile tapped, so hovering the ULT button can show it */
+const ultFixed = u => { const id = SKIN[u?.rc], p = clsOf(u)?.ult; return id === 'hlord' ? natSix() && !clsOf(u)?.kfLine : id === 'alord' ? !p || p === 'storm' : id === 'zlord' ? p !== 'pounce' : id === 'flord' ? true : id === 'ylord' ? p !== 'sanct' : false };
+/* any tap mode: ult, bomb, raid, spire (s: the Star Spire), gate; and the instant items (potion, dawn) on their button */
+function areaOf(mode, s, k) { const l = lordOf(G.turn);
+  if (mode === 'ult') return ultArea(s, k);
+  if (mode === 'bomb') return bombSpots().includes(k) ? { a: bombArea(k), b: [], g: 0 } : null;
+  if (mode === 'raid') return raidSpots().includes(k) ? { a: raidArea(k), b: [], g: 0 } : null;
+  if (mode === 'spire') return s && spireReady(s) && G.t[k] !== VOID ? { a: spireArea(k), b: [], g: 0 } : null;
+  if (mode === 'gate') return gateSpots().includes(k) ? { a: [k], b: [], g: 1 } : null;
+  if ((mode === 'potion' || mode === 'dawn') && cur().inv[mode] && l && G.U.includes(l)) return { a: [l.pos], b: [], g: 1 };
+  return null }
 /* Damnation stacks (Patch 4.0): each warrior Damnation kills is a stack. 1: the Lord grows, reaches 1 further and drinks half of each kill; 3: wings, twice the walk and reach; 5: Hell rises */
 function damned(u, v) { u.dst = (u.dst || 0) + 1; ev('stun', { u: u.id, s: `Damned ×${u.dst}` }); feast(u, v); if (u.dst === 5) hellRise(u) }
 const PRIME_POW = 1.3, PRIME_CUT = .3; /* owner's call: Primeval Age x1.3 damage and 30% less damage taken (was x2 and half) */
@@ -1932,7 +1971,7 @@ const raidNo = v => !!v && (v.k === 'b_core' || !!KIND[v.k]?.tower); /* Sky Raid
 function raid(k) { if (!raidSpots().includes(k)) return false; const p = cur(); p.inv.raid--; G.raidT = 1; (G.raids || (G.raids = [])).push({ k, o: G.turn }); ev('mark', { k, r: RAID_R, o: G.turn }); say(`${p.n} called a Sky Raid`); return true }
 function raids(me) { const L = (G.raids || []).filter(r => r.o === me); if (!L.length) return; G.raids = G.raids.filter(r => r.o !== me);
   for (const r of L) { ev('boom', { k: r.k, from: r.k, raid: 1 }); SRC = { pos: r.k }; const d = RAID * S * TIER.all.ult[phaseOf(G.round)];
-    for (const u of G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && dist(u.pos, r.k) <= RAID_R)) if (G.over === null && G.U.includes(u)) hurt(u, d * (u.k === 'lord' ? .5 : 1), me, 1); SRC = null } }
+    for (const u of G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && raidArea(r.k).includes(u.pos))) if (G.over === null && G.U.includes(u)) hurt(u, d * (u.k === 'lord' ? .5 : 1), me, 1); SRC = null } }
 function dawn() { const p = cur(), l = lordOf(G.turn); if (!p.inv.dawn || !G.roll || phaseOf(G.round) < 2 || !l || !G.U.includes(l)) return false; p.inv.dawn--; G.xult = (G.xult || 0) + 1; ev('fx', { k: 'dawn', at: l.pos, u: l.id }); ev('big', { s: 'Second Dawn', d: `${p.n}'s Lord gains one more ultimate this turn` }); return true }
 /* a flooded unit is burned and washed to the nearest dry floor */
 function splash(u) {
@@ -1940,7 +1979,7 @@ function splash(u) {
   hurt(u, 3 * S + armor(u), -1); if (G.U.includes(u) && b !== undefined) { ev('move', { u: u.id, path: [a, b] }); u.pos = b }
 }
 function bomb(k) {
-  if (!bombSpots().includes(k)) return false; const l = lordOf(G.turn), me = G.turn; cur().inv.bomb--; l.at = (l.at || 0) + 1; l.mv = 99; const A = [k, ...NB[k]]; ev('boom', { k, from: l.pos });
+  if (!bombSpots().includes(k)) return false; const l = lordOf(G.turn), me = G.turn; cur().inv.bomb--; l.at = (l.at || 0) + 1; l.mv = 99; const A = bombArea(k); ev('boom', { k, from: l.pos });
   SRC = { pos: k }; for (const u of G.U.filter(u => A.includes(u.pos) && !isLev(u) && u.k !== 'lord')) if (G.over === null && G.U.includes(u)) hurt(u, BOMB * S, me); SRC = null; return true;
 }
 /* she walks up to BOSS_WALK tiles: toward the nearest warrior she can smell, otherwise wherever she likes */

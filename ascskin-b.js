@@ -260,12 +260,13 @@ const attach = (v, path) => { const old = v.g.getObjectByName('ascSkin'); if (ol
   if (!LOOKS[path] || !seen(v.u)) return null; const S = new T.Group(); S.name = 'ascSkin'; buildOn(S, v.u, path, v.g); v.g.add(S);
   v.gear = [v.u.load?.id, false, v.u.x2, path].join(); return S }; /* the same key gearOf() gives a Lord, so V3.sync keeps this model */
 const live = e => { const v = V3.VU.get(e.u); return v && v.g && v.u?.k === 'lord' && LOOKS[e.path] ? v : null };
-const hide = e => { const v = live(e); if (!v) return; const S = attach(v, e.path); if (!S) return; const top = e.k === 'asc_top';
+/* a pick hides the look until the flash; a capstone keeps the old look on until the flash, then swaps it (reveal calls hide with now) */
+const hide = (e, now) => { const top = e.k === 'asc_top'; if (top && !now) return; const v = live(e); if (!v) return; const S = attach(v, e.path); if (!S) return;
   for (const g of S.userData.P) if (!top || g.userData.top) { g.visible = false; g.scale.setScalar(.001) }
   setTimeout(() => { for (const g of S.userData.P) if (!g.visible) { g.visible = true; g.scale.setScalar(1) } }, 9000) }; /* a show that throws never leaves the look hidden */
 let FX = null; const fxm = () => FX ??= { spark: new T.SpriteMaterial({ map: M.halo, color: 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }) };
 const reveal = (e, v0, P) => { const v = live(e); if (!v) return; const K3 = V3.kit, c = P?.c || COL[e.path], top = e.k === 'asc_top';
-  let S = v.g.getObjectByName('ascSkin'); if (!S || (top && !S.userData.top)) { hide(e); S = v.g.getObjectByName('ascSkin') } if (!S) return;
+  let S = v.g.getObjectByName('ascSkin'); if (!S || top) { hide(e, 1); S = v.g.getObjectByName('ascSkin') } if (!S) return;
   const G0 = S.userData.P.filter(g => !top || g.userData.top).sort((a, b) => a.userData.order - b.userData.order), rest = top ? S.userData.P.filter(g => !g.userData.top) : [];
   const sc = v.g.scale.x, r = v.root.position;
   /* sparks rush in from a ring around the Lord to each piece, then each piece pops (overshoot) with a ghost of itself in the path colour */

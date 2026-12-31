@@ -13,7 +13,7 @@ const RACE = {
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
   lord: { n: 'Lord', hp: 100, d: 10, r: 1, cr: 0.2, arm: 2 },
-  b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, your fountain runs dry and you can build no more, but you fight on until your Lord dies. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'Nearest enemy, flying ones too. True damage. Last Stand below 40% life. Fountain: your units on the 6 tiles around it heal 800 every turn (1,000 mid game, 1,400 late), and nothing can be built there' },
+  b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, your fountain runs dry and you can build no more, but you fight on until your Lord dies. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'The enemy that entered range first, flying ones too. True damage. Last Stand below 40% life. Fountain: your units on the 6 tiles around it heal 800 every turn (1,000 mid game, 1,400 late), and nothing can be built there' },
   /* each race's Nexus wall: a ring 2 tiles out, with a gate of open tiles facing the middle. the Nexus can't be struck until one piece falls */
   b_wall_human: { n: 'Keep Wall', b: 1, wall: 1, rc: 'human', gap: 2, p: 0, hp: 30, arm: 2, d: 0, t: 'Stone curtain wall. Break one piece to reach the Nexus' },
   b_wall_demon: { n: 'Hellforged Wall', b: 1, wall: 1, rc: 'demon', gap: 1, p: 0, hp: 26, arm: 2, d: 0, t: 'Black iron and bone. Break one piece to reach the Nexus' },
@@ -30,16 +30,16 @@ const KIND = {
   b_den: { n: 'Brood Hive', b: 1, sig: 1, rc: 'beast', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Every roll hatches that many Skitterlings, up to 6 alive and only while you have fewer than 8 warriors on the field' },
   b_spire: { n: 'Star Spire', b: 1, sig: 1, rc: 'mage', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Strikes any 3 tiles on the map for 2,000. Costs 20 energy and rests one round' },
 
-  b_tw_h: { n: 'Archer Tower', b: 1, tower: 1, rc: 'human', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_d: { n: 'Hellfire Tower', b: 1, tower: 1, rc: 'demon', p: 250, max: 2, hp: 70, d: 4.5, r: 3, fx: 'fire', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_a: { n: 'Plasma Turret', b: 1, tower: 1, rc: 'beast', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'gun', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_h: { n: 'Archer Tower', b: 1, tower: 1, rc: 'human', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_d: { n: 'Hellfire Tower', b: 1, tower: 1, rc: 'demon', p: 250, max: 2, hp: 70, d: 4.5, r: 3, fx: 'fire', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_a: { n: 'Plasma Turret', b: 1, tower: 1, rc: 'beast', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'gun', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life' },
   b_nest: { n: 'Primal Nest', b: 1, sig: 1, rc: 'dino', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, might: 4, t: 'Your warriors within 4 tiles of it strike 30% harder' },
   b_reef: { n: 'Fossil Reef', b: 1, sig: 1, rc: 'fish', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, wave: 4, t: 'At the start of your turn a wave hits every enemy within 4 tiles for 1,600' },
   b_well: { n: 'Moon Well', b: 1, sig: 1, rc: 'fairy', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, well: 3, t: 'At the start of your turn your Lord heals 4,000 and warriors within 3 tiles heal 1,600' },
-  b_tw_z: { n: 'Bone Tower', b: 1, tower: 1, rc: 'dino', p: 250, max: 2, hp: 75, d: 4.5, r: 3, fx: 'scream', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_f: { n: 'Ammonite Spire', b: 1, tower: 1, rc: 'fish', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_y: { n: 'Thorn Tower', b: 1, tower: 1, rc: 'fairy', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_m: { n: 'Arcane Tower', b: 1, tower: 1, rc: 'mage', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_z: { n: 'Bone Tower', b: 1, tower: 1, rc: 'dino', p: 250, max: 2, hp: 75, d: 4.5, r: 3, fx: 'scream', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_f: { n: 'Ammonite Spire', b: 1, tower: 1, rc: 'fish', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_y: { n: 'Thorn Tower', b: 1, tower: 1, rc: 'fairy', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_m: { n: 'Arcane Tower', b: 1, tower: 1, rc: 'mage', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life' },
 
   h_sup: { n: 'Field Priest', role: 'Support', rc: 'human', p: 100, f: 10, hp: 16, d: 3, r: 1, heal: 2, t: 'Heals allies within 2 tiles for 2,400 at the start of your turn, more in mid and late game' },
   h_mid: { n: 'War Chaplain', role: 'Mid', rc: 'human', p: 220, f: 22, hp: 18, d: 5, r: 3, fx: 'arcane', might: 2, t: 'Allies within 2 tiles deal 30% more damage' },
@@ -710,21 +710,27 @@ function auras(me) {
   clsHook(me, 'begin', L); /* path auras as the turn opens */
 }
 /* towers and the Nexus fire once a round, as their owner's turn opens, and at once on any enemy that walks into range (tripwire).
-   true damage. towers ignore flying units; the Nexus does not. the nearest enemy draws the shot, so a tank in front soaks it */
+   true damage. towers ignore flying units; the Nexus does not. first come, first shot: each tower or Nexus keeps the order enemies entered
+   its range (b.q: unit id -> entry number) and fires at the earliest one still inside; units before structures */
 const DEF = u => !!u && (u.k === 'b_core' || !!KIND[u.k]?.tower);
 const aim = (b, u) => !(u.wing > 0) && (KIND[b.k].guard || !isFly(u));
 function shot(b, v) { const x = KIND[b.k];
   ev('atk', { u: b.id, v: v.id, far: true, fx: x.fx, big: !!b.fort, from: b.pos, to: v.pos, crit: 0 }); SRC = b; hurt(v, x.d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * (clsOf(v)?.twIn || 1), b.o, 0, 0, b.fort ? 'Last Stand' : 0, 1); SRC = null }
 const TOWERS_GAME = 2; /* Patch 4.0 (Mumenrider404): each player may build only 2 towers a game */
+/* note who is in range now: keep the old entry numbers, drop those who left, number newcomers (nearest first) */
+function inRange(b) { const x = KIND[b.k], q = b.q || (b.q = {}), L = G.U.filter(u => u.o >= 0 && u.o !== b.o && dist(u.pos, b.pos) <= x.r && aim(b, u)), on = new Set(L.map(u => u.id));
+  for (const id in q) if (!on.has(+id)) delete q[id];
+  for (const u of L.filter(u => q[u.id] === undefined).sort((a, c) => dist(a.pos, b.pos) - dist(c.pos, b.pos) || a.hp - c.hp)) q[u.id] = G.qn = (G.qn || 0) + 1;
+  return L }
 function towers(me) {
   if (peace()) return;
-  for (const b of mine(me).filter(DEF)) { if (G.over !== null || !G.U.includes(b)) continue; const x = KIND[b.k];
-    const v = G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, b.pos) <= x.r && aim(b, u)).sort((a, c) => isB(a) - isB(c) || dist(a.pos, b.pos) - dist(c.pos, b.pos) || a.hp - c.hp)[0]; if (v) shot(b, v) }
+  for (const b of mine(me).filter(DEF)) { if (G.over !== null || !G.U.includes(b)) continue;
+    const v = inRange(b).sort((a, c) => isB(a) - isB(c) || b.q[a.id] - b.q[c.id])[0]; if (v) shot(b, v) }
 }
 /* the moment an enemy walks into a tower's or Nexus's range it is struck once */
 function tripwire(u, path) { if (peace() || u.o < 0 || isB(u)) return;
   for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o)) { if (G.over !== null || !G.U.includes(u)) return; const r = KIND[b.k].r;
-    if (dist(path[0], b.pos) > r && path.slice(1).some(k => dist(k, b.pos) <= r) && aim(b, u)) shot(b, u) } }
+    if (dist(path[0], b.pos) > r && path.slice(1).some(k => dist(k, b.pos) <= r) && aim(b, u)) { inRange(b); (b.q || (b.q = {}))[u.id] ??= (G.qn = (G.qn || 0) + 1); shot(b, u) } } }
 /* the fountain: the 6 tiles around each Nexus heal its owner's Lord and warriors standing there, at the start of every player's turn */
 const FOUNT = [800, 1000, 1400];
 function fountains() {

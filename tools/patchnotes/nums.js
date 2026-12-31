@@ -78,6 +78,10 @@ const out = {
   lords: Object.fromEntries(Object.entries(SKIN).map(([rc, sk]) => [rc, { skin: sk, hp: PH.map(p => rnd(KIND.lord.hp * tf(sk, 'hp', p))), d: PH.map(p => rnd(KIND.lord.d * tf(sk, 'd', p))), ult: PH.map(p => tf(sk, 'ult', p)) }])),
   ult: PH.map(p => ultV[p]),
   units: Object.fromEntries(Object.entries(KIND).filter(([k, x]) => x.role).map(([k, x]) => [k, { n: x.n, role: x.role, rc: x.rc, hp: PH.map(p => rnd(x.hp * tf(k, 'hp', p))), d: PH.map(p => rnd(x.d * tf(k, 'd', p))) }])),
+  /* Seraphine: life measured by raising her in a fresh 2/3/4-player game; regen and hit mirror seaPhase (3*S a round, 6-8*S to every ground unit within 2) */
+  sera: typeof WAKE === 'undefined' ? null : { WAKE, BOUNTY, BOSS_WALK, ZONE_PAY, ZONE_R, regen: 3 * S, hit: [6 * S, 8 * S],
+    hp: [2, 3, 4].map(n => { newGame(Array.from({ length: n }, (x, i) => ({ n: 'B' + i, bot: 1 }))); G.round = WAKE; seaPhase(); const L = G.U.find(isLev); return L ? L.mx : null }) },
+  nexusArm: typeof armor === 'function' ? (newGame([{ n: 'a', bot: 1 }, { n: 'b', bot: 1 }]), armor(built(0, 'b_core')[0])) : 0,
   text: { flord: ULT.flord.t, potion: GOODS.potion.t, nexus: KIND.b_core.t, tower: KIND.b_tw_h.t },
 };
 print(JSON.stringify(out));

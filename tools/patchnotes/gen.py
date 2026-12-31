@@ -388,6 +388,75 @@ slide(head('BALANCE', 'คำสาปแบบใหม่', 'เดิมค�
 <div class="fig"><h3 style="text-align:left;margin-bottom:6px">ดาเมจคำสาปสะสมบนเน็กซัสเลือดเต็ม <span class="k31"></span>3.1 <span class="k32"></span>3.2</h3>{cc}</div></div>''' +
     f'<p class="foot">กราฟคำนวณจากสูตรใน core.js ของแต่ละเวอร์ชัน (ไม่มีดาเมจอื่น) · ตัวเลขต่อ 100 เกมมาจากเกมบอท 4 ตัว {len(S31)} เกม (3.1) และ {len(S32)} เกม (3.2) · เลือกสูตรโดย Gemini (gemini-4-neon-xhigh) จาก 1,050 เกมจำลอง ตรวจโดย Claude</p>')
 
+# 13b Seraphine and the Curse: the whole-game timeline
+SE = N.get('sera') or {}
+def doom():
+    """rounds in which an untouched Nexus, then its Lord, die to the Curse alone (no healing)"""
+    hp, r = 1.0, N['CURSE']
+    while True:
+        hp -= N['CURSE_CUT']
+        if hp <= 1e-9: break
+        r += 1
+    nx, lp, k, r2, steps = r, 1.0, 0, r, []
+    while lp > 1e-9:
+        r2 += 1; cut = N['CURSE_LORD'] + N['CURSE_UP'] * k; k += 1; lp -= cut; steps.append((r2, cut))
+    return nx, r2, steps
+NXD, LDD, LSTEPS = doom()
+def timeline_svg(w=1150, h=420):
+    R1 = LDD + 2; x0, cw = 40, w - 70; X = lambda r: x0 + cw * (r - 1) / (R1 - 1)
+    o = [f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" class="chart">']
+    # phase bands
+    bands = [(1, PA[0], '#3a2f1f', PHN[0]), (PA[0], PA[1], '#3a2420', PHN[1]), (PA[1], R1 + .5, '#1d2238', PHN[2])]
+    for a, b, col, lab in bands:
+        o.append(f'<rect x="{X(a) - 0:.1f}" y="40" width="{X(b) - X(a):.1f}" height="26" fill="{col}"/><text x="{(X(a) + X(b)) / 2:.1f}" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="#e9e4da">{lab}</text>')
+    # round ticks
+    for r in range(1, R1 + 1):
+        big = r in (1, SE.get('WAKE', 6), PA[0], PA[1], N['CURSE'], NXD, LDD) or r % 5 == 0
+        o.append(f'<line x1="{X(r):.1f}" y1="68" x2="{X(r):.1f}" y2="{74 if not big else 80}" stroke="#6b645a"/>')
+        if big: o.append(f'<text x="{X(r):.1f}" y="94" text-anchor="middle" font-size="12" fill="#a8a299">{r}</text>')
+    o.append(f'<text x="{x0 - 8}" y="94" text-anchor="end" font-size="12" fill="#a8a299">รอบ</text>')
+    # event rows
+    W6 = SE.get('WAKE', 6)
+    rows = [(1, 2, '#8a8174', 'พักรบ', 108), (1, W6, '#c9a14a', f'กลางแมพจ่าย {SE.get("ZONE_PAY", 150)}/เทิร์น', 130),
+            (W6, R1 + .5, '#c07ad8', 'เซราฟีนเดินล่า (จนกว่าจะถูกฆ่า)', 108), (N['CURSE'], NXD + 1, RED, f'คำสาปกินเน็กซัส {pc(N["CURSE_CUT"])}/รอบ', 130), (NXD + 1, LDD + 1, '#ff8a6a', 'คำสาปกินลอร์ดที่ไม่มีเน็กซัส', 152)]
+    for a, b, col, lab, y in rows:
+        bw = max(6, X(b) - X(a)); inside = bw > len(lab) * 8.5 + 12
+        o.append(f'<rect x="{X(a):.1f}" y="{y}" width="{bw:.1f}" height="16" rx="3" fill="{col}" opacity=".85"/><text x="{X(a) + 6 if inside else (X(a) + bw + 6 if X(a) + bw + len(lab) * 8.5 < w else X(a) - 6):.1f}" text-anchor="{"end" if not inside and X(a) + bw + len(lab) * 8.5 >= w else "start"}" y="{y + 12.5}" font-size="12.5" font-weight="600" fill="{"#121214" if inside else col}">{lab}</text>')
+    # HP chart
+    cy, ch = 190, 190; Y = lambda p: cy + ch - ch * p
+    for p in (0, .25, .5, .75, 1):
+        o.append(f'<line x1="{x0}" y1="{Y(p):.1f}" x2="{x0 + cw}" y2="{Y(p):.1f}" stroke="#2a2a2f"/><text x="{x0 - 6}" y="{Y(p) + 4:.1f}" text-anchor="end" font-size="11.5" fill="#8f897f">{int(p * 100)}%</text>')
+    nx = [(1, 1.0), (N['CURSE'] - 1, 1.0)]; hp = 1.0
+    for r in range(N['CURSE'], NXD + 1): hp = max(0, hp - N['CURSE_CUT']); nx.append((r, hp))
+    ld = [(1, 1.0), (NXD, 1.0)]; lp = 1.0
+    for r, cut in LSTEPS: lp = max(0, lp - cut); ld.append((r, lp))
+    pl = lambda P, col, wd: f'<polyline points="{" ".join(f"{X(r):.1f},{Y(p):.1f}" for r, p in P)}" fill="none" stroke="{col}" stroke-width="{wd}" stroke-linejoin="round"/>'
+    o += [pl(nx, '#7fb6ff', 3.5), pl(ld, C32, 3.5)]
+    for r, lab, col, dy in [(W6, 'เซราฟีนตื่น', '#c07ad8', 0), (N['CURSE'], 'คำสาปเริ่ม', RED, 0), (NXD, f'เน็กซัสพัง (รอบ {NXD})', '#7fb6ff', 16), (LDD, f'ลอร์ดตาย (รอบ {LDD})', C32, 32)]:
+        o.append(f'<line x1="{X(r):.1f}" y1="104" x2="{X(r):.1f}" y2="{cy + ch}" stroke="{col}" stroke-dasharray="4 4" opacity=".8"/>')
+    o.append(f'<circle cx="{X(NXD):.1f}" cy="{Y(0):.1f}" r="6" fill="#7fb6ff" stroke="#111" stroke-width="2"/><text x="{X(NXD) - 8:.1f}" y="{Y(0) - 10:.1f}" text-anchor="end" font-size="13.5" font-weight="700" fill="#7fb6ff">เน็กซัสพัง รอบ {NXD}</text>')
+    o.append(f'<circle cx="{X(LDD):.1f}" cy="{Y(0):.1f}" r="6" fill="{C32}" stroke="#111" stroke-width="2"/><text x="{X(LDD) - 8:.1f}" y="{Y(.12):.1f}" text-anchor="end" font-size="13.5" font-weight="700" fill="{C32}">ลอร์ดตาย รอบ {LDD}</text>')
+    o.append(f'<text x="{x0 + 6}" y="{cy + ch + 26}" font-size="13" fill="#7fb6ff">━ เลือดเน็กซัส</text><text x="{x0 + 130}" y="{cy + ch + 26}" font-size="13" fill="{C32}">━ เลือดลอร์ด</text>')
+    o.append('</svg>'); return ''.join(o)
+slide(head('TIMELINE', 'เซราฟีนและคำสาป: ไทม์ไลน์ทั้งเกม', f'ถ้าไม่มีใครตีกันเลย คำสาปอย่างเดียวพังเน็กซัสรอบ {NXD} และฆ่าลอร์ดรอบ {LDD} เกมจึงต้องจบเสมอ') + timeline_svg() +
+    f'<p class="foot">กราฟคือกรณีแย่สุดของเกมที่ยืดที่สุด: เน็กซัสเลือดเต็ม ไม่โดนใครตี และลอร์ดไม่ได้ฮีล · คำสาปทะลุโล่ยืนหยัดและไม่ปลุกยืนหยัด · บ่อน้ำฮีลยูนิตแต่ไม่ฮีลเน็กซัส · ยาเลือด ({f(N["potion"]["heal"])}) ช่วยลอร์ดยืดได้บ้างแต่ไม่หยุดคำสาป</p>')
+LH = N['lords']['human']['hp'][2]
+slide(head('TIMELINE', 'เซราฟีน และคำสาปทีละรอบ', 'สองแรงที่บังคับให้ออกจากบ้าน และบังคับให้เกมจบ') + '<div class="split">' +
+    '<div>' + table(['เซราฟีน', 'ค่า'], [
+        ['ตื่นเมื่อไหร่', f'รอบ {SE.get("WAKE")} ที่กลางแมพ · กลางแมพหยุดจ่ายเงิน'],
+        ['เลือด', ' / '.join(f(v) for v in SE.get('hp', [])) + ' <span class="dim">(ผู้เล่น 2 / 3 / 4 คน)</span>'],
+        ['ทุกจบรอบ', f'ฟื้น {f(SE.get("regen", 0))} · เดิน {SE.get("BOSS_WALK")} ช่องเข้าหานักรบที่ใกล้สุด'],
+        ['โจมตี', f'ทุกยูนิตภาคพื้นในระยะ 2 ช่องโดน {f(SE.get("hit", [0, 0])[0])}–{f(SE.get("hit", [0, 0])[1])} · ตัวบินไม่โดน'],
+        ['ฆ่าได้', f'<span class="new">+{f(SE.get("BOUNTY", 0))} ทอง</span> และนักรบทุกตัวที่อยู่ในสนามตอนนั้นตีแรง ×2 ถาวร'],
+        ['อื่น ๆ', 'ไม่มีเกราะ · ไม่โดนสตัน · ดัมเนชันใช้ใส่ไม่ได้ · ตายแล้วไม่เกิดใหม่'],
+    ], 'tight') + '</div><div>' + table(['รอบ', 'เน็กซัส', 'ลอร์ดไม่มีเน็กซัส'], [
+        [f'{N["CURSE"]}', f'−{pc(N["CURSE_CUT"])} = {f(NXHP * N["CURSE_CUT"])}', f'−{pc(N["CURSE_LORD"])} = {f(LH * N["CURSE_LORD"])}'],
+        [f'{N["CURSE"] + 1}', f'−{pc(N["CURSE_CUT"])} = {f(NXHP * N["CURSE_CUT"])}', f'−{pc(N["CURSE_LORD"] + N["CURSE_UP"])} = {f(LH * (N["CURSE_LORD"] + N["CURSE_UP"]))}'],
+        [f'{N["CURSE"] + 2}', f'−{pc(N["CURSE_CUT"])} = {f(NXHP * N["CURSE_CUT"])}', f'−{pc(N["CURSE_LORD"] + 2 * N["CURSE_UP"])} = {f(LH * (N["CURSE_LORD"] + 2 * N["CURSE_UP"]))}'],
+        ['…', 'เท่าเดิมทุกรอบ', f'+{pc(N["CURSE_UP"])} ทุกรอบ'],
+        ['รวม', f'<b>{len(range(N["CURSE"], NXD + 1))} รอบ</b> เน็กซัสเต็มก็พัง', f'<b>{len(LSTEPS)} รอบ</b> ลอร์ดเต็มก็ตาย'],
+    ], 'tight num') + f'<ul class="pts sm" style="margin-top:10px"><li>คำสาปลงตอนจบรอบ ทุกเน็กซัสพร้อมกัน ใครเลือดน้อยโดนก่อน เสมอกันสุ่ม</li><li>ลอร์ดเริ่มโดนในรอบถัดจากที่เน็กซัสพัง · ตัวเลขลอร์ดคิดจากลอร์ดมนุษย์เลทเกม ({f(LH)})</li><li>ลอร์ดที่นั่งในยานจะถูกปล่อยลงพื้นก่อนคำสาปลง หลบไม่ได้</li></ul></div></div>')
+
 # relics + nexus fall
 RLN = {'gate': ('คัมภีร์ประตูโลหิต', f'ลอร์ดวาร์ปไปช่องว่างข้างสิ่งก่อสร้างของเรา จบการเดินแต่ยังโจมตีได้ ใช้ได้ทุก {N["GATE_CD"]} รอบ'),
        'raid': ('การโจมตีทางอากาศ', f'ปักเป้าที่ไหนก็ได้ เทิร์นถัดไประเบิดตกรัศมี {N["RAID_R"]} ช่อง {f(N["RAID"])} × ตัวคูณอัลติ ลอร์ดโดนครึ่ง สิ่งก่อสร้างไม่โดน · เล็งช่องป้อมหรือเน็กซัสไม่ได้ · ทุกคนเห็นวงเป้า'),

@@ -700,7 +700,7 @@ Object.assign(CLS, {
     } },
   k_assassin: { rc: 'mech', n: 'Boiler Executioner', tag: 'Carry · Assassin', role: 'Assassin', ult: 'rail',
     t1: 'Your Lord stays braced after walking up to 2 tiles, and lands a critical hit 30% of the time', un: 'Rail-Slug', ut: 'The barrage becomes one straight slug up to 8 tiles: every enemy in the line takes 8,000 (11,600 in mid game, 15,200 in late game), and the first ignores armor. No slag. Your units within 3 still lock their pistons',
-    cn: 'Meltdown Protocol', t2: 'Once a turn, when your Lord attacks with 15 energy or more, she burns 15 energy and fires again for 60% more damage', good: 'Strong vs lone Lords and backline carries', bad: 'Weak vs crowds, towers and energy starvation',
+    cn: 'Meltdown Protocol', t2: 'Once a turn, when your Lord attacks with 15 energy or more, she burns 15 energy and that blow deals 60% more damage', good: 'Strong vs lone Lords and backline carries', bad: 'Weak vs crowds, towers and energy starvation',
     hint: 'Ironclad Barrage: Rail-Slug. Tap a red line, up to 8 tiles. The first enemy hit ignores armor',
     score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6) ? 1.5 : 0,
     on: {

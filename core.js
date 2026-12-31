@@ -127,30 +127,12 @@ const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', di
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
 const WING_DODGE = [.9, .8, .7], RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
-/* Lord Ascendancy (proof of concept, research/lord-ascendancy-proposal.md). A Lord picks a path at the start of Mid game
-   (round ASC_PICK): a passive and an ultimate variant at once, a capstone at Late game (ASC_TOP). Hidden from the others until
-   the next round. Only 3 paths are built; the `soon` entries are shown locked in the pick dialog. Not named CAP: CAP = 12 is taken */
+/* Lord Ascendancy (research/lord-ascendancy-proposal.md, hook guide research/ascendancy-hooks.md). A Lord picks a path at the start of
+   Mid game (round ASC_PICK): a passive and an ultimate variant at once, a capstone at Late game (ASC_TOP). Hidden from the others until
+   the next round. CLS holds all 21 paths, filled race by race in the "ASC: <race>" blocks below; `soon` entries are shown locked in the
+   pick dialog. Not named CAP: CAP = 12 is taken */
 const ASC_PICK = PHASE_AT[0], ASC_TOP = PHASE_AT[1], CLS_HEAL = 10 * S, NEX_NOCUT = .5; /* CLS_HEAL: path heals on a Lord, per round. NEX_NOCUT: the most a path's uncut blow keeps on a Nexus */
-const CLS = {
-  h_bastion: { rc: 'human', n: 'Bastion Marshal', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, arm: 1 * S, twIn: .8, ult: 'ram', reach: 6,
-    t1: 'Lord life +15%, armor +400. Towers and the Nexus hit your Lord 20% softer', un: 'Ram Line', ut: 'Kingsfall reaches 6 tiles. Structures in the line take full damage even with no tank, plus 10% of their full life. A Nexus takes half',
-    cn: 'Siege Standard', t2: 'Your Lord hits structures 50% harder. Your warriors within 2 tiles of the Lord hit structures 25% harder', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and damage that ignores armor',
-    hint: 'Kingsfall: Ram Line. Tap a red line, up to 6 tiles. Structures take full damage' },
-  h_duelist: { rc: 'human', soon: 1, n: 'Crown Duelist', tag: 'Carry · Assassin', role: 'Assassin' },
-  h_oath: { rc: 'human', soon: 1, n: 'Oathkeeper', tag: 'Support · Control', role: 'Support' },
-  d_tyrant: { rc: 'demon', soon: 1, n: 'Pit Tyrant', tag: 'Siege · Tank', role: 'Siege' },
-  d_reaper: { rc: 'demon', n: 'Soul Reaper', tag: 'Carry · Assassin', role: 'Assassin', rng: 4, bounty: 100, lordPct: .3, ult: 'reap',
-    t1: 'Damnation reaches 4 tiles. Every kill by your Lord pays 100 more gold', un: 'Reap Chain', ut: 'A warrior killed by Damnation passes the curse to the nearest enemy warrior within 2 tiles: below half life it dies, otherwise it takes 8,000. A Lord loses 30% of the life it has left',
-    cn: 'Soul Harvest', t2: 'Every warrior Damnation kills is a Soul, up to 5. Each gives your Lord 5% more damage and 2,000 more life', good: 'Strong vs big armies and summons', bad: 'Weak vs towers and spread out warriors',
-    hint: 'Damnation: Reap Chain. Tap a red enemy within 4 tiles. A kill jumps to the nearest warrior' },
-  d_covenant: { rc: 'demon', soon: 1, n: 'Covenant Warlock', tag: 'Support · Control', role: 'Support' },
-  y_briar: { rc: 'fairy', soon: 1, n: 'Briar Warden', tag: 'Siege · Tank', role: 'Siege' },
-  y_moon: { rc: 'fairy', soon: 1, n: 'Moonblade', tag: 'Carry · Assassin', role: 'Assassin' },
-  y_queen: { rc: 'fairy', n: 'Glade Queen', tag: 'Support', role: 'Support', dodge: .35, ult: 'sanct',
-    t1: 'Warriors within 2 tiles of your Lord dodge 35% of hits. Allies beside your Lord heal 1,200 each turn', un: 'Sanctuary', ut: 'Cast on any ally within 3 tiles, your Lord too: untouchable for 2 turns, a Lord for 3. Allies within 2 tiles of it heal 3,000. An untouchable warrior cannot tank towers',
-    cn: 'Fairy Ring', t2: 'Sanctuary also makes the allies beside its target untouchable for 1 turn', good: 'Strong vs assassins and Damnation', bad: 'Weak vs siege: towers fall no matter who lives',
-    hint: 'Sanctuary. Tap an ally within 3 tiles to make it untouchable' },
-};
+const CLS = {}; /* id -> { rc, n, tag, role, soon?, stat fields, texts, on: { hooks } }. Filled by the race blocks */
 const ROLE_ORD = ['Siege', 'Assassin', 'Support'];
 const pathsOf = rc => Object.keys(CLS).filter(k => CLS[k].rc === rc).sort((a, b) => ROLE_ORD.indexOf(CLS[a].role) - ROLE_ORD.indexOf(CLS[b].role));
 const ascOn = () => !!G?.asc; /* games saved before Ascendancy have no G.asc and keep the old rules */
@@ -160,18 +142,130 @@ const topOn = u => !!clsOf(u) && G.round >= ASC_TOP;
 /* the others see a path from the round after it was chosen. `i` is the seat looking */
 const clsSeen = (o, i) => !!G.P[o]?.cls && (o === i || G.round > (G.P[o].clsR ?? 0));
 let NOCUT = 0; /* set while a path's blow ignores the untanked cut (Ram Line) */
+/* the one hook dispatcher. x: a seat number, or that seat's Lord. Runs CLS[path].on[name](lord, ...args) for the seat's chosen path and
+   returns its value; undefined when Ascendancy is off, the seat has no path, or the path has no such hook. The lord passed may be off the
+   board (dead or carried): check G.U.includes(l) where it matters. Hook list: research/ascendancy-hooks.md */
+function clsHook(x, name, ...a) {
+  if (!G?.asc) return; const l = typeof x === 'object' ? x : null, o = l ? l.o : x, id = o >= 0 ? G.P[o]?.cls : null, f = id ? CLS[id]?.on?.[name] : null;
+  return f ? f(l || lordOf(o), ...a) : undefined }
+/* VFX events for scene.js (V3.ascFx[path].pick / top). Only when the Lord stands on the board */
+function ascFx(k, i, more) { const l = lordOf(i), id = G.P[i]?.cls; if (!id || !l || !G.U.includes(l)) return; ev('fx', { k, path: id, u: l.id, at: l.pos, p: i, ...more }) }
 function ascend(i, id) {
   const p = G.P[i], c = CLS[id]; if (!p || !needAsc(i) || !c || c.soon || c.rc !== p.rc) return false;
   p.cls = id; p.clsR = G.round; const l = lordOf(i); if (l) { const mx = lordMx(l); l.hp = Math.max(1, Math.round(l.hp * mx / l.mx)); l.mx = mx }
-  say(`${p.n} chose a Lord path`); ev('ascend', { p: i, cls: id, hide: 1 }); return true }
+  say(`${p.n} chose a Lord path`); ev('ascend', { p: i, cls: id, hide: 1 }); if (!p.bot) ascFx('asc_pick', i, { own: 1 }); clsHook(i, 'pick'); return true }
 /* path heals on a Lord share CLS_HEAL a round (Blood Pact, fountain, Moon Well and potions do not count) */
 function healCls(l, h) { if (!l || !G.U.includes(l) && !G.U.some(r => r.load === l)) return 0; if (l.hr?.r !== G.round) l.hr = { r: G.round, n: 0 };
   h = Math.min(h, CLS_HEAL - l.hr.n, l.mx - l.hp); if (h <= 0) return 0; l.hr.n += h; l.hp += h; ev('heal', { u: l.id, d: h }); return h }
-/* the bot's pick, and the pick made for a human whose clock runs out */
+/* the bot's pick, and the pick made for a human whose clock runs out. A path may add CLS[id].score(me) to its role score */
 function botPickCls(me) {
   const p = G.P[me], foes = G.U.filter(u => u.o >= 0 && u.o !== me), towers = foes.filter(DEF).length, mobs = foes.filter(u => !isB(u)).length, mine_ = army(me).length;
   const score = { Siege: towers * 1.2, Assassin: (mobs < 6 ? 3 : 1) + (mine_ < 5 ? 2 : 0), Support: mine_ >= 6 ? 3.5 : 1 };
-  return pathsOf(p.rc).filter(k => !CLS[k].soon).map(k => [k, (score[CLS[k].role] || 0) + Math.random() * 1.5]).sort((a, b) => b[1] - a[1])[0]?.[0] }
+  return pathsOf(p.rc).filter(k => !CLS[k].soon).map(k => [k, (score[CLS[k].role] || 0) + (CLS[k].score?.(me) || 0) + Math.random() * 1.5]).sort((a, b) => b[1] - a[1])[0]?.[0] }
+/* round events: reveal (round ASC_PICK + 1), capstones (ASC_TOP), and every seat's `round` hook */
+function ascRound() {
+  if (!ascOn()) return;
+  if (G.round === ASC_PICK + 1) { const L = G.P.filter(p => p.alive && p.cls && p.clsR < G.round); if (L.length) { for (const p of L) { say(`${p.n} walks the path of the ${CLS[p.cls].n}`); ascFx('asc_pick', G.P.indexOf(p), { reveal: 1 }) } ev('big', { s: 'Paths revealed', d: L.map(p => `${p.n}: ${CLS[p.cls].n}`).join(' · ') }) } }
+  if (G.round === ASC_TOP) { const L = G.P.filter(p => p.alive && p.cls); if (L.length) { for (const p of L) { const i = G.P.indexOf(p); say(`${p.n} gains ${CLS[p.cls].cn}`); ascFx('asc_top', i); clsHook(i, 'top') } ev('big', { s: 'Capstones awaken', d: L.map(p => `${p.n}: ${CLS[p.cls].cn}`).join(' · ') }) } }
+  G.P.forEach((p, i) => { if (p.alive && p.cls) clsHook(i, 'round') }) }
+
+/* === ASC: human === */
+Object.assign(CLS, {
+  h_bastion: { rc: 'human', n: 'Bastion Marshal', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, arm: 1 * S, twIn: .8, ult: 'ram', reach: 6,
+    t1: 'Lord life +15%, armor +400. Towers and the Nexus hit your Lord 20% softer', un: 'Ram Line', ut: 'Kingsfall reaches 6 tiles. Structures in the line take full damage even with no tank, plus 10% of their full life. A Nexus takes half',
+    cn: 'Siege Standard', t2: 'Your Lord hits structures 50% harder. Your warriors within 2 tiles of the Lord hit structures 25% harder', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and damage that ignores armor',
+    hint: 'Kingsfall: Ram Line. Tap a red line, up to 6 tiles. Structures take full damage',
+    on: {
+      hitMul: (l, u, v) => isB(v) ? standard(u) : undefined,
+      ultHit: (l, v, id) => id === 'hlord' && isB(v) ? { nocut: 1, add: (v.k === 'b_core' ? .05 : .1) * v.mx } : undefined, /* Ram Line: no untanked cut on structures, plus 10% of their full life (half of both on a Nexus) */
+      bot: (l, S1) => { const me = l.o, R1 = kfRays(l), wr = L => G.U.filter(u => u.o !== me && L.includes(u.pos)).reduce((s, u) => s + (DEF(u) || u.k === 'lord' ? 3 : 1), 0); return S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] },
+      march: (l, foes) => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(DEF) : undefined, /* Siege Standard: a healthy Bastion Lord with an army marches on enemy structures in late game */
+    } },
+  h_duelist: { rc: 'human', soon: 1, n: 'Crown Duelist', tag: 'Carry · Assassin', role: 'Assassin' },
+  h_oath: { rc: 'human', soon: 1, n: 'Oathkeeper', tag: 'Support · Control', role: 'Support' },
+});
+/* Siege Standard (Bastion Marshal capstone): the Lord hits structures x1.5, its warriors within 2 tiles x1.25 */
+const standard = u => { if (u.o < 0) return 1; const l = lordOf(u.o); if (clsOf(l)?.ult !== 'ram' || !topOn(l) || !G.U.includes(l)) return 1; return u === l ? 1.5 : !isB(u) && dist(u.pos, l.pos) <= 2 ? 1.25 : 1 };
+/* === /ASC: human === */
+
+/* === ASC: demon === */
+Object.assign(CLS, {
+  d_tyrant: { rc: 'demon', soon: 1, n: 'Pit Tyrant', tag: 'Siege · Tank', role: 'Siege' },
+  d_reaper: { rc: 'demon', n: 'Soul Reaper', tag: 'Carry · Assassin', role: 'Assassin', rng: 4, bounty: 100, lordPct: .3, ult: 'reap',
+    t1: 'Damnation reaches 4 tiles. Every kill by your Lord pays 100 more gold', un: 'Reap Chain', ut: 'A warrior killed by Damnation passes the curse to the nearest enemy warrior within 2 tiles: below half life it dies, otherwise it takes 8,000. A Lord loses 30% of the life it has left',
+    cn: 'Soul Harvest', t2: 'Every warrior Damnation kills is a Soul, up to 5. Each gives your Lord 5% more damage and 2,000 more life', good: 'Strong vs big armies and summons', bad: 'Weak vs towers and spread out warriors',
+    hint: 'Damnation: Reap Chain. Tap a red enemy within 4 tiles. A kill jumps to the nearest warrior',
+    on: {
+      life: l => (l.souls || 0) * 5 * S,
+      dmg: (l, u) => u === l && l.souls ? 1 + .05 * l.souls : undefined,
+      ultAfter: (l, v, from, id) => { if (id === 'dlord' && v.k !== 'lord' && !G.U.includes(v)) reap(l, from) },
+      bot: (l, S1, foes) => { const chain = x => x.k !== 'lord' && foes.some(f => f !== x && !isB(f) && f.k !== 'lord' && dist(f.pos, x.pos) <= 2) ? 3000 : 0, w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp + chain(x); return S1.sort((a, b) => w(at(b)) - w(at(a)))[0] },
+    } },
+  d_covenant: { rc: 'demon', soon: 1, n: 'Covenant Warlock', tag: 'Support · Control', role: 'Support' },
+});
+/* Reap Chain: the warrior Damnation killed passes the curse to the nearest enemy warrior within 2 tiles of where it stood */
+function reap(u, from) { soul(u); const t = G.U.filter(x => x.o >= 0 && x.o !== u.o && !isB(x) && x.k !== 'lord' && !(x.wing > 0) && dist(x.pos, from) <= 2).sort((a, b) => dist(a.pos, from) - dist(b.pos, from) || a.hp - b.hp)[0]; if (!t) return;
+  ev('atk', { u: u.id, v: t.id, far: true, fx: 'scream', from, to: t.pos, crit: 0 }); say(`The curse leaps to ${name(t)}`);
+  if (t.hp <= t.mx / 2) hurt(t, TOP_HIT, u.o, 0, 'doom', 'Reaped'); else hurt(t, 20 * S * tierOf('dlord', 'ult'), u.o, 1); if (!G.U.includes(t)) soul(u) }
+/* Soul Harvest (Soul Reaper capstone): up to 5 Souls, each +5% Lord damage (weapons) and +2,000 life */
+function soul(u) { if (!topOn(u) || clsOf(u).ult !== 'reap' || (u.souls || 0) >= 5 || !G.U.includes(u)) return; u.souls = (u.souls || 0) + 1; u.mx += 5 * S; healCls(u, 5 * S); ev('stun', { u: u.id, s: `Soul ×${u.souls}` }); say(`${name(u)} harvested a Soul (${u.souls} of 5)`) }
+/* === /ASC: demon === */
+
+/* === ASC: beast === */
+Object.assign(CLS, {
+  a_lance: { rc: 'beast', soon: 1, n: 'Starbreaker', tag: 'Siege', role: 'Siege' },
+  a_abduct: { rc: 'beast', soon: 1, n: 'Abductor', tag: 'Carry · Assassin', role: 'Assassin' },
+  a_hive: { rc: 'beast', soon: 1, n: 'Hive Overmind', tag: 'Support · Swarm', role: 'Support' },
+});
+/* === /ASC: beast === */
+
+/* === ASC: mage === */
+Object.assign(CLS, {
+  m_rift: { rc: 'mage', soon: 1, n: 'Riftwarden', tag: 'Siege', role: 'Siege' },
+  m_blink: { rc: 'mage', soon: 1, n: 'Starblade', tag: 'Carry · Assassin', role: 'Assassin' },
+  m_chrono: { rc: 'mage', soon: 1, n: 'Chronomancer', tag: 'Support · Control', role: 'Support' },
+});
+/* === /ASC: mage === */
+
+/* === ASC: dino === */
+Object.assign(CLS, {
+  z_titan: { rc: 'dino', soon: 1, n: 'Titan', tag: 'Siege · Tank', role: 'Siege' },
+  z_apex: { rc: 'dino', soon: 1, n: 'Apex Predator', tag: 'Carry · Assassin', role: 'Assassin' },
+  z_nest: { rc: 'dino', soon: 1, n: 'Nest Matriarch', tag: 'Support', role: 'Support' },
+});
+/* === /ASC: dino === */
+
+/* === ASC: fish === */
+Object.assign(CLS, {
+  f_tide: { rc: 'fish', soon: 1, n: 'Tidebreaker', tag: 'Siege', role: 'Siege' },
+  f_abyss: { rc: 'fish', soon: 1, n: 'Abyssal Hunter', tag: 'Carry · Assassin', role: 'Assassin' },
+  f_oracle: { rc: 'fish', soon: 1, n: 'Tide Oracle', tag: 'Support · Control', role: 'Support' },
+});
+/* === /ASC: fish === */
+
+/* === ASC: fairy === */
+Object.assign(CLS, {
+  y_briar: { rc: 'fairy', soon: 1, n: 'Briar Warden', tag: 'Siege · Tank', role: 'Siege' },
+  y_moon: { rc: 'fairy', soon: 1, n: 'Moonblade', tag: 'Carry · Assassin', role: 'Assassin' },
+  y_queen: { rc: 'fairy', n: 'Glade Queen', tag: 'Support', role: 'Support', dodge: .35, ult: 'sanct',
+    t1: 'Warriors within 2 tiles of your Lord dodge 35% of hits. Allies beside your Lord heal 1,200 each turn', un: 'Sanctuary', ut: 'Cast on any ally within 3 tiles, your Lord too: untouchable for 2 turns, a Lord for 3. Allies within 2 tiles of it heal 3,000. An untouchable warrior cannot tank towers',
+    cn: 'Fairy Ring', t2: 'Sanctuary also makes the allies beside its target untouchable for 1 turn', good: 'Strong vs assassins and Damnation', bad: 'Weak vs siege: towers fall no matter who lives',
+    hint: 'Sanctuary. Tap an ally within 3 tiles to make it untouchable',
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) === 1 && u.hp < u.mx) { const h = Math.min(3 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } },
+      spots: l => army(l.o).filter(a => dist(a.pos, l.pos) <= 3).map(a => a.pos),
+      ultCast: (l, k) => { sanctuary(l, at(k)); return true },
+      bot: (l, S1, foes) => { const me = l.o, H = 7.5 * S * tierOf('ylord', 'ult'), val = t => { if (!t || t.wing > 0) return -1; let v = army(me).filter(a => dist(a.pos, t.pos) <= 2).reduce((s, a) => s + Math.min(H, a.mx - a.hp), 0) / 1000;
+          if (t === l) v += l.hp < l.mx * .5 || (l.hp < l.mx * .7 && foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4)) ? 30 : 0; else if (t.hp < t.mx * .4 && foes.some(f => !isB(f) && dist(f.pos, t.pos) <= 5)) v += KIND[t.k].p / 40; return v };
+        const t = S1.map(at).sort((a, b) => val(b) - val(a))[0]; return val(t) >= 8 ? t.pos : null },
+    } },
+});
+/* Sanctuary (Glade Queen ult): the target is untouchable 2 turns (a Lord 3), allies within 2 heal; Fairy Ring adds 1 turn on its neighbours */
+function sanctuary(u, t) { const me = u.o, H = 7.5 * S * tierOf('ylord', 'ult'), win = (a, n) => { a.wing = Math.max(a.wing || 0, n); ev('ward', { u: a.id }); ev('stun', { u: a.id, s: 'Sanctuary' }) };
+  win(t, t === u ? 3 : 2); if (topOn(u)) for (const a of army(me)) if (a !== t && dist(a.pos, t.pos) === 1) win(a, 1);
+  for (const a of army(me)) if (dist(a.pos, t.pos) <= 2 && a.hp < a.mx) { if (a === u) healCls(a, H); else { const h = Math.min(H, a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) } }
+  say(`${name(t)} is under Sanctuary`) }
+/* === /ASC: fairy === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -232,7 +326,7 @@ function newGame(seats) {
 function add(k, o, pos) { const u = { id: G.id++, o, k, hp: KIND[k].hp, mx: KIND[k].hp, pos, mv: 0, at: 0 }; if (k === 'lord') u.rc = G.P[o].rc; if (!KIND[k].b && o >= 0) u.hp = u.mx = k === 'lord' ? lordMx(u) : Math.round(KIND[k].hp * tierU(u, 'hp')); /* creeps and the angel keep base life */ G.U.push(u); return u }
 const skin = u => u.k === 'lord' ? SKIN[u.rc] : u.k, ultOf = u => { if (u.k !== 'lord') return null; const b = ULT[SKIN[u.rc]], c = clsOf(u); return c?.un ? { n: `${b.n}: ${c.un}`, t: c.ut } : b };
 /* a Lord's full life: phase tier, path bonus, Souls */
-const lordMx = (u, ph) => Math.round(KIND.lord.hp * tierU(u, 'hp', ph) * (clsOf(u)?.hp || 1)) + (u.souls || 0) * 5 * S;
+const lordMx = (u, ph) => Math.round(KIND.lord.hp * tierU(u, 'hp', ph) * (clsOf(u)?.hp || 1)) + (clsHook(u, 'life') || 0);
 const say = s => { G.log.unshift(s); G.log.length = Math.min(30, G.log.length) };
 /* catch-up pay: rank the living players by total worth (gold + what their army, buildings and items cost).
    the poorest gets the most, the richest the least, STEP apart, averaging PAY. ties share the same pay */
@@ -253,7 +347,7 @@ function auras(me) {
   for (const s of L) { const x = KIND[s.k]; for (const u of L) { if (u === s) continue; const d = dist(s.pos, u.pos);
     if (x.heal && d <= x.heal && u.hp < u.mx) { const h = Math.min(Math.round(6 * S * tierU(u, 'hp')), u.mx - u.hp); /* heals and shields grow with the phase tier of the one who receives them */ u.hp += h; ev('heal', { u: u.id, d: h }) }
     if (x.ward && d <= x.ward) { u.sh = Math.round(8 * S * tierU(u, 'hp')); ev('ward', { u: u.id }) } } }
-  const l = lordOf(me); if (clsOf(l)?.ult === 'sanct' && G.U.includes(l)) for (const u of L) if (u !== l && dist(u.pos, l.pos) === 1 && u.hp < u.mx) { const h = Math.min(3 * S, u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
+  clsHook(me, 'begin', L); /* path auras as the turn opens */
 }
 /* towers and the Nexus fire once a round, as their owner's turn opens, and at once on any enemy that walks into range (tripwire).
    true damage. towers ignore flying units; the Nexus does not. the nearest enemy draws the shot, so a tank in front soaks it */
@@ -353,7 +447,7 @@ function move(u, k) {
 const near = (u, key) => G.U.some(s => s !== u && s.o === u.o && !isLev(s) && KIND[s.k][key] && dist(s.pos, u.pos) <= KIND[s.k][key]);
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (1 + .05 * (u.souls || 0)), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0), fx: KIND[u.k].fx }];
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0), fx: KIND[u.k].fx }];
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
 const armor = u => isLev(u) ? 0 : (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0);
@@ -367,6 +461,7 @@ function hurt(v, d, by, par, crit, lbl, tru) {
   if (v.wing > 0 && lbl !== 'Curse' && Math.random() < WING_DODGE[phaseOf(G.round)]) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 } /* Fae Flight dodges 90/80/70% by phase; never the Curse */
   if (!tru && rcOf(v) === 'fairy' && !isB(v) && v.k !== 'lord' && crit !== 'doom' && by !== v.o && Math.random() < dodgeOf(v)) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 }
   if (!tru && DEF(v) && by >= 0 && crit !== 'doom') d *= guardCut(v, by);
+  if (G.asc && crit !== 'doom' && lbl !== 'Curse' && by !== v.o) d *= (clsHook(v.o, 'takeMul', v, by) ?? 1) * (clsHook(by, 'dealMul', v) ?? 1); /* path damage hooks; never the Curse */
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
   if (!tru && v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
   if (!tru && v.fort?.sh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
@@ -380,7 +475,7 @@ function kill(v, by) {
   if (!G.U.includes(v)) return; G.U.splice(G.U.indexOf(v), 1); ev('die', { u: v.id }); say(by >= 0 ? `${G.P[by].n} killed ${name(v)}` : `${name(v)} perished`);
   if (isLev(v)) { if (by >= 0) { G.P[by].g += BOUNTY; for (const u of army(by)) { u.x2 = 1; if (u.load) u.load.x2 = 1 } ev('big', { s: `${G.P[by].n} slew Seraphine`, d: '1,000 gold. Every warrior they have on the field now strikes twice as hard' }) } return }
   if (isCreep(v)) { const c = (G.camps || []).find(c => c.k === v.camp); if (c) c.back = G.round + CREEP_BACK }
-  if (by >= 0 && by !== v.o) { G.P[by].kills++; G.P[by].g += reward(v); if (SRC?.k === 'lord' && SRC.o === by) G.P[by].g += clsOf(SRC)?.bounty || 0; if (G.P[by].rc === 'demon') { const l = lordOf(by); if (l && l !== v && l.hp < l.mx && l.hp > 0) { const h = Math.min(Math.round(3 * S * tierU(l, 'hp')), l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) } } }
+  if (by >= 0 && by !== v.o) { G.P[by].kills++; G.P[by].g += reward(v); if (SRC?.k === 'lord' && SRC.o === by) G.P[by].g += clsOf(SRC)?.bounty || 0; clsHook(by, 'kill', v); if (G.P[by].rc === 'demon') { const l = lordOf(by); if (l && l !== v && l.hp < l.mx && l.hp > 0) { const h = Math.min(Math.round(3 * S * tierU(l, 'hp')), l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) } } }
   if (v.k === 'b_core') { const p = G.P[v.o]; p.nexusOut = G.round; /* for the Stats graphs */ ev('big', { s: `${p.n}'s Nexus is shattered`, d: 'Their fountain runs dry and they can build no more. Slay their Lord to finish them' }) } /* Patch 3.2: the Nexus no longer ends a player */
   else if (v.k === 'lord') {
     const p = G.P[v.o], c = built(v.o, 'b_core')[0], k = c && nearFree(c);
@@ -403,13 +498,11 @@ function autoFight(me) { if (G.over !== null || !G.roll || peace()) return 0; le
     if (!targets(u).length && left(u)) { const f = near(u, G.U.filter(v => foe(u, v) && !(isLev(v) && !awake()))); if (f) { const r = Math.max(1, ...weapons(u).map(w => w.r)), gap = k => Math.max(0, dist(k, f.pos) - r), go = canGo(u).sort((a, b) => gap(a) - gap(b) || dist(u.pos, a) - dist(u.pos, b))[0]; if (go !== undefined && gap(go) < gap(u.pos)) move(u, go) } }
     let t, guard = 0; while (guard++ < 6 && G.U.includes(u) && G.over === null && (t = targets(u)).length) { const v = near(u, t); const at0 = u.at || 0; attack(u, v); if ((u.at || 0) === at0) break; n++ } }
   return n }
-/* Siege Standard (Bastion Marshal capstone): the Lord hits structures x1.5, its warriors within 2 tiles x1.25 */
-const standard = u => { if (u.o < 0) return 1; const l = lordOf(u.o); if (clsOf(l)?.ult !== 'ram' || !topOn(l) || !G.U.includes(l)) return 1; return u === l ? 1.5 : !isB(u) && dist(u.pos, l.pos) <= 2 ? 1.25 : 1 };
 function attack(u, v) {
   if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) ? 1 : 0; u.at = (u.at || 0) + 1; u.mv = 99;
   const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : [];
   ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash, from: u.pos, to: v.pos, crit });
-  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (isB(v) ? standard(u) : 1) * m;
+  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * m;
   SRC = u; hurt(v, dmg(1), u.o, 0, crit);
   for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(.6), u.o, 1);
   SRC = null;
@@ -430,13 +523,13 @@ const soakable = u => G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v));
 const kfRays = u => { const n = clsOf(u)?.reach; return rays(u.pos).map(L => n ? L.slice(0, n) : L) };
 function ultSpots(u) {
   if (!ultReady(u)) return []; const k = SKIN[u.rc];
-  const c = clsOf(u);
+  const c = clsOf(u), hs = clsHook(u, 'spots'); if (hs) return hs; /* a path's own targets */
   if (k === 'hlord') return kfRays(u).filter(L => G.U.some(v => foe(u, v) && L.includes(v.pos))).flat();
   if (k === 'dlord') return G.U.filter(v => v.o !== u.o && !isLev(v) && !isB(v) && dist(u.pos, v.pos) <= (c?.rng || 3)).map(v => v.pos);
   if (k === 'mlord') return G.t.map((x, i) => i).filter(i => G.t[i] === LAND && !at(i));
   if (k === 'zlord') return G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v) && dist(u.pos, v.pos) <= 2).map(v => v.pos);
   if (k === 'flord') return soakable(u).map(v => v.pos);
-  if (k === 'ylord') return c?.ult === 'sanct' ? army(u.o).filter(a => dist(a.pos, u.pos) <= 3).map(a => a.pos) : [u.pos];
+  if (k === 'ylord') return [u.pos];
   return G.U.filter(v => foe(u, v)).map(v => v.pos);
 }
 function ult(u, k) {
@@ -453,11 +546,8 @@ function ultGo(u, k, id, me) {
   else hits = gang(u);
   const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : id === 'zlord' ? roarAt(u).map(v => [v.id, v.pos]) : null;
   const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* Kingsfall: tiles of the line up to the last enemy */
-  ev('ult', { u: u.id, k: id, from: u.pos, to: k, line, reach, hits: hits.map(x => [x.id, x.pos]), fall });
-  if (id === 'ylord' && c?.ult === 'sanct') { const t = at(k), H = 7.5 * S * tierOf(id, 'ult'), win = (a, n) => { a.wing = Math.max(a.wing || 0, n); ev('ward', { u: a.id }); ev('stun', { u: a.id, s: 'Sanctuary' }) };
-    win(t, t === u ? 3 : 2); if (topOn(u)) for (const a of army(me)) if (a !== t && dist(a.pos, t.pos) === 1) win(a, 1);
-    for (const a of army(me)) if (dist(a.pos, t.pos) <= 2 && a.hp < a.mx) { if (a === u) healCls(a, H); else { const h = Math.min(H, a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) } }
-    say(`${name(t)} is under Sanctuary`); return true }
+  ev('ult', { u: u.id, k: id, from: u.pos, to: k, line, reach, hits: hits.map(x => [x.id, x.pos]), fall, path: c?.un ? G.P[me].cls : undefined }); /* path: the ult variant, for V3.ascFx[path].ult */
+  if (clsHook(u, 'ultCast', k, hits, id)) return true; /* a path that replaces the ult's effect */
   if (id === 'ylord') { u.wing = 3; ev('ward', { u: u.id }); ev('stun', { u: u.id, s: 'Fae Flight' }); return true }
   if (id === 'zlord') { let gain = 0; for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; gain += Math.max(0, v.hp); hurt(v, TOP_HIT, me, 0, 'doom', 'Devoured') }
     for (const v of roarAt(u)) { if (G.over !== null || !G.U.includes(v)) continue; if (v.k === 'lord' && dist(u.pos, v.pos) <= 2) hurt(v, 15 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } }
@@ -468,18 +558,13 @@ function ultGo(u, k, id, me) {
     ev('fx', { k: 'starfall', at: k, pts: fall.map(f => f[1]), warped: hits.map(a => a.id) });
     for (const [vid] of fall) { const v = G.U.find(x => x.id === vid); if (!v || G.over !== null) continue; hurt(v, 20 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } return true }
   for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue;
-    if (id === 'dlord') { const from = v.pos, wr = v.k !== 'lord'; if (!wr) hurt(v, Math.ceil(v.hp * (c?.lordPct || .25)) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom');
-      if (c?.ult === 'reap' && wr && !G.U.includes(v) && G.over === null) reap(u, from) }
-    else { const ram = c?.ult === 'ram' && isB(v); NOCUT = ram ? 1 : 0; /* Ram Line: no untanked cut on structures, plus 10% of their full life (half of both on a Nexus) */
-      try { hurt(v, ((id === 'hlord' ? 15 : 4) * S + (id === 'hlord' ? .15 * Math.max(0, v.hp) : 0)) * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u) + (ram ? (v.k === 'b_core' ? .05 : .1) * v.mx : 0), me, 1) } finally { NOCUT = 0 } } }
+    const from = v.pos;
+    if (id === 'dlord') { if (v.k === 'lord') hurt(v, Math.ceil(v.hp * (c?.lordPct || .25)) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom') }
+    else { const m = clsHook(u, 'ultHit', v, id) || {}; NOCUT = m.nocut ? 1 : 0; /* a path may skip the untanked cut (a Nexus still keeps only NEX_NOCUT) and add flat damage */
+      try { hurt(v, ((id === 'hlord' ? 15 : 4) * S + (id === 'hlord' ? .15 * Math.max(0, v.hp) : 0)) * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u) + (m.add || 0), me, 1) } finally { NOCUT = 0 } }
+    if (G.over === null) clsHook(u, 'ultAfter', v, from, id) }
   return true;
 }
-/* Reap Chain: the warrior Damnation killed passes the curse to the nearest enemy warrior within 2 tiles of where it stood */
-function reap(u, from) { soul(u); const t = G.U.filter(x => x.o >= 0 && x.o !== u.o && !isB(x) && x.k !== 'lord' && !(x.wing > 0) && dist(x.pos, from) <= 2).sort((a, b) => dist(a.pos, from) - dist(b.pos, from) || a.hp - b.hp)[0]; if (!t) return;
-  ev('atk', { u: u.id, v: t.id, far: true, fx: 'scream', from, to: t.pos, crit: 0 }); say(`The curse leaps to ${name(t)}`);
-  if (t.hp <= t.mx / 2) hurt(t, TOP_HIT, u.o, 0, 'doom', 'Reaped'); else hurt(t, 20 * S * tierOf('dlord', 'ult'), u.o, 1); if (!G.U.includes(t)) soul(u) }
-/* Soul Harvest (Soul Reaper capstone): up to 5 Souls, each +5% Lord damage (weapons) and +2,000 life */
-function soul(u) { if (!topOn(u) || clsOf(u).ult !== 'reap' || (u.souls || 0) >= 5 || !G.U.includes(u)) return; u.souls = (u.souls || 0) + 1; u.mx += 5 * S; healCls(u, 5 * S); ev('stun', { u: u.id, s: `Soul ×${u.souls}` }); say(`${name(u)} harvested a Soul (${u.souls} of 5)`) }
 const nearFree = l => { const a = NB[l.pos], b = a.flatMap(k => NB[k]); return [...a, ...b].find(k => G.t[k] === LAND && !at(k)) };
 const camp = () => built(G.turn, 'b_barr').find(c => nearFree(c) !== undefined);
 const buildSpots = () => { const c = built(G.turn, 'b_core')[0]; return c ? G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k) && dist(k, c.pos) <= 3 && dist(k, c.pos) > 1) : [] }; /* the ring right around the Nexus is the fountain: no building there */
@@ -544,8 +629,7 @@ function seaPhase() {
     const prey = G.U.filter(u => u.o >= 0 && !isFly(u) && dist(u.pos, L.pos) <= 2);
     if (prey.length) { const v = prey.sort((a, b) => dist(a.pos, L.pos) - dist(b.pos, L.pos))[0]; ev('atk', { u: L.id, v: v.id, from: L.pos, to: v.pos }); prey.forEach(u => { if (G.over === null && G.U.includes(u)) hurt(u, (6 + Math.random() * 2) * S, -1) }) }
   }
-  if (ascOn() && G.round === ASC_PICK + 1) { const L = G.P.filter(p => p.alive && p.cls && p.clsR < G.round); if (L.length) { for (const p of L) say(`${p.n} walks the path of the ${CLS[p.cls].n}`); ev('big', { s: 'Paths revealed', d: L.map(p => `${p.n}: ${CLS[p.cls].n}`).join(' · ') }) } }
-  if (ascOn() && G.round === ASC_TOP) { const L = G.P.filter(p => p.alive && p.cls); if (L.length) { for (const p of L) say(`${p.n} gains ${CLS[p.cls].cn}`); ev('big', { s: 'Capstones awaken', d: L.map(p => `${p.n}: ${CLS[p.cls].cn}`).join(' · ') }) } }
+  ascRound(); /* path reveal and capstone banners, path round hooks */
   if (G.round === CURSE) ev('big', { s: 'The Curse awakens', d: 'Every Nexus bleeds 6% of its life each round. A Lord whose Nexus has fallen bleeds instead, a little more every round' });
   if (G.round >= CURSE) { /* Patch 3.2: every Nexus bleeds a flat 6% of max life a round from round 20; a Lord whose Nexus has fallen bleeds 10%, then 5% more each round (15%, 20%...). Picked by Gemini (gemini-4-neon-xhigh) from 1,050 sims, checked by Claude */
     for (const r of G.U.filter(u => u.load?.k === 'lord')) { const k = nearFree(r); if (k !== undefined) { const u = r.load; delete r.load; u.pos = k; G.U.push(u); ev('spawn', { u: u.id }) } }
@@ -594,19 +678,18 @@ function botStep() {
   if (ultReady(l)) {
     if (p.inv.bomb) { const B = bombSpots(), val = k => { let v = 0; for (const u of G.U) if ((u.pos === k || NB[k].includes(u.pos)) && !isLev(u) && u.k !== 'lord') v += (u.o === me ? -2 : u.o < 0 ? .3 : 1) * ((KIND[u.k]?.p || 200) + (u.hp <= BOMB * S ? 300 : 0)); return v }, bk = B.sort((a, b) => val(b) - val(a))[0]; if (bk !== undefined && val(bk) >= 600 && bomb(bk)) return true }
     const S1 = ultSpots(l); if (S1.length) {
-      const lc = clsOf(l);
-      if (lc?.ult === 'sanct') { const H = 7.5 * S * tierOf('ylord', 'ult'), val = t => { if (!t || t.wing > 0) return -1; let v = army(me).filter(a => dist(a.pos, t.pos) <= 2).reduce((s, a) => s + Math.min(H, a.mx - a.hp), 0) / 1000;
-          if (t === l) v += l.hp < l.mx * .5 || (l.hp < l.mx * .7 && foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4)) ? 30 : 0; else if (t.hp < t.mx * .4 && foes.some(f => !isB(f) && dist(f.pos, t.pos) <= 5)) v += KIND[t.k].p / 40; return v };
-        const t = S1.map(at).sort((a, b) => val(b) - val(a))[0]; if (val(t) >= 8) return ult(l, t.pos) }
-      else if (p.rc === 'fairy') { if (!(l.wing > 0) && (l.hp < l.mx * .7 || foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4))) return ult(l, S1[0]) }
+      const hb = clsHook(me, 'bot', S1, foes); /* a path's own ult choice: a tile to cast on, null to hold, undefined for the race default */
+      if (hb != null) return ult(l, hb);
+      if (hb === undefined) {
+      if (p.rc === 'fairy') { if (!(l.wing > 0) && (l.hp < l.mx * .7 || foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4))) return ult(l, S1[0]) }
       else if (p.rc === 'fish' || p.rc === 'dino') return ult(l, S1[0]);
-      else if (p.rc === 'demon') { const chain = x => lc?.ult === 'reap' && x.k !== 'lord' && foes.some(f => f !== x && !isB(f) && f.k !== 'lord' && dist(f.pos, x.pos) <= 2) ? 3000 : 0; return ult(l, S1.sort((a, b) => { const A = at(a), B = at(b), w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp + chain(x); return w(B) - w(A) })[0]) }
-      else if (p.rc !== 'mage') { const R1 = kfRays(l), wr = L => lc?.ult === 'ram' ? G.U.filter(u => u.o !== me && L.includes(u.pos)).reduce((s, u) => s + (DEF(u) || u.k === 'lord' ? 3 : 1), 0) : worth(L, me);
-        return ult(l, p.rc === 'human' ? S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] : S1[0]) }
+      else if (p.rc === 'demon') return ult(l, S1.sort((a, b) => { const A = at(a), B = at(b), w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return w(B) - w(A) })[0]);
+      else if (p.rc !== 'mage') { const R1 = kfRays(l), wr = L => worth(L, me); return ult(l, p.rc === 'human' ? S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] : S1[0]) }
       if (p.rc === 'mage') { const goal = foes.filter(f => f.k === 'b_core').sort((a, b) => a.hp - b.hp)[0], D = x => dist(x, goal.pos);
       const hot = foes.filter(f => !isB(f) && !isLev(f)), score = k => hot.filter(f => dist(f.pos, k) <= 2).length * 2 + hot.filter(f => f.k === 'lord' && dist(f.pos, k) <= 2).length * 3 - (dist(k, l.pos) > 0 ? 0 : 1), best = S1.filter(k => hot.some(f => dist(f.pos, k) <= 2) && !G.U.some(v => isLev(v) && awake() && dist(v.pos, k) <= 3)).sort((a, b) => score(b) - score(a))[0];
       if (best !== undefined && score(best) >= 4) return ult(l, best);
       if (goal && gang(l).length >= 4 && D(l.pos) > 5 && G.round > 4) return ult(l, S1.sort((a, b) => Math.abs(D(a) - 2) - Math.abs(D(b) - 2))[0]); }
+      }
     }
   }
   for (const u of army(me).sort((a, b) => (a.k === 'lord') - (b.k === 'lord'))) {
@@ -615,8 +698,8 @@ function botStep() {
     const mend = !core.gone && (u.hp < u.mx * (u.k === 'lord' ? .5 : .4) || (u.mend && u.hp < u.mx * .8)) && dist(u.pos, core.pos) > 1 && !u.mv && canGo(u).length; /* hurt: walk home first, strike after if still in reach */
     if (T.length && !mend) { attack(u, T[0]); return true }
     if (u.mv) continue; const go = canGo(u), rng = Math.max(1, ...weapons(u).map(w => w.r)), lord = u.k === 'lord', uc = lord ? clsOf(u) : null, raid = foes.filter(f => !isB(f) && dist(f.pos, core.pos) <= (uc?.role === 'Assassin' ? 7 : 5));
-    const push = lord && !raid.length && uc?.ult === 'ram' && topOn(u) && army(me).length >= 4 && u.hp > u.mx * .6; /* Siege Standard: a healthy Bastion Lord with an army marches on enemy structures in late game */
-    const goal = push ? foes.filter(DEF) : lord ? raid : foes.filter(f => f.k === 'b_core' || f.k === 'lord' || !isB(f));
+    const mt = lord && !raid.length ? clsHook(me, 'march', foes) : undefined, push = !!mt; /* a path may send its Lord to march on a target list (Bastion: enemy structures) */
+    const goal = push ? mt : lord ? raid : foes.filter(f => f.k === 'b_core' || f.k === 'lord' || !isB(f));
     const all = lev && awake() && army(me).length > 4 && !lord ? [...goal, lev] : goal;
     const hold = lord && !raid.length && G.round < WAKE, farm = !lord && G.round < WAKE + 2 ? G.U.filter(isCreep) : [];
     const FD = (hold ? [{ pos: MID, k: 'zone' }] : all.length ? [...all, ...farm] : lord ? [core] : foes).map(f => [f, walk(f.pos, swim(u))]);
@@ -637,4 +720,4 @@ function botStep() {
   }
   return false;
 }
-if (typeof module !== 'undefined') module.exports = { CLS, ascend, needAsc, clsOf, botPickCls, lordMx, HITS, diceLeft, buy, why, autoFight, roll, ULT, RACE, get G() { return G }, clr() { EV = [] }, newGame, endTurn, botStep, KIND, GOODS, HOME, pickUp, setDown, canRide, add, attack, ult, ultSpots, move, lordOf, get EV() { return EV }, RACE, SKIN, swings, ultLeft, reroll, bombSpots, bomb, MID, W, H, isCreep, inZone, zonePay, netWorth, income };
+if (typeof module !== 'undefined') module.exports = { CLS, clsHook, ascend, needAsc, clsOf, botPickCls, lordMx, HITS, diceLeft, buy, why, autoFight, roll, ULT, RACE, get G() { return G }, clr() { EV = [] }, newGame, endTurn, botStep, KIND, GOODS, HOME, pickUp, setDown, canRide, add, attack, ult, ultSpots, move, lordOf, get EV() { return EV }, RACE, SKIN, swings, ultLeft, reroll, bombSpots, bomb, MID, W, H, isCreep, inZone, zonePay, netWorth, income };

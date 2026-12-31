@@ -43,7 +43,7 @@ I18N.pack = {
     },
     KIND: {
       lord: { n: 'ลอร์ด' },
-      b_core: { n: 'เน็กซัส', t: 'ถ้าแตก บ่อน้ำหยุดฮีลและสร้างอะไรไม่ได้อีก แต่ยังสู้ต่อได้จนกว่าลอร์ดจะตาย ตี 3,000 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 3,000 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ยิงตัวที่บินได้ด้วย ดาเมจจริง ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40% บ่อน้ำ: ยูนิตเราที่ยืน 6 ช่องรอบเน็กซัสฮีล 400 ทุกเทิร์น (กลางเกม 600 เลทเกม 800) และสร้างสิ่งก่อสร้างตรงนั้นไม่ได้' },
+      b_core: { n: 'เน็กซัส', t: 'ถ้าแตก บ่อน้ำหยุดฮีลและสร้างอะไรไม่ได้อีก แต่ยังสู้ต่อได้จนกว่าลอร์ดจะตาย ตี 3,000 ทันทีที่ศัตรูเดินเข้าระยะ 3 ช่อง แล้วตี 3,000 ทุกรอบ แรงขึ้นในช่วงกลางเกมและเลทเกม', t2: 'ศัตรูที่ใกล้ที่สุด ยิงตัวที่บินได้ด้วย ดาเมจจริง ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40% บ่อน้ำ: ยูนิตเราที่ยืน 6 ช่องรอบเน็กซัสฮีล 800 ทุกเทิร์น (กลางเกม 1,000 เลทเกม 1,400) และสร้างสิ่งก่อสร้างตรงนั้นไม่ได้' },
       b_barr: { n: 'ค่ายทหาร', t: 'ลานฝึก ทหารใหม่จะโผล่ข้างค่าย' },
       b_farm: { n: 'ยุ้งฉาง', t: 'อาหารเพิ่ม 30 ทุกเทิร์น' },
       b_power: { n: 'เตาหลอมวิญญาณ', t: 'พลังงานเพิ่ม 15 ทุกเทิร์น' },
@@ -188,7 +188,7 @@ I18N.pack = {
     /* floating texts and tags */
     Seraphine: 'เซราฟีน', 'The Two-Faced Angel': 'เทวทูตสองหน้า', 'Tap to skip': 'แตะเพื่อข้าม',
     'Three phases. Early game is rounds 1 to 7, mid game rounds 8 to 15, late game round 16 on. When a phase turns, every Lord and warrior gains life and attack (life keeps its percentage), and ultimates, towers and the Nexus hit harder. Heals, shields and regrowth grow with the life of whoever receives them.': 'เกมมี 3 ช่วง ต้นเกมคือรอบ 1 ถึง 7 กลางเกมคือรอบ 8 ถึง 15 เลทเกมคือตั้งแต่รอบ 16 เมื่อเข้าช่วงใหม่ ลอร์ดและนักรบทุกตัวได้เลือดและพลังโจมตีเพิ่ม (เลือดคงเปอร์เซ็นต์เดิม) และอัลติ หอ กับเน็กซัสตีแรงขึ้น ฮีล โล่ และการฟื้นเลือดก็แรงขึ้นตามเลือดของตัวที่ได้รับ',
-    'Fountain. The 6 tiles around your Nexus heal your Lord and warriors standing there by 400 at the start of every player’s turn (600 in mid game, 800 in late game). Nothing can be built on them.': 'บ่อน้ำ 6 ช่องรอบเน็กซัสฮีลลอร์ดและนักรบของคุณที่ยืนอยู่ 400 ตอนเริ่มเทิร์นของผู้เล่นทุกคน (กลางเกม 600 เลทเกม 800) และสร้างสิ่งก่อสร้างตรงนั้นไม่ได้',
+    'Fountain. The 6 tiles around your Nexus heal your Lord and warriors standing there by 800 at the start of every player’s turn (1,000 in mid game, 1,400 in late game). Nothing can be built on them.': 'บ่อน้ำ 6 ช่องรอบเน็กซัสฮีลลอร์ดและนักรบของคุณที่ยืนอยู่ 800 ตอนเริ่มเทิร์นของผู้เล่นทุกคน (กลางเกม 1,000 เลทเกม 1,400) และสร้างสิ่งก่อสร้างตรงนั้นไม่ได้',
     'Early game': 'ต้นเกม', 'Mid game': 'กลางเกม', 'Late game': 'เลทเกม',
     'Every Lord and warrior grows tougher and hits harder. Ultimates, towers and the Nexus strike harder too': 'ลอร์ดและนักรบทุกตัวอึดขึ้นและตีแรงขึ้น อัลติ หอ และเน็กซัสก็แรงขึ้นด้วย',
     'The last age. Every Lord, warrior, ultimate, tower and Nexus reaches full power. From round 20 the Curse bleeds every Nexus': 'ยุคสุดท้าย ลอร์ด นักรบ อัลติ หอ และเน็กซัส แรงเต็มที่ ตั้งแต่รอบ 20 คำสาปจะกัดกินเน็กซัสทุกแห่ง',

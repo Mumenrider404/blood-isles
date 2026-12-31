@@ -13,7 +13,7 @@ const RACE = {
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
   lord: { n: 'Lord', hp: 100, d: 10, r: 1, cr: 0.2, arm: 2 },
-  b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, your fountain runs dry and you can build no more, but you fight on until your Lord dies. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'Nearest enemy, flying ones too. True damage. Last Stand below 40% life. Fountain: your units on the 6 tiles around it heal 400 every turn (600 mid game, 800 late), and nothing can be built there' },
+  b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, your fountain runs dry and you can build no more, but you fight on until your Lord dies. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'Nearest enemy, flying ones too. True damage. Last Stand below 40% life. Fountain: your units on the 6 tiles around it heal 800 every turn (1,000 mid game, 1,400 late), and nothing can be built there' },
   b_barr: { n: 'War Camp', b: 1, p: 150, max: 2, hp: 60, d: 0, t: 'Training ground. Recruits appear beside it' },
   b_farm: { n: 'Granary', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '30 more food every turn' },
   b_power: { n: 'Soul Furnace', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '15 more energy every turn' },
@@ -221,7 +221,7 @@ function tripwire(u, path) { if (peace() || u.o < 0 || isB(u)) return;
   for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o)) { if (G.over !== null || !G.U.includes(u)) return; const r = KIND[b.k].r;
     if (dist(path[0], b.pos) > r && path.slice(1).some(k => dist(k, b.pos) <= r) && aim(b, u)) shot(b, u) } }
 /* the fountain: the 6 tiles around each Nexus heal its owner's Lord and warriors standing there, at the start of every player's turn */
-const FOUNT = [400, 600, 800];
+const FOUNT = [800, 1000, 1400];
 function fountains() {
   for (const c of G.U.filter(u => u.k === 'b_core' && G.P[u.o]?.alive)) { const h = FOUNT[phaseOf(G.round)];
     for (const u of G.U) if (u.o === c.o && !isB(u) && dist(u.pos, c.pos) === 1 && u.hp < u.mx) { const d = Math.min(h, u.mx - u.hp); u.hp += d; ev('heal', { u: u.id, d }) } } }

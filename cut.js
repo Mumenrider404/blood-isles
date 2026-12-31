@@ -14,6 +14,7 @@ const LOOK = {
   necro: { hy: 1.65, fz: .14, a: '#5ce04a', b: '#030d04', moon: .34, w: 1.1 }, golem: { hy: 1.8, fz: .15, a: '#4a9cff', b: '#050a14', moon: .2, w: 1.55 },
   baron: { hy: 1.93, fz: .34, a: '#ff7a1a', b: '#2a0600', moon: .2, w: 1.55 },
 };
+LOOK.wlord = { hy: 2.1, fz: .5, a: '#E85D1A', b: '#1C1718', moon: .38, w: 1.5 }; /* RACE: wyrm */
 /* panel timeline in seconds: IN slide, GO real attack starts, DUR panel gone */
 const IN = .3, GO = 2.3, DUR = 2.62, at = p => p < .72 ? mx(.2, .97, p / .72) : p < 1.92 ? mx(1.0, 2.16, (p - .72) / 1.2) : mx(2.2, 2.75, (p - 1.92) / (DUR - 1.92)); V3.cine = true; try { V3.cine = localStorage.getItem('isles-cine') !== '0' } catch { }
 let sc, cam, bg, key, rim, fill, floor, sparks, slash, waves, stage = null, bats;
@@ -46,6 +47,7 @@ const acts = {
   baron: t => { const up = sm(1.05, 1.75, t), cut = sm(2.28, 2.46, t); return { r: 1.9 * up - 2.3 * cut, l: 1.1 * up - .9 * cut, lean: -.2 * up + .62 * cut, twist: .35 * up - .7 * cut } },
 };
 Object.assign(acts, { zlord: acts.lord, flord: acts.lord, ylord: acts.lord, hlord: acts.lord, alord: acts.gargoyle, dlord: acts.baron, mlord: acts.lord, exec: acts.lord, golem: acts.knight, necro: t => ({ ...acts.lord(t), l: 1.3 * sm(1.1, 1.7, t) }), harpy: acts.gargoyle, blord: t => { const p = acts.wolf(t); return { ...p, r: p.r + 1.6 * sm(1.05, 1.6, t) * (1 - sm(2.25, 2.44, t)) } }, minotaur: t => { const o = sm(1, 1.5, t), d = sm(2.22, 2.44, t); return { r: 1.2 * o - 1.5 * d, l: .5 * o - .8 * d, lean: -.3 * o + .95 * d, twist: .3 * o - .4 * d, z: .25 * d } } });
+acts.wlord = acts.baron; /* RACE: wyrm */
 const cutAt = (R, t, W, H) => {
   const { L, g, k } = stage, asp = W / H, tall = asp < 1 ? 1.5 : 1, p = acts[k](t), hit = 2.42; p.glow = 1 + 1.3 * sm(.1, .6, t) - .6 * sm(1, 1.3, t) + 1.2 * sm(2.2, 2.4, t); M.pose(g, p); M.time.value = t * 1.6 + 2; g.position.set(0, p.y || 0, p.z || 0);
   const u = bg.material.uniforms, bang = t > hit ? Math.exp(-(t - hit) * 7) : 0; u.t.value = t * 1.5 + 3; u.asp.value = asp; cam.aspect = asp; let roll = 0;

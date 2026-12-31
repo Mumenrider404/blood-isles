@@ -5,7 +5,7 @@ G.turn = 1; EV = []; ascend(1, 'd_reaper'); tr('bot pick emits nothing', !EV.som
 G.turn = 2; ascend(2, 'y_queen');
 G.round = 9; EV = []; ascRound(); tr('reveal emits 3 asc_pick', EV.filter(e => e.k === 'asc_pick' && e.reveal).length === 3);
 G.round = 16; EV = []; ascRound(); tr('capstone emits 3 asc_top', EV.filter(e => e.k === 'asc_top').length === 3);
-tr('21 paths', Object.keys(CLS).length === 21); tr('all 21 built', Object.values(CLS).filter(c => !c.soon).length === 21);
+tr('3 paths a race', Object.keys(CLS).length === Object.keys(RACE).length * 3); tr('every path built', Object.values(CLS).filter(c => !c.soon).length === Object.keys(RACE).length * 3); /* was 21: new races add 3 each */
 tr('mage picks too', needAsc(3)); G.round = 9;
 const l = lordOf(2); G.turn = 2; G.roll = 6; G.ults = 0; l.at = 0; EV = []; ult(l, l.pos); const u = EV.find(e => e.t === 'ult'); tr('ult carries path', u && u.path === 'y_queen');
 let hookCalls = 0; CLS.y_queen.on.round = () => hookCalls++; ascRound(); tr('round hook', hookCalls === 1); delete CLS.y_queen.on.round;

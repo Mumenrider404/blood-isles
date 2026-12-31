@@ -9,6 +9,7 @@ const RACE = {
   dino: { n: 'Dinosaurs', one: 'Dinosaur', t: 'Ancient beasts with hides like stone', pas: 'Thick Hide', pt: 'Every warrior takes 200 less damage from each hit' },
   fish: { n: 'Leviathans', one: 'Leviathan', t: 'Beasts of the ancient seas, from the age of dinosaurs', pas: 'Riptide', pt: 'Every unit walks 1 more tile and swims through blood' },
   fairy: { n: 'Fairies', one: 'Fairy', t: 'Quick wings and old forest magic', pas: 'Fae Grace', pt: 'Every warrior dodges 25% of hits' },
+  wyrm: { n: 'Ashwyrms', one: 'Ashwyrm', t: 'Elder drakes forged in magma and gold', pas: 'Dragon Hoard', pt: 'At the start of your turn, every 250 gold you hold (up to 750) gives your Lord and warriors 10% more damage and 150 armor until your next turn' }, /* RACE: wyrm */
 };
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
@@ -86,6 +87,15 @@ const KIND = {
   c_hound: { n: 'Feral Hound', neu: 1, p: 120, hp: 14, d: 4, r: 1, t: 'A jungle beast. Worth 120 gold. Bites back at whoever stands beside it' },
   c_golem: { n: 'Moss Golem', neu: 1, p: 300, hp: 36, d: 8, r: 1, t: 'An old guardian of the wilds. Worth 300 gold. Hits hard if you stay beside it' },
   m_jung: { n: 'Wisp', role: 'Jungle', rc: 'mage', p: 80, f: 8, hp: 6, d: 0, r: 0, fly: 1, walk: 3, t: 'No attack. Always drifts 3 tiles. Bait and block with it' },
+  /* === RACE: wyrm === Ashwyrms (research/race-wyrm.md). ember, sunder, pierce, slag, plunder and vault are read by the wyrm block below */
+  b_hoard: { n: 'Vault of Ash', b: 1, sig: 1, rc: 'wyrm', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, vault: 3, t: 'Every hit your Lord and warriors land stores 50 tribute gold here, up to 500. It counts toward Dragon Hoard as if you held it. At the start of your turn enemy warriors and Lords within 3 tiles take 1,200' },
+  b_tw_w: { n: 'Obsidian Fang Spire', b: 1, tower: 1, rc: 'wyrm', p: 250, max: 2, hp: 70, d: 4.5, r: 3, fx: 'fire', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  w_sup: { n: 'Hearthkeeper Priest', role: 'Support', rc: 'wyrm', p: 220, f: 22, hp: 19, d: 4, r: 2, fx: 'fire', ember: 2, t: 'Allies within 2 tiles heal 1,600 at the start of your turn and gain 300 armor until your next turn. Heals grow in mid and late game' },
+  w_mid: { n: 'Pyre Wyvern', role: 'Mid', rc: 'wyrm', p: 340, f: 34, hp: 17, d: 7, r: 3, fly: 1, fx: 'fire', sunder: 1, t: 'Flies over blood and breathes fire 3 tiles. The target is sundered for 2 rounds: no armor, and your attacks hit it 20% harder' },
+  w_carry: { n: 'Ashscale Lancer', role: 'Carry', rc: 'wyrm', p: 440, f: 44, hp: 14, d: 10, r: 4, cr: 0.2, fx: 'axe', pierce: 1, t: 'Hurls a burning lance 4 tiles. It runs on through the target and hits the enemy right behind it for 75%' },
+  w_tank: { n: 'Magma Drake', role: 'Tank', rc: 'wyrm', p: 460, f: 46, hp: 82, d: 8, r: 1, arm: 1, slag: 2, t: 'Molten scales. Every hit on it deals 400 less, and an enemy that strikes it from within 2 tiles is spattered for 800, more in mid and late game' },
+  w_jung: { n: 'Cinder Wyvernling', role: 'Jungle', rc: 'wyrm', p: 140, f: 14, hp: 10, d: 5, r: 1, spd: 2, plunder: 1, t: 'Runs twice the roll. Every jungle beast it kills and every chest it opens brings 60 more gold' },
+  /* === END RACE: wyrm === */
 };
 const GOODS = {
   die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
@@ -98,7 +108,7 @@ const GOODS = {
   dawn: { n: 'Second Dawn', cat: 'relics', p: 900, inv: 1, t: 'Your Lord gains one more ultimate this turn, whatever the roll. Late game only. One per game' },
 };
 for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= S }
-const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' }, LORDS = Object.values(SKIN);
+const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord' }, LORDS = Object.values(SKIN);
 /* ultimates belong to the Lords alone and wake only on a roll of 6 */
 const ULT = {
   hlord: { n: 'Kingsfall', t: 'Cleave an enemy next to you for three times your damage plus 15% of the life it has left. After a kill the Lord leaps on at the next enemy within 3 tiles by itself, and a kill gives the ultimate back for this turn. Never a building. On a turn you roll a single 6, it becomes the Cross of Ruin: an X cut across the whole isle, every warrior on it dies and a Lord loses a tenth of its life' },
@@ -108,6 +118,7 @@ const ULT = {
   zlord: { n: 'Primeval Age', t: 'The isle turns back to the age of dinosaurs for 3 turns: every one of your units strikes twice as hard and takes half the damage. The third cast brings the meteors: they fall at random on half of every unit on the map, enemies lose half the life they have left, your own only a quarter' },
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and dodges 90% of hits (80% in mid game, 70% in late game). No stuns, and towers cannot aim at her' },
+  wlord: { n: 'Cataclysm Breath', t: 'Your Lord soars to any tile within 5 and breathes fire on it and the 6 tiles around it: 6,400 to every enemy there (more in mid and late game). She lands on the nearest free tile. The ground stays molten for 2 rounds: enemies that start their turn on it burn for 1,600 and have no armor while they stand in it' }, /* RACE: wyrm */
 };
 /* Patch 3.2 game phases. Early: rounds 1-7, Mid: 8-15, Late: 16+. Each stat is [early, mid, late] multipliers on the base numbers.
    lookup order: TIER.k[kind] > TIER.role[role] > TIER.all. hp scales Lords and warriors (life keeps its percentage when the phase turns),
@@ -127,13 +138,14 @@ const TIER = { /* Patch 3.2 tuning: recommended by Gemini (gemini-4-neon-xhigh) 
     ylord: { hp: [0.9, 1.26, 1.62], ult: [1.15, 1.65, 2.15] }, /* Fairy Lord life 90% of the default; Fae Flight ult +15% (Fairies were the weakest race in bot games) */
     dlord: { hp: [1.1, 1.5, 1.9], d: [1.1, 1.5, 1.9] }, /* Demons 13.5%: tougher Lord (Damnation is % based, ult tier unused) */
     zlord: { hp: [1.1, 1.5, 1.9], ult: [1.1, 1.6, 2.1] }, /* Dinosaurs 16.4%: tougher Lord, harder roar */
+    wlord: { hp: [1.1, 1.5, 1.9] }, /* RACE: wyrm. Ashwyrm Lord: 44,000 / 60,000 / 76,000 life, default damage and ult tiers */
   },
 };
 const phaseOf = r => r >= PHASE_AT[1] ? 2 : r >= PHASE_AT[0] ? 1 : 0;
 /* k is a KIND key, or a Lord's skin (hlord, dlord ...) which falls back to TIER.k.lord */
 const tierOf = (k, stat, ph) => (TIER.k[k]?.[stat] || (k in ULT ? TIER.k.lord?.[stat] : 0) || TIER.role[KIND[k]?.role]?.[stat] || TIER.all[stat])[ph ?? phaseOf(G.round)];
 const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, ph);
-const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
+const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', wyrm: 'wlord' };
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
 const WING_DODGE = [.9, .8, .7], RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SUMMON_CAP = 8, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
@@ -622,6 +634,134 @@ function moonHit(l, v) { const e = EV[EV.length - 1], me = e && e.t === 'atk' &&
   else if (l.ecl === 2) { l.ecl = 0; if (me && !me.crit) { me.crit = 1; m *= CRIT } }
   return m }
 /* === /ASC: fairy === */
+
+/* === RACE: wyrm === */
+/* Ashwyrms (research/race-wyrm.md). Dragon Hoard reads the gold held, plus the Vault of Ash tribute, as the turn opens: every WY_STEP gold is one
+   step of +10% damage (weapons) and +150 armor (armor), up to WY_TIERS steps (4 for the Hoard Patriarch). The snapshot at turn start means gold
+   spent later in the turn does not lower it. Cataclysm Breath scorches a tile within 5 and its ring, then the Lord lands on the nearest free floor
+   (towers see her land). The ground stays molten for 2 rounds (G.molten): enemies that open their turn on it burn, and no unit standing in an enemy's
+   fire keeps any armor. Unit gifts: ember (Hearthkeeper Priest), sunder (Pyre Wyvern), pierce (Ashscale Lancer), slag (Magma Drake), plunder
+   (Cinder Wyvernling). The Vault of Ash stores tribute instead of paying the spec's gold interest (spec section 5, weakness 1, Gemini's own fix) */
+const WY_STEP = 250, WY_TIERS = 3, WY_D = .1, WY_ARM = 150, WY_R = 5, WY_HIT = 16, WY_BURN = 4, WY_LAST = 2, WY_SUN = 1.2, WY_SUN_T = 2, WY_PIERCE = .75, WY_SLAG = 2, WY_EMBER = 4, WY_EMBER_ARM = 300,
+  WY_PLUNDER = 60, WY_VAULT = 500, WY_TRIBUTE = 50, WY_HEAT = 3, WY_CALDERA = 1.4, WY_MELT = 5, WY_DIVE = 25, WY_DIVE_R = 7, WY_CRIT = .35, WY_PRICE = 150, WY_PRICE_HEAL = 8 * S, WY_AEGIS = 5 * S, WY_SANCT = 6, WY_TOLL = 150, WY_SAVE = .3;
+const hoardOf = i => G.P[i]?.rc === 'wyrm' ? G.P[i].hoard || 0 : 0;
+const hoardCap = i => clsOf(lordOf(i))?.hoard || WY_TIERS;
+const hoardNow = i => { const p = G.P[i]; return Math.min(hoardCap(i), Math.floor(((p.g || 0) + (built(i, 'b_hoard').length ? p.vault || 0 : 0)) / WY_STEP)) };
+/* the molten zone covering tile k that passes pred, if any */
+const wyFire = (k, pred) => (G?.molten || []).find(z => z.k.includes(k) && pred(z));
+const wySun = v => !!v.wsun && (G.round < v.wsun.r || (G.round === v.wsun.r && G.turn < v.wsun.t));
+/* armor: a unit sundered or standing in an enemy's molten ground has none; Ashwyrm units add the Hoard steps and the Hearthkeeper's ember */
+function wyArm(u, a) { if (isB(u) || u.o < 0) return a; if (wySun(u) || wyFire(u.pos, z => z.o !== u.o)) return 0; if (rcOf(u) !== 'wyrm') return a; return a + WY_ARM * hoardOf(u.o) + (u.ember ? WY_EMBER_ARM : 0) }
+const wyDmg = u => rcOf(u) === 'wyrm' && !isB(u) ? 1 + WY_D * hoardOf(u.o) : 1;
+/* normal attacks: Sunder Breath makes the target take 20% more from the side that sundered it */
+const wyMul = (u, v) => v.wsun && v.wsun.o === u.o && wySun(v) ? WY_SUN : 1;
+/* Piercing Lance: the enemy on the next tile behind the target, on the straight line from the Lancer */
+function wyPierce(u, v) { const n = dist(u.pos, v.pos), [q1, r1] = cube(u.pos), [q2, r2] = cube(v.pos); if (!n) return [];
+  const x = q2 + (q2 - q1) / n, z = r2 + (r2 - r1) / n, y = -x - z; let rx = Math.round(x), rz = Math.round(z); const ry = Math.round(y), dx = Math.abs(rx - x), dz = Math.abs(rz - z), dy = Math.abs(ry - y);
+  if (dx > dy && dx > dz) rx = -ry - rz; else if (dz > dy) rz = -rx - ry;
+  const c = rx + ((rz - (rz & 1)) >> 1); if (rz < 0 || rz >= H || c < 0 || c >= W) return []; const b = at(K(c, rz)); return b && b !== v && foe(u, b) && !(isLev(b) && !awake()) ? [b] : [] }
+/* after a normal attack: tribute, sunder and plunder for an Ashwyrm attacker; Slag Carapace when a Magma Drake is struck */
+function wyAtk(u, v) { const me = u.o, x = KIND[u.k], dead = !G.U.includes(v);
+  if (rcOf(u) === 'wyrm') { const p = G.P[me];
+    if (!isCreep(v) && !isLev(v) && built(me, 'b_hoard').length) p.vault = Math.min(WY_VAULT, (p.vault || 0) + WY_TRIBUTE);
+    if (x.sunder && !dead && !isB(v) && !isLev(v)) { v.wsun = { o: me, r: G.round + WY_SUN_T, t: G.turn }; ev('stun', { u: v.id, s: 'Sundered' }) }
+    if (x.plunder && dead && isCreep(v)) { p.g += WY_PLUNDER; ev('fx', { k: 'wy_gold', at: v.pos, n: WY_PLUNDER }); say(`${name(u)} plundered ${WY_PLUNDER} gold`) } }
+  if (rcOf(v) === 'wyrm' && KIND[v.k]?.slag && !isB(u) && G.U.includes(u) && G.over === null && dist(u.pos, v.pos) <= KIND[v.k].slag) { ev('fx', { k: 'wy_slag', at: v.pos, to: u.pos }); SRC = v; hurt(u, WY_SLAG * S * tierU(v, 'd'), v.o, 1, 0, 'Slag'); SRC = null } }
+/* as a seat's turn opens: old fire dies, the Hoard is counted, embers glow, the Vault breathes heat, enemy fire burns, your own fire works for you */
+function wyTurn(me) {
+  if (G.molten) { G.molten = G.molten.filter(z => !(z.o === me && G.round >= z.r) && G.P[z.o]?.alive); if (!G.molten.length) delete G.molten }
+  const p = G.P[me], on = p.rc === 'wyrm';
+  if (on) { if (!built(me, 'b_hoard').length) p.vault = 0;
+    const was = p.hoard || 0, l = lordOf(me); p.hoard = hoardNow(me);
+    if (p.hoard !== was && l && G.U.includes(l)) { ev('stun', { u: l.id, s: `Hoard ×${p.hoard}` }); say(`${p.n}'s hoard holds ${p.hoard} of ${hoardCap(me)} steps`) }
+    const L = army(me); for (const u of L) delete u.ember;
+    for (const u of L) if (L.some(s => s !== u && KIND[s.k].ember && dist(s.pos, u.pos) <= KIND[s.k].ember)) { u.ember = 1; if (u.hp < u.mx) { const h = Math.min(Math.round(WY_EMBER * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } } /* auras never stack */
+    if (!peace()) for (const b of built(me, 'b_hoard')) { const T2 = G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && dist(u.pos, b.pos) <= KIND.b_hoard.vault); if (!T2.length) continue; ev('fx', { k: 'wy_heat', at: b.pos, pts: T2.map(u => u.pos) }); SRC = b; for (const u of T2) if (G.over === null && G.U.includes(u)) hurt(u, WY_HEAT * S, me, 1, 0, 'Heat'); SRC = null } }
+  if (!G.molten || G.over !== null) return;
+  for (const u of [...army(me)]) { if (G.over !== null || !G.U.includes(u)) continue; const z = G.molten.filter(z => z.o !== me && z.k.includes(u.pos)).sort((a, b) => b.d - a.d)[0]; if (z) hurt(u, z.d, z.o, 1, 0, 'Molten') }
+  for (const z of G.molten.filter(z => z.o === me)) {
+    if (z.melt) for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== me && z.k.includes(b.pos))) { if (G.over !== null || !G.U.includes(b)) continue; SRC = { pos: b.pos }; hurt(b, z.sd * (b.k === 'b_core' ? NEX_NOCUT : 1), me, 1, 0, 'Melt'); SRC = null } /* Siege Melt: no untanked cut, a Nexus half */
+    if (z.sanct) { const l = lordOf(me); for (const a of army(me)) if (G.U.includes(a) && z.k.includes(a.pos)) { a.ember = 1; if (a === l) healCls(a, z.h); else if (a.hp < a.mx) { const h = Math.min(z.h, a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) } } } } /* Cinder Sanctuary */
+}
+/* Cataclysm Breath: legal tiles, the burning tiles, and where the Lord comes down (the nearest free floor to the target, ties toward where she rose) */
+const wyZone = k => [k, ...NB[k]].filter(i => G.t[i] === LAND || G.t[i] === SEA);
+const wySpots = u => { const r = clsOf(u)?.wr || WY_R; return G.t.map((x, i) => i).filter(i => (G.t[i] === LAND || G.t[i] === SEA) && dist(i, u.pos) <= r) };
+function wyLanding(u, k, near) { const free = i => G.t[i] === LAND && (!at(i) || at(i) === u), by = (a, b) => dist(a, k) - dist(b, k) || dist(a, u.pos) - dist(b, u.pos);
+  const A = (near || [k, ...NB[k], ...NB[k].flatMap(i => NB[i])]).filter((i, n, L) => L.indexOf(i) === n && free(i)).sort(by); return A.length ? A[0] : G.t.map((x, i) => i).filter(free).sort(by)[0] }
+function wyMolten(u, zone, tier) { const c = clsOf(u); (G.molten || (G.molten = [])).push({ k: zone, o: u.o, r: G.round + WY_LAST, d: Math.round(WY_BURN * S * tier), melt: c?.ult === 'melt' ? 1 : 0, sd: Math.round(WY_MELT * S * tier), sanct: c?.ult === 'sanct' ? 1 : 0, h: Math.round(WY_SANCT * S * tier) });
+  ev('fx', { k: 'wy_molten', tiles: zone, o: u.o }) }
+function wyLeap(u, land) { const from = u.pos; if (land === undefined || land === from || !G.U.includes(u)) return; ev('move', { u: u.id, path: [from, land], leap: 1 }); u.pos = land; tripwire(u, [from, land]) }
+function wyBreath(u, k, hits) { const me = u.o, tier = tierOf('wlord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), e = zUltEv(), zone = wyZone(k), land = wyLanding(u, k);
+  if (e) { e.zone = zone; e.land = land }
+  for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; hurt(v, WY_HIT * S * tier * m, me, 1) }
+  if (G.over !== null || !G.U.includes(u)) return; wyMolten(u, zone, tier); wyLeap(u, wyLanding(u, k)) }
+/* Divebomb (Red Talons ult): one enemy within 7 takes 25 x S x ult tier, the Lord lands beside it and keeps her attack; only those two tiles burn */
+function wyDive(u, k) { const t = at(k), e = zUltEv(); if (!t) return; const me = u.o, tier = tierOf('wlord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), land = wyLanding(u, k, NB[k]);
+  if (e) { e.hits = [[t.id, t.pos]]; e.zone = [k, land].filter(i => i !== undefined); e.land = land; e.dive = 1 }
+  hurt(t, WY_DIVE * S * tier * m, me, 1); if (G.over !== null || !G.U.includes(u)) return;
+  wyMolten(u, [k, land].filter((i, n, L) => i !== undefined && L.indexOf(i) === n && (G.t[i] === LAND || G.t[i] === SEA)), tier); wyLeap(u, land); if (G.U.includes(u)) u.at = Math.max(0, (u.at || 0) - 1) }
+function wyCrit(l) { const e = duelEv(l); if (e && !e.crit && Math.random() < (WY_CRIT - KIND.lord.cr) / (1 - KIND.lord.cr)) { e.crit = 1; return CRIT } return 1 }
+/* Golden Tribute (Hoard Patriarch capstone): once a round a dying warrior within 3 of the Lord is ransomed for 150 gold and keeps 30% life */
+function wyTribute(l, v) { const p = G.P[l.o]; if (!topOn(l) || v === l || isB(v) || v.wild || v.k === 'lord' || !G.U.includes(l) || dist(v.pos, l.pos) > 3 || p.g < WY_TOLL || l.gtr === G.round) return;
+  p.g -= WY_TOLL; l.gtr = G.round; const h = Math.max(1, Math.round(v.mx * WY_SAVE)); ev('heal', { u: v.id, d: h - v.hp }); v.hp = h; ev('stun', { u: v.id, s: 'Golden Tribute' }); say(`${name(v)} was ransomed from death`); return true }
+/* bots. Tower danger of standing on k for u (a round shot, doubled when it walks or lands in from outside) */
+const wyDanger = (u, k) => G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== u.o && aim(b, u) && dist(k, b.pos) <= KIND[b.k].r).reduce((s, b) => s + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * (dist(u.pos, b.pos) > KIND[b.k].r ? 2 : 1), 0);
+/* the race default and the Worldburner / Patriarch choice: the tile whose fire is worth most, never a landing that costs a third of her life */
+function wyAim(l, S1, foes, mode) { const me = l.o, tier = tierOf('wlord', 'ult'), d = WY_HIT * S * tier * (l.x2 ? 2 : 1), burn = WY_BURN * S * tier;
+  const val = k => { const Z = wyZone(k); let s = 0;
+    for (const v of G.U) { if (!Z.includes(v.pos) || !foe(l, v)) continue;
+      if (isB(v)) { s += mode === 'melt' && DEF(v) ? (d * UNTANKED + 2 * WY_MELT * S * tier * (v.k === 'b_core' ? NEX_NOCUT : 1)) : d * UNTANKED * .5; continue }
+      const w = isLev(v) || isCreep(v) ? .3 : v.k === 'lord' ? 1.6 : 1; s += (Math.min(d, v.hp) + burn * .5) * w + (d >= v.hp && !isLev(v) ? (v.k === 'lord' ? 1e6 : (KIND[v.k].p || 50) * 12) : 0) }
+    if (mode === 'sanct') s += army(me).filter(a => Z.includes(a.pos)).reduce((t, a) => t + Math.min(WY_SANCT * S * tier, a.mx - a.hp) * .6, 0);
+    const land = wyLanding(l, k), dg = wyDanger(l, land); if (dg > l.hp * .33) return -1; if (G.U.some(v => isLev(v) && awake() && dist(v.pos, land) <= 2 + BOSS_WALK)) s -= 3000; return s - dg };
+  const b = S1.map(k => [val(k), k]).sort((a, c) => c[0] - a[0])[0]; return b && b[0] >= 2400 ? b[1] : null }
+function wyDiveAim(l, S1) { const d = WY_DIVE * S * tierOf('wlord', 'ult') * (l.x2 ? 2 : 1);
+  const val = k => { const t = at(k); if (!t) return -1; const land = wyLanding(l, k, NB[k]); if (land === undefined) return -1; const dg = wyDanger(l, land); if (dg > l.hp * .33) return -1;
+    const dd = isB(t) ? d * UNTANKED : d, kill = dd >= t.hp && !isB(t) && !isLev(t);
+    return Math.min(dd, t.hp) * (t.k === 'lord' ? 1.6 : isB(t) ? .4 : isLev(t) || isCreep(t) ? .3 : 1) + (kill ? (t.k === 'lord' ? 1e7 : (KIND[t.k].p || 50) * 15) : 0) - dg - (G.U.some(v => isLev(v) && awake() && dist(v.pos, land) <= 2 + BOSS_WALK) ? 4000 : 0) };
+  const b = S1.map(k => [val(k), k]).sort((a, c) => c[0] - a[0])[0]; return b && b[0] >= 3000 ? b[1] : null }
+/* bot shopping: keep 250 gold (500 from mid game) for the Hoard before buying warriors, unless the Lord is in danger */
+const wyKeep = (me, k) => { const p = G.P[me]; if (p.rc !== 'wyrm' || !KIND[k] || KIND[k].b) return true; const l = lordOf(me); if (!l || l.hp < l.mx * .4) return true; return p.g - KIND[k].p >= (G.round >= ASC_PICK ? 500 : 250) };
+/* === END RACE: wyrm === */
+
+/* === ASC: wyrm === */
+/* Ashwyrm paths: research/new-races-proposal-gemini.md 2.1 (W1-W3), departures in research/race-wyrm.md */
+Object.assign(CLS, {
+  w_siege: { rc: 'wyrm', n: 'Worldburner', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, twIn: .8, ult: 'melt',
+    t1: 'Lord life +15%. Towers and the Nexus hit your Lord 20% softer', un: 'Siege Melt', ut: 'The molten ground also burns enemy towers and Nexuses standing in it for 2,000 a round (2,900 in mid game, 3,800 in late game), full even with no tank. A Nexus takes half. Enemy towers standing in it hit your units 25% softer',
+    cn: 'Caldera Heart', t2: 'While Dragon Hoard is full, your Lord and your warriors within 2 tiles of her hit structures 40% harder', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and an empty treasury',
+    hint: 'Cataclysm Breath: Siege Melt. Tap a tile within 5. Structures in the fire burn every round',
+    score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
+    on: {
+      hitMul: (l, u, v) => isB(v) && topOn(l) && G.U.includes(l) && hoardOf(l.o) >= WY_TIERS && (u === l || (!isB(u) && dist(u.pos, l.pos) <= 2)) ? WY_CALDERA : undefined, /* Caldera Heart */
+      takeMul: (l, v) => SRC && KIND[SRC.k]?.tower && wyFire(SRC.pos, z => z.o === l.o && z.melt) ? .75 : undefined, /* a tower in your Siege Melt fire: true damage stays true, only weaker */
+      bot: (l, S1, foes) => wyAim(l, S1, foes, 'melt'),
+      march: (l, foes) => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(DEF) : undefined,
+    } },
+  w_assassin: { rc: 'wyrm', n: 'Red Talons', tag: 'Carry · Assassin', role: 'Assassin', wr: WY_DIVE_R, ult: 'dive',
+    t1: 'Cataclysm Breath reaches 7 tiles. Your Lord lands a critical hit 35% of the time', un: 'Divebomb', ut: 'Tap an enemy within 7 tiles. Your Lord dives on it alone for 10,000 (14,500 in mid game, 19,000 in late game), lands beside it and may still attack this turn. Only the target tile and the landing tile turn molten',
+    cn: 'Blood Price', t2: 'Every warrior or Lord your Lord kills pays 150 more gold and heals her 3,200 (path heal, at most 4,000 a round)', good: 'Strong vs backline carries and wounded Lords', bad: 'Weak vs towers and crowds',
+    hint: 'Cataclysm Breath: Divebomb. Tap a red enemy within 7 tiles',
+    score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6) ? 1.5 : 0,
+    on: {
+      hitMul: (l, u, v) => u === l ? wyCrit(l) : undefined, /* Sky Hunter: crit 20% -> 35% (upgrades the atk event like Riposte) */
+      kill: (l, v) => { if (SRC === l && topOn(l) && G.U.includes(l) && !isB(v) && !isCreep(v)) { G.P[l.o].g += WY_PRICE; healCls(l, WY_PRICE_HEAL); say(`${name(l)} took the blood price`) } }, /* Blood Price */
+      spots: l => G.U.filter(v => foe(l, v) && !(v.wing > 0) && dist(v.pos, l.pos) <= WY_DIVE_R).map(v => v.pos),
+      ultCast: (l, k, hits, id) => { if (id !== 'wlord') return; wyDive(l, k); return true },
+      bot: (l, S1) => wyDiveAim(l, S1),
+    } },
+  w_support: { rc: 'wyrm', n: 'Hoard Patriarch', tag: 'Support · Control', role: 'Support', hoard: 4, ult: 'sanct',
+    t1: 'Dragon Hoard rises to 4 steps (1,000 gold: 40% more damage, 600 armor). At the start of your turn your warriors within 2 tiles of your Lord gain a 2,000 shield, more in mid and late game', un: 'Cinder Sanctuary', ut: 'Cataclysm Breath as usual, and while the ground stays molten your units standing on it heal 2,400 at the start of your turn (3,480 in mid game, 4,560 in late game) and gain 300 armor',
+    cn: 'Golden Tribute', t2: 'Once a round, when one of your warriors within 3 tiles of your Lord would die, you pay 150 gold and it lives on with 30% life. Not against instant kills', good: 'Strong in long fights and vs burst on warriors', bad: 'Weak vs Lord burst and an empty treasury',
+    hint: 'Cataclysm Breath: Cinder Sanctuary. Tap a tile within 5. Your units on the fire heal',
+    score: me => army(me).length >= 6 ? 1.5 : 0,
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && !u.wild && dist(u.pos, l.pos) <= 2) { u.sh = Math.max(u.sh || 0, Math.round(WY_AEGIS * tierU(u, 'hp'))); ev('ward', { u: u.id }) } }, /* Gilded Aegis: warriors only (a Lord's shield would soak the Curse) */
+      save: (l, v) => wyTribute(l, v), /* Golden Tribute */
+      bot: (l, S1, foes) => wyAim(l, S1, foes, 'sanct'),
+    } },
+});
+/* === /ASC: wyrm === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -762,6 +902,7 @@ function begin(first) {
   if (G.prime && (G.prime.o === me && --G.prime.t <= 0 || !G.P[G.prime.o]?.alive)) { delete G.prime; ev('fx', { k: 'prime', on: 0 }); say('The age of dinosaurs passes') }
   fill(); G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.egg && --u.egg.t <= 0) { delete u.egg; ev('stun', { u: u.id, s: 'Shook it off' }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && !u.wild && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
   auras(me); fountains(); raids(me); towers(me); shrines(me);
+  wyTurn(me); /* RACE: wyrm. Dragon Hoard count, embers, Vault heat, molten ground */
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
   if (!p.alive && G.over === null) endTurn();
@@ -812,7 +953,7 @@ function move(u, k) {
   if (!left(u) || !canGo(u).includes(k)) return false; const f = reach(u), path = []; for (let x = k; x !== null; x = f.get(x)) path.unshift(x);
   ev('move', { u: u.id, path }); u.pos = k; u.mv += path.length - 1; if (u.load) u.load.pos = k; tripwire(u, path); if (!G.U.includes(u)) return true;
   const i = G.chest.indexOf(k);
-  if (i >= 0) { G.chest.splice(i, 1); const p = G.P[u.o], x = R(10); let s; if (x < 6) { const g = 60 + R(5) * 20; p.g += g; s = `${g} gold` } else { const it = ['die', 'potion', 'potion', 'die'][x - 6]; p.inv[it] += GOODS[it].inv; s = GOODS[it].n } ev('chest', { k, s }); say(`${p.n} found ${s}`) }
+  if (i >= 0) { G.chest.splice(i, 1); const p = G.P[u.o], x = R(10); let s; if (x < 6) { const g = 60 + R(5) * 20; p.g += g; s = `${g} gold` } else { const it = ['die', 'potion', 'potion', 'die'][x - 6]; p.inv[it] += GOODS[it].inv; s = GOODS[it].n } ev('chest', { k, s }); say(`${p.n} found ${s}`); if (KIND[u.k].plunder) { p.g += WY_PLUNDER; ev('fx', { k: 'wy_gold', at: k, n: WY_PLUNDER }); say(`${name(u)} plundered ${WY_PLUNDER} gold`) } }
   return true;
 }
 /* auras never stack: one of each is enough */
@@ -822,10 +963,10 @@ const hellAt = u => !!G.hell && u.o === G.hell.o && !isB(u) && G.U.some(s => s.k
 const primeAt = u => !!G.prime && u.o === G.prime.o && !isB(u);
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1) * (hellAt(u) ? 2 : 1) * (primeAt(u) ? 2 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1), fx: KIND[u.k].fx }];
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1), fx: KIND[u.k].fx }];
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
-const armor = u => isLev(u) ? 0 : (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0);
+const armor = u => isLev(u) ? 0 : wyArm(u, (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0)); /* wyArm: RACE wyrm (Hoard, ember, sunder, molten) */
 /* Fae Grace: a Glade Queen Lord lifts it for warriors within 2 tiles */
 const dodgeOf = v => { const l = lordOf(v.o), c = clsOf(l); return c?.dodge && G.U.includes(l) && dist(l.pos, v.pos) <= 2 ? c.dodge : .25 };
 const peace = () => G.round === 1 && !sand();
@@ -843,7 +984,7 @@ function hurt(v, d, by, par, crit, lbl, tru) {
   if (!tru && v.fort?.sh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
   if (!tru && crit !== 'doom' && crit !== 'fall' && lbl !== 'Curse') { if (hellAt(v)) d = Math.max(LOW, Math.round(d / 2)); if (primeAt(v)) d = Math.max(LOW, Math.round(d / 2)) } /* Hell and the Primeval Age halve blows; true damage, meteors and the Curse stay whole */
   if (by >= 0 && by !== v.o && G.P[by]) G.P[by].dmg = (G.P[by].dmg || 0) + Math.min(d, Math.max(0, v.hp)); /* damage dealt, for the Stats graphs */
-  v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0) kill(v, by);
+  v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0 && !(G.asc && crit !== 'doom' && lbl !== 'Curse' && by !== v.o && clsHook(v.o, 'save', v, by))) kill(v, by); /* save: a path may spare a dying unit (Golden Tribute) */
   else if (DEF(v) && !v.forted && by >= 0 && by !== v.o && v.hp < FORT_AT * v.mx) fortify(v); /* only an enemy's blow wakes Last Stand, never the Curse */
   return d;
 }
@@ -880,12 +1021,12 @@ function autoFight(me) { if (G.over !== null || !G.roll || peace()) return 0; le
   return n }
 function attack(u, v) {
   if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) ? 1 : 0; u.at = (u.at || 0) + 1; u.mv = 99;
-  const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : [];
+  const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : x.pierce ? wyPierce(u, v) : []; /* pierce: RACE wyrm */
   ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash, from: u.pos, to: v.pos, crit });
-  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * m;
+  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * wyMul(u, v) * m;
   SRC = u; hurt(v, dmg(1), u.o, 0, crit); if (u.dst >= 1 && !G.U.includes(v) && v.k !== 'lord') feast(u, v);
-  for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(.6), u.o, 1);
-  SRC = null;
+  for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(x.pierce ? WY_PIERCE : .6), u.o, 1);
+  SRC = null; if (G.over === null) wyAtk(u, v); /* RACE: wyrm */
   if (x.venom && G.U.includes(v) && !isB(v) && !isLev(v)) { v.psn = { n: 3, by: u.o }; ev('venom', { u: v.id }) }
   if (x.shock && G.U.includes(v) && !isB(v) && !isLev(v) && Math.random() < x.shock) { v.st = 1; ev('stun', { u: v.id, s: 'Stunned' }); say(`${name(v)} is stunned`) }
   return true;
@@ -922,6 +1063,7 @@ function ultSpots(u) {
   if (k === 'flord') return soakable(u).map(v => v.pos);
   if (k === 'alord') return broodable(u).map(v => v.pos);
   if (k === 'ylord') return [u.pos];
+  if (k === 'wlord') return wySpots(u); /* RACE: wyrm */
   return G.U.filter(v => foe(u, v)).map(v => v.pos);
 }
 /* Damnation stacks: the demon Lord grows, and drinks half the life of each kill */
@@ -940,6 +1082,7 @@ function ultGo(u, k, id, me) {
   else if (id === 'alord') hits = broodable(u);
   else if (id === 'zlord') hits = [];
   else if (id === 'flord') hits = soakable(u).filter(v => !dry(v));
+  else if (id === 'wlord') { const Z = wyZone(k); hits = G.U.filter(v => foe(u, v) && Z.includes(v.pos)) } /* RACE: wyrm */
   else hits = gang(u);
   const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : null;
   const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* line Kingsfall: tiles of the line up to the last enemy */
@@ -947,6 +1090,7 @@ function ultGo(u, k, id, me) {
   if (clsHook(u, 'ultCast', k, hits, id)) return true; /* a path that replaces the ult's effect */
   if (id === 'hlord' && !kl) return kingsfall(u, k, me);
   if (id === 'alord') { const t = tierOf(id, 'ult'); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; v.egg = { by: me, t: 3 }; ev('egg', { u: v.id }); hurt(v, 3 * S * (u.x2 ? 2 : 1) * t * weak(u), me, 1) } return true }
+  if (id === 'wlord') { wyBreath(u, k, hits); return true } /* RACE: wyrm */
   if (id === 'ylord') { u.wing = 3; ev('ward', { u: u.id }); ev('stun', { u: u.id, s: 'Fae Flight' }); return true }
   if (id === 'zlord') return primeval(u, me);
   if (id === 'flord') { G.rain = { o: me, t: 3 }; ev('rain', { on: 1 }); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
@@ -1090,7 +1234,7 @@ function botStep() {
     const saving = !built(me, sig).length && built(me, 'b_power').length && G.round > 4 && army(me).length > 4;
     if (!p.inv.feather && G.round >= 10 && p.g >= 750 && buy('feather')) return true;
     if (!p.inv.dawn && p.g >= 950 && buy('dawn')) return true;
-    const U1 = Object.keys(KIND).filter(k => !KIND[k].b && KIND[k].rc === p.rc && !why(k) && !(k === 'm_jung' && built(me, k).length)); if (U1.length && !saving && buy(U1[R(U1.length)])) return true;
+    const U1 = Object.keys(KIND).filter(k => !KIND[k].b && KIND[k].rc === p.rc && !why(k) && !(k === 'm_jung' && built(me, k).length) && wyKeep(me, k)); /* wyKeep: RACE wyrm Hoard reserve */ if (U1.length && !saving && buy(U1[R(U1.length)])) return true;
     if (!p.inv.potion && l.hp < l.mx / 2 && buy('potion')) return true;
     if (p.inv.die < 2 && (p.dice || 0) < DICE_GAME && p.g > 700 && buy('die')) return true;
     if (!p.inv.bomb && G.round > 5 && p.g > 900 && buy('bomb')) return true;
@@ -1108,7 +1252,8 @@ function botStep() {
       const hb = clsHook(me, 'bot', S1, foes); /* a path's own ult choice: a tile to cast on, null to hold, undefined for the race default */
       if (hb != null) return ult(l, hb);
       if (hb === undefined) {
-      if (p.rc === 'fairy') { if (!(l.wing > 0) && (l.hp < l.mx * .7 || foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4))) return ult(l, S1[0]) }
+      if (p.rc === 'wyrm') { const wk = wyAim(l, S1, foes, null); if (wk != null) return ult(l, wk) } /* RACE: wyrm. holds the breath when nothing is worth it */
+      else if (p.rc === 'fairy') { if (!(l.wing > 0) && (l.hp < l.mx * .7 || foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4))) return ult(l, S1[0]) }
       else if (p.rc === 'fish' || p.rc === 'dino') return ult(l, S1[0]);
       else if (p.rc === 'demon') return ult(l, S1.sort((a, b) => { const A = at(a), B = at(b), w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return w(B) - w(A) })[0]);
       else if (p.rc !== 'mage') { if (p.rc !== 'human') return ult(l, S1[0]); const adj = S1.filter(k => k !== l.pos && at(k)); /* Kingsfall: the weakest enemy beside the Lord; on a bare 6 the Cross if it catches two */

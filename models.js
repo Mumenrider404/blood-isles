@@ -515,6 +515,96 @@ Object.assign(BODY, {
   b_tw_y: tw2(YV, c => [[['k', [.42, .55, 8], '#1e1826', [0, 1.62, 0]], ...ring(6, a => ['k', [.025, .3, 4], YT, [Math.cos(a) * .36, 1.48, Math.sin(a) * .36], [Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2]]),
     ...ring(5, a => ['c', [.015, .02, .9, 4], '#22281a', [Math.cos(a) * .3, .75, Math.sin(a) * .3], [Math.sin(a) * .1, 0, .15 * Math.cos(a * 3)]]), ...ring(5, (a, i) => ['k', [.02, .1, 4], YT, [Math.cos(a + .3) * .33, .55 + i * .15, Math.sin(a + .3) * .33], [Math.sin(a + .3) * 1.3, 0, -Math.cos(a + .3) * 1.3]]), ...tatter(c, 0, 1.16, .33, .2, .35)], [['k', [.03, .14, 4], YV, [0, 1.95, 0]], ...ring(3, a => ['s', [.025, 0], YE, [Math.cos(a) * .3, 1.55, Math.sin(a) * .3]])]]),
 });
+/* === RACE: wyrm === */
+/* Ashwyrms: basalt-scaled drakes with lava in the cracks and raw gold worn as trophies. c is the owner's colour, worn as banners and war paint */
+const WB = '#1C1718', WB2 = '#2b2224', WBR = '#4A3525', WASH = '#7A706E', WL = '#E85D1A', WY = '#F2B705', WM = '#2e1f1c';
+const wQ = new T.Quaternion(), wE = new T.Euler(), wUp = new T.Vector3(0, 1, 0), wV = new T.Vector3();
+/* length, middle and rotation that stand a y-axis primitive from point a to point b */
+const wAim = (a, b) => { wV.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = wV.length(); wQ.setFromUnitVectors(wUp, wV.normalize()); wE.setFromQuaternion(wQ); return [l, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [wE.x, wE.y, wE.z]] };
+const wSeg = (col, a, b, r1, r2 = r1, n = 6) => { const [l, p, r] = wAim(a, b); return ['c', [r2, r1, l, n], col, p, r] };
+const wHorn = (col, a, b, r, n = 5) => { const [l, p, r2] = wAim(a, b); return ['k', [r, l, n], col, p, r2] };
+const wFin = (col, a, b, w, f = .07) => { const [l, p, r] = wAim(a, b); return ['k', [w, l, 3], col, p, r, [1, 1, f]] };
+const wMid = (a, b, t = .5) => a.map((x, i) => x + (b[i] - x) * t);
+/* a bat-like wing: arm to an elbow, fingers fanning to the tips, ragged membrane between them, lava seams along the bones. returns [solid, glow] */
+const wWing = (d, root, elbow, tips, s = 1, mem = WM, bone = WB2) => {
+  const A = [], B = [], P = p => [d * p[0], p[1], p[2]], R = P(root), E = P(elbow), T2 = tips.map(P);
+  A.push(wSeg(bone, R, E, .05 * s, .04 * s), ...T2.map(t => wSeg(bone, E, t, .03 * s, .012 * s)), wFin(mem, R, wMid(E, T2[T2.length - 1], .7), .2 * s));
+  for (let i = 0; i < T2.length - 1; i++) { const m = wMid(T2[i], T2[i + 1]), w = Math.hypot(T2[i][0] - T2[i + 1][0], T2[i][1] - T2[i + 1][1]) * .5; A.push(wFin(mem, E, m, w * 1.7)); A.push(wFin(WB, wMid(T2[i], T2[i + 1], .45), wMid(E, m, .78), .05 * s, .05)) }
+  B.push(wSeg(WL, wMid(E, T2[0], .15), wMid(E, T2[0], .8), .008 * s), wSeg(WL, wMid(E, T2[1], .2), wMid(E, T2[1], .7), .007 * s), wSeg(WL, wMid(R, E, .2), wMid(R, E, .9), .009 * s));
+  return [A, B];
+};
+/* thick tail of tapering segments with igneous spikes on top; glow seams on the spikes */
+const wTail = (pts, r0, sp = 1) => { const A = [], B = []; for (let i = 0; i < pts.length - 1; i++) { const r = r0 * (1 - i / pts.length), q = r0 * (1 - (i + 1) / pts.length); A.push(wSeg(WB2, pts[i], pts[i + 1], r, q, 7)); const m = wMid(pts[i], pts[i + 1]); A.push(wHorn(WB, [m[0], m[1] + r * .6, m[2]], [m[0], m[1] + r * .6 + .22 * sp * (1 - i / pts.length) + .06, m[2] - .12], .06 * sp * (1 - i / pts.length) + .02, 4)); B.push(['s', [r * .35, 0], WL, [m[0], m[1] + r * .55, m[2] + .02], [0, 0, 0], [1, .4, 1.6]]) } return [A, B] };
+const wJoin = (...L) => [L.flatMap(x => x[0]), L.flatMap(x => x[1])];
+const wBody = c => {
+  const S = [
+    ...sym(d => [['b', [.27, .1, .4], WB, [d * .27, .05, .14]], ...claws(d * .27, .06, .36, 3, 1.2, WASH), wSeg(WB2, [d * .27, .1, .02], [d * .3, .58, -.16], .1, .13), ['s', [.25, 1], WB2, [d * .31, .82, -.06], [.2, 0, 0], [.9, 1.3, 1.15]],
+      wSeg(WB2, [d * .33, 1.52, .22], [d * .38, 1.22, .4], .07, .05), ...claws(d * .38, 1.16, .46, 3, .8, WASH), ['b', [.05, .3, .02], c, [d * .34, .9, .2], [0, d * .4, d * .2]]]),
+    ['s', [.46, 1], WB2, [0, 1.24, 0], [.42, 0, 0], [.9, 1.4, .95]], ['s', [.34, 1], WBR, [0, 1.16, .12], [.42, 0, 0], [.75, 1.25, .78]],
+    ...[0, 1, 2, 3].map(i => ['b', [.34 - i * .03, .07, .1], WBR, [0, .96 + i * .17, .4 + i * .015], [.42, 0, 0]]),
+    wSeg(WB2, [0, 1.6, .1], [0, 1.98, .34], .22, .15, 8), ...[0, 1, 2, 3].map(i => wHorn(WB, [0, 1.72 + i * .1, .1 + i * .06 - .14], [0, 1.86 + i * .1, -.14 + i * .06 - .14], .05, 4)),
+    ['s', [.2, 1], WB2, [0, 2.1, .42], [0, 0, 0], [1.05, .8, 1.3]], ['b', [.22, .12, .34], WB, [0, 2.06, .68]], ['b', [.2, .06, .3], WB, [0, 1.94, .62], [.28, 0, 0]],
+    ...sym(d => [['b', [.08, .05, .2], WB, [d * .09, 2.17, .54], [.2, 0, d * .25]], ...[0, 1, 2].map(i => ['k', [.015, .06, 3], WASH, [d * .07, 1.99, .6 + i * .08], [3.14, 0, 0]]),
+      wHorn(WASH, [d * .1, 2.2, .38], [d * .26, 2.42, -.08], .055, 6), wHorn(WASH, [d * .15, 2.12, .32], [d * .36, 2.17, -.1], .04, 6), ['t', [.05, .014], GOLD, [d * .15, 2.27, .23], [.9, 0, 0]]]),
+    ['t', [.2, .03], GOLD, [0, 1.76, .2], [1.1, 0, 0]], ['s', [.05, 1], GOLD, [0, 1.62, .36]], ...tatter(c, 0, 1.02, .44, .34, .34, .25), ['b', [.5, .05, .1], c, [0, 1.02, .32], [.2, 0, 0]],
+  ];
+  const G = [...sym(d => [['s', [.03, 0], WY, [d * .1, 2.16, .6]]]), ['s', [.07, 0], WL, [0, 1.86, .32], [0, 0, 0], [1, 1.6, .6]], ...[0, 1, 2].map(i => ['b', [.18 - i * .03, .015, .01], WL, [0, 1.06 + i * .2, .48 + i * .02], [.42, 0, i % 2 ? .5 : -.5]]), ['s', [.04, 0], WY, [0, 1.62, .41]]];
+  return [S, G];
+};
+Object.assign(BODY, {
+  wlord: c => wJoin(wBody(c), wTail([[0, .95, -.35], [0, .72, -.85], [0, .5, -1.3], [0, .34, -1.72], [0, .26, -2.05]], .28, 1.2),
+    wWing(1, [.28, 1.62, -.16], [.66, 2.28, -.34], [[1.12, 2.92, -.5], [1.34, 2.25, -.46], [1.22, 1.52, -.4], [.88, 1.06, -.32]], 1.2), wWing(-1, [.28, 1.62, -.16], [.66, 2.28, -.34], [[1.12, 2.92, -.5], [1.34, 2.25, -.46], [1.22, 1.52, -.4], [.88, 1.06, -.32]], 1.2)),
+  /* Hearthkeeper Priest: a robed drake-kin carrying a brazier staff */
+  w_sup: c => [[['k', [.3, .78, 9], WBR, [0, .4, 0]], ...ring(8, a => ['k', [.07, .2, 3], WM, [Math.cos(a) * .27, .07, Math.sin(a) * .27], [3.14, 0, 0]]), ['c', [.11, .15, .3, 8], WB2, [0, .92, 0]],
+    ['b', [.34, .05, .05], c, [0, .78, .14], [0, 0, .55]], ...tatter(c, 0, .74, .2, .18, .26), ['t', [.13, .025], GOLD, [0, .84, 0], [1.57, 0, 0]],
+    ['s', [.13, 1], WB2, [0, 1.17, .04], [0, 0, 0], [.9, .85, 1.2]], ['b', [.11, .07, .18], WB, [0, 1.13, .17]], ['s', [.17, 1], WBR, [0, 1.2, -.04], [-.4, 0, 0], [1, 1, 1.1]],
+    ...sym(d => [wHorn(WASH, [d * .06, 1.27, 0], [d * .16, 1.38, -.18], .025, 5), wSeg(WBR, [d * .14, 1.0, 0], [d * .2, .74, .12], .05, .04), ...claws(d * .2, .7, .16, 3, .5, WASH)]),
+    wSeg(WB, [.24, .08, .14], [.24, 1.5, .14], .018, .022), ['c', [.07, .05, .1, 6], WB, [.24, 1.52, .14]], ...ring(4, a => wHorn(GOLD, [.24 + Math.cos(a) * .06, 1.55, .14 + Math.sin(a) * .06], [.24 + Math.cos(a) * .1, 1.65, .14 + Math.sin(a) * .1], .012, 4))],
+    [...sym(d => [['s', [.018, 0], WY, [d * .05, 1.19, .18]]]), ['s', [.07, 1], WL, [.24, 1.62, .14]], ['s', [.04, 0], WY, [.24, 1.6, .14]], ['s', [.03, 0], WL, [0, 1.05, .14]]]],
+  /* Pyre Wyvern: a lean flier, wings spread flat, fire in the throat */
+  w_mid: c => wJoin([[['s', [.17, 1], WB2, [0, 1.05, 0], [-.15, 0, 0], [1, .85, 1.8]], ['s', [.12, 1], WBR, [0, 1.0, .05], [-.15, 0, 0], [.8, .6, 1.6]], wSeg(WB2, [0, 1.1, .25], [0, 1.24, .5], .08, .06),
+    ['s', [.1, 1], WB2, [0, 1.28, .58], [0, 0, 0], [.9, .8, 1.4]], ['b', [.09, .06, .2], WB, [0, 1.24, .72]], ['b', [.08, .03, .16], WB, [0, 1.19, .7], [.3, 0, 0]],
+    ...sym(d => [wHorn(WASH, [d * .05, 1.33, .52], [d * .12, 1.42, .3], .025, 5), wSeg(WB2, [d * .07, .95, -.05], [d * .09, .72, -.12], .035, .03), ...claws(d * .09, .68, -.08, 3, .55, WASH)]),
+    ['b', [.04, .02, .4], c, [0, 1.15, -.05]], ...tatter(c, 0, 1.0, -.2, .12, .2, 0)], []],
+    wTail([[0, 1.02, -.28], [0, .98, -.6], [0, .92, -.9], [0, .9, -1.15]], .09, .5),
+    wWing(1, [.12, 1.1, -.02], [.42, 1.26, -.05], [[.95, 1.36, .06], [1.02, 1.12, -.12], [.74, 1.0, -.28], [.36, 1.0, -.3]], .8), wWing(-1, [.12, 1.1, -.02], [.42, 1.26, -.05], [[.95, 1.36, .06], [1.02, 1.12, -.12], [.74, 1.0, -.28], [.36, 1.0, -.3]], .8),
+    [[], [...sym(d => [['s', [.02, 0], WY, [d * .05, 1.31, .68]]]), ['s', [.05, 0], WL, [0, 1.2, .8]], ['s', [.035, 0], WY, [0, 1.2, .84]]]]),
+  /* Ashscale Lancer: an armoured drake-kin with a long lance and a gold-rimmed shield */
+  w_carry: c => [[...sym(d => [['b', [.13, .05, .22], WB, [d * .12, .025, .06]], ...claws(d * .12, .03, .18, 3, .6, WASH), wSeg(WB2, [d * .12, .05, 0], [d * .13, .48, -.06], .07, .085), ['s', [.11, 1], WB2, [d * .13, .6, -.04], [0, 0, 0], [.9, 1.3, 1]]]),
+    ['c', [.18, .2, .38, 8], WB2, [0, .9, 0]], ...wTail([[0, .66, -.1], [0, .5, -.4], [0, .32, -.66]], .1, .4)[0], ['c', [.2, .19, .12, 8], WBR, [0, .74, 0]], ...[0, 1, 2].map(i => ['b', [.26, .05, .05], WBR, [0, .8 + i * .1, .17]]), ['c', [.21, .21, .04, 8], c, [0, 1.07, 0]],
+    ...sym(d => [['s', [.1, 1], WB, [d * .22, 1.12, 0], [0, 0, 0], [1, .8, 1]], wHorn(WB, [d * .25, 1.17, 0], [d * .36, 1.3, -.04], .04, 4)]),
+    wSeg(WB2, [0, 1.12, .03], [0, 1.26, .08], .08, .07), ['s', [.12, 1], WB2, [0, 1.36, .1], [0, 0, 0], [.9, .85, 1.3]], ['b', [.1, .07, .18], WB, [0, 1.32, .24]], ['h', [.13], WB, [0, 1.39, .08], [-.2, 0, 0], [1, .9, 1.25]],
+    ...sym(d => [wHorn(WASH, [d * .08, 1.44, .04], [d * .2, 1.58, -.18], .03, 5)]),
+    wSeg(WB2, [.22, 1.08, 0], [.26, .86, .16], .05, .045), wSeg(WB, [.26, .55, -.4], [.26, 1.25, .95], .02, .03), wHorn(WASH, [.26, 1.25, .95], [.26, 1.36, 1.17], .05, 4), ['k', [.07, .14, 6], GOLD, [.26, 1.2, .85], [1.1, 0, 0]], ...tatter(c, .26, 1.24, .9, .1, .2, 0, 1.57),
+    wSeg(WB2, [-.22, 1.08, 0], [-.27, .9, .14], .05, .045), ['c', [.22, .22, .04, 12], WBR, [-.3, .9, .2], [1.45, 0, .2]], ['t', [.22, .02], GOLD, [-.3, .9, .21], [-.12, .2, 0]], ['c', [.13, .13, .045, 6], c, [-.3, .9, .22], [1.45, 0, .2]]],
+    [...sym(d => [['s', [.018, 0], WY, [d * .045, 1.37, .25]]]), ['s', [.025, 0], WL, [-.3, .9, .26]], ...[0, 1].map(i => ['b', [.1, .012, .01], WL, [0, .86 + i * .1, .2], [0, 0, i ? .5 : -.5]])]],
+  /* Magma Drake: a low, heavy, plated beast with lava showing through the seams */
+  w_tank: c => [[...sym(d => [[1, .38], [-1, -.42]].flatMap(([f, z]) => [wSeg(WB2, [d * .38, .02, z], [d * .4, .36, z], .12, .14), ['b', [.22, .06, .26], WB, [d * .39, .03, z + .04]], ...claws(d * .39, .04, z + .19, 3, .8, WASH)])),
+    ['s', [.5, 1], WB2, [0, .52, -.02], [0, 0, 0], [1.2, .7, 1.65]], ['s', [.42, 1], WBR, [0, .44, -.02], [0, 0, 0], [1.3, .45, 1.6]],
+    ...[-.5, -.22, .06, .34].flatMap(z => [-.3, 0, .3].map(x => ['b', [.26, .1, .24], WB, [x * (1 - Math.abs(z) * .3), .9 - Math.abs(z) * .16 - Math.abs(x) * .35, z], [Math.sign(z) * .15, 0, -x * 1.1]])),
+    ...[-.45, -.12, .2].map(z => wHorn(WB, [0, .96 - Math.abs(z) * .1, z], [0, 1.24 - Math.abs(z) * .1, z - .12], .07, 4)), ...sym(d => [['b', [.04, .02, 1.1], c, [d * .42, .74, -.04], [0, 0, -d * .55]]]),
+    wSeg(WB2, [0, .62, .62], [0, .58, .86], .2, .16, 8), ['s', [.18, 1], WB2, [0, .56, .98], [0, 0, 0], [1.15, .85, 1.2]], ['b', [.24, .11, .24], WB, [0, .5, 1.14]], ['b', [.22, .05, .2], WB, [0, .4, 1.1], [.2, 0, 0]],
+    ...sym(d => [wHorn(WASH, [d * .12, .66, .98], [d * .32, .74, .76], .055, 5), wHorn(WASH, [d * .1, .48, 1.2], [d * .13, .58, 1.3], .025, 4)]), ['b', [.24, .04, .1], c, [0, .66, .9], [.2, 0, 0]], ['t', [.1, .02], GOLD, [0, .62, .76], [.2, 0, 0]],
+    ...wTail([[0, .55, -.75], [0, .4, -1.15], [0, .3, -1.45]], .22, .7)[0]],
+    [...sym(d => [['s', [.028, 0], WY, [d * .1, .6, 1.12]]]), ['s', [.06, 0], WL, [0, .44, 1.24], [0, 0, 0], [1.5, .5, .6]], ...[-.36, -.08, .2].flatMap(z => [-.15, .15].map(x => ['b', [.02, .015, .2], WL, [x, .93 - Math.abs(z) * .16, z], [0, 0, 0]])), ...wTail([[0, .55, -.75], [0, .4, -1.15], [0, .3, -1.45]], .22, .7)[1]]],
+  /* Cinder Wyvernling: a small quick drake with hooked claws */
+  w_jung: c => wJoin([[...sym(d => [['b', [.09, .04, .16], WB, [d * .1, .02, .06]], ...claws(d * .1, .03, .16, 3, .55, WASH), wSeg(WB2, [d * .1, .04, 0], [d * .11, .34, -.08], .03, .045), ['s', [.08, 1], WB2, [d * .11, .4, -.08], [0, 0, 0], [.8, 1.2, 1]],
+    wSeg(WB2, [d * .1, .58, .16], [d * .13, .44, .3], .025, .02), wHorn(WASH, [d * .13, .44, .3], [d * .14, .36, .42], .03, 4)]),
+    ['s', [.15, 1], WB2, [0, .56, 0], [.9, 0, 0], [.85, 1.5, .9]], ['s', [.11, 1], WBR, [0, .52, .05], [.9, 0, 0], [.8, 1.3, .7]], ['b', [.24, .025, .03], c, [0, .66, .04]], ...tatter(c, 0, .64, .1, .12, .14),
+    wSeg(WB2, [0, .66, .16], [0, .8, .3], .06, .045), ['s', [.08, 1], WB2, [0, .84, .36], [0, 0, 0], [.85, .8, 1.5]], ['b', [.07, .04, .14], WB, [0, .8, .46]], ...sym(d => [wHorn(WASH, [d * .04, .88, .32], [d * .1, .94, .18], .02, 4)])], []],
+    wTail([[0, .56, -.12], [0, .5, -.45], [0, .42, -.75]], .07, .4), wWing(1, [.08, .66, -.02], [.24, .82, -.08], [[.5, .92, -.12], [.52, .7, -.18], [.32, .56, -.18]], .5), wWing(-1, [.08, .66, -.02], [.24, .82, -.08], [[.5, .92, -.12], [.52, .7, -.18], [.32, .56, -.18]], .5),
+    [[], sym(d => [['s', [.016, 0], WY, [d * .035, .86, .47]]])]),
+  /* Vault of Ash: a basalt treasury half-buried in gold, guarded by a drake skull */
+  b_hoard: c => [[['c', [.6, .66, .12, 8], WB, [0, .06, 0]], ['b', [.8, .5, .56], WB2, [0, .37, -.12]], ['b', [.86, .08, .62], WB, [0, .64, -.12]], ['k', [.5, .34, 4], WB, [0, .85, -.12], [0, .785, 0], [1.25, 1, .9]],
+    ['b', [.32, .4, .04], '#120b09', [0, .3, .17]], ...sym(d => [['b', [.1, .56, .1], WBR, [d * .2, .34, .18]], wHorn(WASH, [d * .2, .62, .2], [d * .32, .86, .08], .045, 5)]), ['t', [.16, .03, 3.14], GOLD, [0, .5, .19]],
+    ['s', [.13, 1], WASH, [0, .82, .2], [0, 0, 0], [1, .8, 1.3]], ['b', [.12, .05, .16], WASH, [0, .76, .32]], ...sym(d => [wHorn(WASH, [d * .06, .86, .2], [d * .16, .94, .02], .025, 4)]),
+    ...[[.3, .32], [-.32, .3], [.05, .4], [.42, .05], [-.42, .02], [.22, .46], [-.18, .44]].map(([x, z], i) => ['s', [.1 + (i % 3) * .03, 0], i % 2 ? GOLD : '#b8862c', [x, .06, z], [0, i, 0], [1.3, .45, 1.1]]),
+    ...[[.34, .38], [-.3, .36], [.14, .44]].map(([x, z]) => ['c', [.05, .05, .02, 8], GOLD, [x, .14, z], [.3, 0, .4]]), ['c', [.02, .02, .7, 5], WOOD, [.46, .5, -.3]], ...tatter(c, .58, 1.0, -.3, .22, .36), ['c', [.62, .62, .04, 8], c, [0, .13, 0]]],
+    [...sym(d => [['s', [.022, 0], WY, [d * .045, .84, .3]]]), ['b', [.26, .3, .02], WL, [0, .28, .16]], ...[0, 1, 2].map(i => ['b', [.06, .015, .01], WL, [-.2 + i * .2, .45, -.39 - .01], [0, 0, i % 2 ? .6 : -.6]]), ['s', [.06, 0], WY, [0, 1.1, -.12]]]],
+  /* Obsidian Fang Spire: the shared tower crowned with a ring of black fangs and a burning eye */
+  b_tw_w: tw2(WL, c => [[...ring(7, a => wHorn(WB, [Math.cos(a) * .3, 1.4, Math.sin(a) * .3], [Math.cos(a) * .42, 1.92, Math.sin(a) * .42], .07, 4)), ['k', [.18, .4, 6], WB, [0, 1.62, 0]], ...sym(d => [wHorn(WASH, [d * .12, 1.7, .1], [d * .3, 1.86, -.1], .03, 4)]), ...tatter(c, 0, 1.16, .33, .2, .35)], [['s', [.07, 1], WL, [0, 1.62, .14]], ['s', [.035, 0], WY, [0, 1.62, .19]]]]),
+});
+/* === END RACE: wyrm === */
 const raw = (b, A) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return new A(u.buffer) }, geoC = {};
 const load = k => geoC[k] ??= (() => { const d = MESH[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(raw(d.p, Int16Array), x => x / d.s), 3)); g.setAttribute('normal', new T.BufferAttribute(raw(d.n, Int8Array), 3, true)); g.setAttribute('color', new T.BufferAttribute(Float32Array.from(raw(d.c, Uint8Array), x => (x / 255) ** 2 * 2.2), 3)); g.setAttribute('aM', new T.BufferAttribute(raw(d.m, Uint8Array), 3, true)); g.setIndex(new T.BufferAttribute(raw(d.i, d.w === 2 ? Uint16Array : Uint32Array), 1)); if (HATLESS[k]) unhat(g); return g })();
 /* only the mage Lord keeps the pointed hat. For the others drop every loose piece of mesh that floats above the brow on the head's axis: the hat cone, brim and band.
@@ -543,7 +633,7 @@ const cache = {};
 M.make = (k, o = 0, u) => {
   const g = new T.Group();
   if (k === 'lord' && u?.rc) k = SKIN[u.rc]; k = { m_tank: 'golem', d_tank: 'baron', d_jung: 'hound', c_hound: 'hound', c_golem: 'golem' }[k] || k; const hold = false; if (PROC[k]) { const tc = PCOL[o] || '#888888', ps = newPose(k), mat = inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), tc, 0, unis(k, 0, ps)), [a, b] = cache[k + o] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, mat); m.castShadow = m.receiveShadow = true; g.add(m); g.userData = { pose: ps, eyes: [], mats: [mat] }; if (b) { const e = new T.Mesh(b, M.lit), h = new T.Object3D(); g.add(e); g.userData.eyes.push([e, h, 0, 0, 0, 0, false]) } return g }
-  if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfy](lord|_)/.test(k), tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
+  if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfyw](lord|_)/.test(k), tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
   const L = MESH[k] ? [k] : [(MESH['w_' + k] ? 'w_' : 'a_') + k], ps = newPose(k), mats = [], mt = all => mats[all] ??= inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), k === 'lev' || o < 0 ? '#888888' : PCOL[o], 0, unis(k, all, ps)); g.userData = { pose: ps, eyes: [], mats }; 
   for (const x of L) { const m = new T.Mesh(load(x), MESH[k] ? mt(/^w_/.test(x) ? 1 : 0) : M.mat); m.castShadow = m.receiveShadow = true; g.add(m); for (const [a, b, c, r, col] of MESH[x].e) { const e = new T.Mesh(EG, EM[col] ??= new T.MeshBasicMaterial({ color: new T.Color(col).convertSRGBToLinear().multiplyScalar(2.4), toneMapped: false })); e.position.set(a, b, c); e.scale.setScalar(r); const h = new T.Sprite(HM[col] ??= new T.SpriteMaterial({ map: halo, color: new T.Color(col).convertSRGBToLinear(), blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, opacity: .85 })); h.position.set(a, b, c + r); h.scale.setScalar(r * 11); g.add(e, h); g.userData.eyes.push([e, h, a, b, c, r, /^w_/.test(x) || (hold && Math.abs(a) > .25)]) } }
   if (HEAD[k]) { /* solid parts take the unit's posed material so they lean and turn with the head. glowing ones ride along as extra eyes */

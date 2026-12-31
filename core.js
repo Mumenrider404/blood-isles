@@ -181,11 +181,55 @@ Object.assign(CLS, {
       bot: (l, S1) => { const me = l.o, R1 = kfRays(l), wr = L => G.U.filter(u => u.o !== me && L.includes(u.pos)).reduce((s, u) => s + (DEF(u) || u.k === 'lord' ? 3 : 1), 0); return S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] },
       march: (l, foes) => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(DEF) : undefined, /* Siege Standard: a healthy Bastion Lord with an army marches on enemy structures in late game */
     } },
-  h_duelist: { rc: 'human', soon: 1, n: 'Crown Duelist', tag: 'Carry · Assassin', role: 'Assassin' },
-  h_oath: { rc: 'human', soon: 1, n: 'Oathkeeper', tag: 'Support · Control', role: 'Support' },
+  h_duelist: { rc: 'human', n: 'Crown Duelist', tag: 'Carry · Assassin', role: 'Assassin', ult: 'exec',
+    t1: 'Your Lord deals 15% more damage and lands a critical hit 35% of the time', un: 'Execution Line', ut: 'Kingsfall takes 18% of the life each enemy has left instead of 15%. If it kills a warrior or Lord, your Lord may walk 3 more tiles',
+    cn: 'Regicide', t2: 'Your Lord hits enemy Lords below half life 50% harder. Every critical hit by your Lord heals her 2,000', good: 'Strong vs lone Lords and thin backlines', bad: 'Weak vs tanks that block the way, and towers',
+    hint: 'Kingsfall: Execution Line. Tap a red line. Lords and wounded enemies are worth the most',
+    score: me => duelPrey(me) * 1.5 + 2.5, /* bots: more likely when an enemy Lord is already hurt */
+    on: {
+      dmg: (l, u) => u === l ? DUEL_D : undefined,
+      hitMul: (l, u, v) => u === l ? duelHit(l, v) : undefined,
+      ultHit: (l, v, id) => id === 'hlord' && !isB(v) ? { add: (DUEL_PCT - .15) * Math.max(0, v.hp) * (l.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(l) } : undefined, /* 18% of life left instead of 15%; structures keep the plain blow */
+      ultAfter: (l, v, from, id) => { if (id === 'hlord' && !isB(v) && !G.U.includes(v) && G.U.includes(l)) l.mv = Math.min(l.mv, Math.max(0, speed(l) - DUEL_STEP)) }, /* a kill frees 3 tiles of walk (ult() spent it all) */
+      bot: (l, S1) => { const me = l.o, R1 = kfRays(l), t = tierOf('hlord', 'ult'), val = L => G.U.filter(v => foe(l, v) && L.includes(v.pos)).reduce((s, v) => { const d = (15 * S + DUEL_PCT * Math.max(0, v.hp)) * t * (isB(v) ? UNTANKED : 1), k = d >= v.hp && !isB(v);
+          return s + Math.min(d, v.hp) * (v.k === 'lord' ? 2 : 1) + (k ? (v.k === 'lord' ? 1e6 : (KIND[v.k].p || 50) * 20) : 0) }, 0);
+        return S1.sort((a, b) => val(R1.find(L => L.includes(b))) - val(R1.find(L => L.includes(a))))[0] },
+      march: (l, foes) => { const w = foes.filter(f => f.k === 'lord' && G.U.includes(f) && f.hp < f.mx * .5 && dist(f.pos, l.pos) <= 9); return l.hp > l.mx * .6 && w.length ? w : undefined }, /* Regicide: hunt a wounded Lord nearby */
+    } },
+  h_oath: { rc: 'human', n: 'Oathkeeper', tag: 'Support · Control', role: 'Support', ult: 'oath',
+    t1: 'At the start of your turn, allies within 2 tiles of your Lord heal 1,600, more in mid and late game. Supply Lines bring 10 more food', un: 'Oath Line', ut: 'Kingsfall deals 30% less to enemies, but allies in the line heal 8,700 (11,400 in late game) and gain a 4,000 shield. You may aim at a line that holds only allies',
+    cn: 'Hallowed Banner', t2: 'Vow of Shelter reaches 3 tiles. Your warriors within 3 tiles of your Lord take 10% less damage from enemy warriors and Lords', good: 'Strong vs poke and long fights', bad: 'Weak vs Damnation and burst that kills before the heal',
+    hint: 'Kingsfall: Oath Line. Tap a line with enemies to strike it, or with allies to heal and shield them',
+    score: me => army(me).length >= 6 ? 1.5 : 0,
+    on: {
+      begin: (l, L) => { G.P[l.o].f += OATH_FOOD; if (!G.U.includes(l)) return; const r = topOn(l) ? 3 : 2; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= r && u.hp < u.mx) { const h = Math.min(Math.round(OATH_VOW * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } },
+      takeMul: (l, v) => topOn(l) && v !== l && G.U.includes(l) && SRC && SRC.k && !isB(SRC) && dist(v.pos, l.pos) <= 3 ? OATH_BAN : undefined, /* Hallowed Banner: warriors near the Lord, blows from units only */
+      spots: l => kfRays(l).filter(L => G.U.some(v => (foe(l, v) || (v.o === l.o && v !== l && !isB(v))) && L.includes(v.pos))).flat(),
+      ultCast: (l, k, hits, id) => { if (id !== 'hlord') return; oathLine(l, k, hits); return true },
+      bot: (l, S1, foes) => { const R1 = kfRays(l), t = tierOf('hlord', 'ult'), val = L => army(l.o).filter(a => a !== l && L.includes(a.pos)).reduce((s, a) => s + Math.min(15 * S * t, a.mx - a.hp) + (a.hp < a.mx * .6 ? 10 * S : 0), 0) + foes.filter(v => L.includes(v.pos)).reduce((s, v) => s + Math.min(v.hp, OATH_CUT * (15 * S + .15 * v.hp) * t * (isB(v) ? UNTANKED : 1)) * (v.k === 'lord' ? 1.5 : 1), 0);
+        const b = S1.map(k => [val(R1.find(L => L.includes(k))), k]).sort((a, c) => c[0] - a[0])[0]; return b && b[0] >= 8 * S ? b[1] : null },
+    } },
 });
 /* Siege Standard (Bastion Marshal capstone): the Lord hits structures x1.5, its warriors within 2 tiles x1.25 */
 const standard = u => { if (u.o < 0) return 1; const l = lordOf(u.o); if (clsOf(l)?.ult !== 'ram' || !topOn(l) || !G.U.includes(l)) return 1; return u === l ? 1.5 : !isB(u) && dist(u.pos, l.pos) <= 2 ? 1.25 : 1 };
+/* Crown Duelist: Lord damage x1.15; Riposte lifts the Lord's crit chance from 20% to 35% (a non-crit becomes a crit with chance 0.15 / 0.8).
+   attack() rolls the crit before hitMul runs and pushes the 'atk' event first, so the hook reads and upgrades that event (VFX shows it).
+   Regicide (capstone): x1.5 on an enemy Lord below half life; every Lord crit heals 2,000 through healCls (Gemini review: flat) */
+const DUEL_D = 1.15, DUEL_CRIT = .35, DUEL_PCT = .18, DUEL_STEP = 3, DUEL_HEAL = 5 * S;
+const duelEv = u => { const e = EV[EV.length - 1]; return e && e.t === 'atk' && e.u === u.id ? e : null };
+function duelHit(l, v) { const e = duelEv(l); let m = 1, c = !!e?.crit;
+  if (e && !c && Math.random() < (DUEL_CRIT - KIND.lord.cr) / (1 - KIND.lord.cr)) { e.crit = 1; c = true; m *= CRIT }
+  if (topOn(l)) { if (v.k === 'lord' && v.hp < v.mx * .5) m *= 1.5; if (c) healCls(l, DUEL_HEAL) }
+  return m }
+const duelPrey = me => G.U.filter(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6).length;
+/* Oathkeeper: Vow of Shelter heals 1,600 x the receiver's life tier; Oath Line strikes foes at 70% of Kingsfall and heals and shields allies in the line.
+   The shield goes on warriors only: a shield on the Lord would soak the Curse */
+const OATH_VOW = 4 * S, OATH_CUT = .7, OATH_SH = 10 * S, OATH_FOOD = 10, OATH_BAN = .9; /* Supply Lines +10 more food; Banner: Gemini's +200 armor has no warrior hook, so 10% less damage from units */
+function oathLine(l, k, hits) { const me = l.o, line = kfRays(l).find(L => L.includes(k)) || [], t = tierOf('hlord', 'ult');
+  for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; hurt(v, OATH_CUT * (15 * S + .15 * Math.max(0, v.hp)) * (l.x2 ? 2 : 1) * t * weak(l), me, 1) }
+  if (G.over !== null) return; let n = 0;
+  for (const a of army(me)) if (a !== l && line.includes(a.pos)) { n++; const h = Math.min(Math.round(15 * S * t), a.mx - a.hp); if (h > 0) { a.hp += h; ev('heal', { u: a.id, d: h }) } a.sh = Math.max(a.sh || 0, OATH_SH); ev('ward', { u: a.id }) }
+  if (n) say(`${name(l)} swore the oath over ${n} allies`) }
 /* === /ASC: human === */
 
 /* === ASC: demon === */

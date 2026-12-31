@@ -77,8 +77,9 @@ const lit = {
   buildMax: grab(buildSpots, /dist\(k, c\.pos\) <= (\d+)/, 'build max'),
   buildMin: grab(buildSpots, /dist\(k, c\.pos\) > (\d+)/, 'build min') + 1,
   chestStartD: grab(newGame, /dist\(k, h\) === (\d+) && !at\(k\)\); if \(f\.length\)/, 'chest start'),
-  chestNew: grab(seaPhase, /for \(let i = 0; i < (\d+) && free\.length/, 'chest new'),
-  chestCap: grab(seaPhase, /G\.chest\.length < (\d+)/, 'chest cap'),
+  /* 4-player map values (the 6-seat map uses the BIG branch) */
+  chestNew: grab(seaPhase, /for \(let i = 0; i < (?:\(BIG \? \d+ : )?(\d+)\)? && free\.length/, 'chest new'),
+  chestCap: grab(seaPhase, /G\.chest\.length < (?:\(BIG \? \d+ : )?(\d+)/, 'chest cap'),
   wildBounty: grab(reward, /v\.wild \? (\d+) :/, 'wild bounty'),
   throneCut: grab(weak, /darkTiles\(b\.pos\)\.has\(u\.pos\)\) \? ([\d.]+) :/, 'throne'),
   throneTiles: grab(darkTiles, /slice\(0, (\d+)\)/, 'throne tiles'),

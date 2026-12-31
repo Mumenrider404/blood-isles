@@ -83,7 +83,7 @@ const GOODS = {
   potion: { n: 'Blood Potion', cat: 'tools', p: 150, inv: 1, t: 'Your Lord heals 6,000' },
   /* relics: dear, game-changing tools (Patch 3.2) */
   gate: { n: 'Blood Gate Scroll', cat: 'relics', p: 600, inv: 1, t: 'Your Lord steps through a blood gate to any free tile beside one of your buildings. Ends her walk for the turn, she can still attack. Once every 3 rounds' },
-  raid: { n: 'Sky Raid', cat: 'relics', p: 500, inv: 1, t: 'Mark any tile on the map. At the start of your next turn bombs fall on every enemy within 2 tiles: 6,000, stronger in mid and late game. Lords and structures take half. Everyone sees the mark coming' },
+  raid: { n: 'Sky Raid', cat: 'relics', p: 500, inv: 1, t: 'Mark any tile on the map except a tower or Nexus. At the start of your next turn bombs fall on every enemy within 2 tiles: 6,000, stronger in mid and late game. Lords take half. Structures take nothing. Everyone sees the mark coming' },
   feather: { n: 'Phoenix Feather', cat: 'relics', p: 700, inv: 1, t: 'If your Lord dies, she rises again beside your Nexus with 30% life. Burns up when used. Useless once your Nexus has fallen. One per game' },
   dawn: { n: 'Second Dawn', cat: 'relics', p: 900, inv: 1, t: 'Your Lord gains one more ultimate this turn, whatever the roll. Late game only. One per game' },
 };
@@ -437,11 +437,12 @@ const bombSpots = () => { const l = lordOf(G.turn); return cur().inv.bomb && G.U
 /* relics */
 const gateSpots = () => { const p = cur(), l = lordOf(G.turn); if (!p.inv.gate || !l || !G.U.includes(l) || !G.roll || (p.gateR || 0) > G.round) return []; const S2 = new Set(); for (const b of mine(G.turn).filter(isB)) for (const k of NB[b.pos]) if (G.t[k] === LAND && !at(k)) S2.add(k); return [...S2] };
 function gate(k) { if (!gateSpots().includes(k)) return false; const p = cur(), l = lordOf(G.turn), from = l.pos; p.inv.gate--; p.gateR = G.round + GATE_CD; ev('fx', { k: 'gate', at: from, to: k, u: l.id, out: 1 }); ev('die', { u: l.id, ride: 1 }); l.pos = k; l.mv = 99; ev('spawn', { u: l.id }); ev('fx', { k: 'gate', at: k, from, u: l.id }); say(`${name(l)} stepped through a blood gate`); tripwire(l, [from, k]); return true }
-const raidSpots = () => { const p = cur(); return p.inv.raid && G.roll && !peace() && !G.raidT ? G.t.map((x, k) => k).filter(k => G.t[k] !== VOID) : [] };
+const raidSpots = () => { const p = cur(); return p.inv.raid && G.roll && !peace() && !G.raidT ? G.t.map((x, k) => k).filter(k => G.t[k] !== VOID && !raidNo(at(k))) : [] };
+const raidNo = v => !!v && (v.k === 'b_core' || !!KIND[v.k]?.tower); /* Sky Raid cannot be marked on a tower or a Nexus */
 function raid(k) { if (!raidSpots().includes(k)) return false; const p = cur(); p.inv.raid--; G.raidT = 1; (G.raids || (G.raids = [])).push({ k, o: G.turn }); ev('mark', { k, r: RAID_R, o: G.turn }); say(`${p.n} called a Sky Raid`); return true }
 function raids(me) { const L = (G.raids || []).filter(r => r.o === me); if (!L.length) return; G.raids = G.raids.filter(r => r.o !== me);
   for (const r of L) { ev('boom', { k: r.k, from: r.k, raid: 1 }); SRC = { pos: r.k }; const d = RAID * S * TIER.all.ult[phaseOf(G.round)];
-    for (const u of G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, r.k) <= RAID_R)) if (G.over === null && G.U.includes(u)) hurt(u, d * (u.k === 'lord' || isB(u) ? .5 : 1), me, 1); SRC = null } }
+    for (const u of G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && dist(u.pos, r.k) <= RAID_R)) if (G.over === null && G.U.includes(u)) hurt(u, d * (u.k === 'lord' ? .5 : 1), me, 1); SRC = null } }
 function dawn() { const p = cur(), l = lordOf(G.turn); if (!p.inv.dawn || !G.roll || phaseOf(G.round) < 2 || !l || !G.U.includes(l)) return false; p.inv.dawn--; G.xult = (G.xult || 0) + 1; ev('fx', { k: 'dawn', at: l.pos, u: l.id }); ev('big', { s: 'Second Dawn', d: `${p.n}'s Lord gains one more ultimate this turn` }); return true }
 /* a flooded unit is burned and washed to the nearest dry floor */
 function splash(u) {
@@ -490,7 +491,7 @@ function botStep() {
   if (!G.roll) return roll(); if (G.round > 1 && !moreWhy() && !army(me).some(u => u.mv && u.mv < 90) && (G.roll < 4 || G.roll % 6 >= 3)) return reroll();
   if (l.hp <= l.mx - 17 * S && drink()) return true;
   if (p.inv.gate && !core.gone && l.hp < l.mx * .45 && dist(l.pos, core.pos) > 5) { const k = gateSpots().filter(k => dist(k, core.pos) === 1)[0]; if (k !== undefined && gate(k)) return true } /* run home to the fountain */
-  if (p.inv.raid && raidSpots().length) { const val = k => G.U.filter(u => u.o >= 0 && u.o !== me && dist(u.pos, k) <= RAID_R).reduce((v, u) => v + (u.k === 'lord' ? 900 : isB(u) ? 150 : (KIND[u.k]?.p || 100) + 150), 0), C2 = G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u)).map(u => u.pos), bk = C2.sort((a, b) => val(b) - val(a))[0]; if (bk !== undefined && val(bk) >= 1100 && raid(bk)) return true }
+  if (p.inv.raid && raidSpots().length) { const val = k => G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && dist(u.pos, k) <= RAID_R).reduce((v, u) => v + (u.k === 'lord' ? 900 : (KIND[u.k]?.p || 100) + 150), 0), C2 = G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u)).map(u => u.pos).filter(k => raidSpots().includes(k)), bk = C2.sort((a, b) => val(b) - val(a))[0]; if (bk !== undefined && val(bk) >= 1100 && raid(bk)) return true }
   if (p.inv.dawn && G.roll && ultLeft() <= 0 && ultSpots(l).length && dawn()) return true;
   const foes = G.U.filter(u => u.o >= 0 && u.o !== me), lev = G.U.find(isLev);
   p.w = p.w && p.wr === G.round ? p.w : (p.wr = G.round, 1);

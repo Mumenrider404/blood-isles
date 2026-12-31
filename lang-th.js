@@ -112,7 +112,7 @@ I18N.pack = {
       bomb: { n: 'ถังดินระเบิด', t: 'ขว้างได้ 3 ช่อง ระเบิด 9,000 สี่ลูกล้มนักรบที่ถึกที่สุดได้ โดนฝ่ายตัวเองด้วย แต่ไม่โดนลอร์ดหรือเซราฟีน' },
       potion: { n: 'ยาเลือด', t: 'ลอร์ดฮีล 6,000' },
       gate: { n: 'คัมภีร์ประตูโลหิต', t: 'ลอร์ดก้าวผ่านประตูโลหิตไปช่องว่างใดก็ได้ข้างสิ่งก่อสร้างของคุณ จบการเดินเทิร์นนั้นแต่ยังโจมตีได้ ใช้ได้ทุก 3 รอบ' },
-      raid: { n: 'การโจมตีทางอากาศ', t: 'ปักเป้าช่องไหนก็ได้ในแมพ พอเริ่มเทิร์นถัดไปของคุณ ระเบิดตกใส่ศัตรูทุกตัวใน 2 ช่อง 6,000 แรงขึ้นกลางเกมและเลทเกม ลอร์ดและสิ่งก่อสร้างโดนครึ่งเดียว ทุกคนเห็นเป้าล่วงหน้า' },
+      raid: { n: 'การโจมตีทางอากาศ', t: 'ปักเป้าช่องไหนก็ได้ในแมพ ยกเว้นช่องป้อมหรือเน็กซัส พอเริ่มเทิร์นถัดไปของคุณ ระเบิดตกใส่ศัตรูทุกตัวใน 2 ช่อง 6,000 แรงขึ้นกลางเกมและเลทเกม ลอร์ดโดนครึ่งเดียว สิ่งก่อสร้างไม่โดน ทุกคนเห็นเป้าล่วงหน้า' },
       feather: { n: 'ขนนกฟีนิกซ์', t: 'ถ้าลอร์ดตาย จะฟื้นข้างเน็กซัสด้วยเลือด 30% ขนนกไหม้หายเมื่อใช้ ใช้ไม่ได้ถ้าเน็กซัสแตกแล้ว ชิ้นเดียวต่อเกม' },
       dawn: { n: 'รุ่งอรุณครั้งที่สอง', t: 'ลอร์ดได้อัลติเพิ่ม 1 ครั้งในเทิร์นนี้ ไม่ว่าทอยได้เท่าไหร่ เฉพาะเลทเกม ชิ้นเดียวต่อเกม' },
     },
@@ -182,7 +182,7 @@ I18N.pack = {
     'Your Lord cannot use it now': 'ลอร์ดใช้ตอนนี้ไม่ได้', 'One Sky Raid a turn': 'การโจมตีทางอากาศได้เทิร์นละครั้ง', 'No free tile beside your buildings': 'ไม่มีช่องว่างข้างสิ่งก่อสร้างของคุณ',
     'The Phoenix Feather works by itself: if your Lord dies, she rises beside your Nexus': 'ขนนกฟีนิกซ์ทำงานเอง: ถ้าลอร์ดตาย จะฟื้นข้างเน็กซัส',
     'Tap a lit tile beside one of your buildings. Your Lord steps through the blood gate': 'แตะช่องที่สว่างข้างสิ่งก่อสร้างของคุณ ลอร์ดจะก้าวผ่านประตูโลหิต',
-    'Tap any tile. Bombs fall within 2 tiles of it at the start of your next turn': 'แตะช่องไหนก็ได้ ระเบิดจะตกในรัศมี 2 ช่องตอนเริ่มเทิร์นถัดไปของคุณ',
+    'Tap any tile but a tower or Nexus. Bombs fall within 2 tiles of it at the start of your next turn. Structures take no damage': 'แตะช่องไหนก็ได้ ยกเว้นป้อมหรือเน็กซัส ระเบิดจะตกในรัศมี 2 ช่องตอนเริ่มเทิร์นถัดไปของคุณ สิ่งก่อสร้างไม่โดน',
     'Every Nexus bleeds 6% of its life each round. A Lord whose Nexus has fallen bleeds instead, a little more every round': 'เน็กซัสทุกแห่งเสียเลือด 6% ทุกรอบ ลอร์ดที่เน็กซัสแตกแล้วจะเสียเลือดแทน และหนักขึ้นทุกรอบ',
     'The Nexus is shattered. Everything they built dies with it': 'เน็กซัสแตกสลาย ทุกสิ่งที่สร้างไว้พังไปด้วย',
     /* floating texts and tags */
@@ -244,7 +244,7 @@ I18N.pack = {
     'Tap your unit, then a teal tile to move or a red target to attack. With a mouse, drag a box to command several units. Press A or All for the whole warband.': 'แตะยูนิตของคุณ แล้วแตะช่องสีฟ้าเพื่อเดิน หรือเป้าสีแดงเพื่อโจมตี ถ้าใช้เมาส์ ลากกรอบเพื่อสั่งหลายยูนิต กด A หรือ "ทุกตัว" เพื่อเลือกทั้งกองทัพ',
     'Drag with the right button or use the arrow keys to move the camera. On a touch screen, drag with one finger.': 'ลากด้วยปุ่มขวาหรือใช้ปุ่มลูกศรเพื่อเลื่อนกล้อง บนจอสัมผัส ลากด้วยนิ้วเดียว',
     'From round 20 the Curse makes every Nexus bleed 6% of its life each round. A Lord whose Nexus has fallen bleeds instead: 10% of her life, then 5% more every round.': 'ตั้งแต่รอบที่ 20 คำสาปทำให้เน็กซัสทุกแห่งเสียเลือด 6% ของพลังชีวิตทุกรอบ ลอร์ดที่เน็กซัสแตกไปแล้วจะเสียเลือดแทน เริ่ม 10% แล้วเพิ่มอีก 5% ทุกรอบ',
-    'Relics, in the Shop: Blood Gate Scroll (600) sends your Lord to any free tile beside one of your buildings, once every 3 rounds. Sky Raid (500) marks any tile; at the start of your next turn every enemy within 2 tiles takes 6,000 (more in mid and late game, half on Lords and structures). Phoenix Feather (700) raises your Lord once beside your Nexus with 30% life. Second Dawn (900, late game) gives one more ultimate this turn. Feather and Dawn: one each a game.': 'ของวิเศษในร้าน: คัมภีร์ประตูโลหิต (600) ส่งลอร์ดไปช่องว่างข้างสิ่งก่อสร้างของคุณ ใช้ได้ทุก 3 รอบ การโจมตีทางอากาศ (500) ปักเป้าช่องไหนก็ได้ พอเริ่มเทิร์นถัดไปศัตรูทุกตัวใน 2 ช่องโดน 6,000 (แรงขึ้นกลางเกมและเลทเกม ลอร์ดและสิ่งก่อสร้างโดนครึ่งเดียว) ขนนกฟีนิกซ์ (700) ชุบลอร์ดหนึ่งครั้งข้างเน็กซัสด้วยเลือด 30% รุ่งอรุณครั้งที่สอง (900 เลทเกม) ให้อัลติเพิ่ม 1 ครั้งในเทิร์นนั้น ขนนกและรุ่งอรุณได้อย่างละชิ้นต่อเกม',
+    'Relics, in the Shop: Blood Gate Scroll (600) sends your Lord to any free tile beside one of your buildings, once every 3 rounds. Sky Raid (500) marks any tile except a tower or Nexus; at the start of your next turn every enemy within 2 tiles takes 6,000 (more in mid and late game, half on Lords, none on structures). Phoenix Feather (700) raises your Lord once beside your Nexus with 30% life. Second Dawn (900, late game) gives one more ultimate this turn. Feather and Dawn: one each a game.': 'ของวิเศษในร้าน: คัมภีร์ประตูโลหิต (600) ส่งลอร์ดไปช่องว่างข้างสิ่งก่อสร้างของคุณ ใช้ได้ทุก 3 รอบ การโจมตีทางอากาศ (500) ปักเป้าช่องไหนก็ได้ ยกเว้นช่องป้อมหรือเน็กซัส พอเริ่มเทิร์นถัดไปศัตรูทุกตัวใน 2 ช่องโดน 6,000 (แรงขึ้นกลางเกมและเลทเกม ลอร์ดโดนครึ่งเดียว สิ่งก่อสร้างไม่โดน) ขนนกฟีนิกซ์ (700) ชุบลอร์ดหนึ่งครั้งข้างเน็กซัสด้วยเลือด 30% รุ่งอรุณครั้งที่สอง (900 เลทเกม) ให้อัลติเพิ่ม 1 ครั้งในเทิร์นนั้น ขนนกและรุ่งอรุณได้อย่างละชิ้นต่อเกม',
   },
   re: [
     [/^Last Stand: shield ([\d,]+), (\d+) rounds? left$/, 'ยืนหยัดครั้งสุดท้าย: โล่ $1 เหลือ $2 รอบ'],

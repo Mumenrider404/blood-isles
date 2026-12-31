@@ -102,42 +102,45 @@ V3.ultX.glord = guard((e, v) => skullVessel(e, v));
 const PS = { g_siege: { c: C, c2: AMB, dim: '#060a04' }, g_assassin: { c: RED, c2: C, dim: '#0a0204' }, g_support: { c: AMB, c2: C, dim: '#0a0702' } };
 const rise = async (e, v, P, { d = 15, ms = 2400 } = {}) => { const at = e.at ?? e.from; if (v) v.act = 1; K.dim(P.dim, .62, 360); gradeTo(.82, 500); if (!bot()) await look(at, d, 300); const [x, y, z] = xyz(at);
   floorEm(e.path, x, y, z, P.c, ms); sigil(x, y, z, P.c2, ms * .6, 3.4); K.pillar(x, y, z, P.c, 9, 700); sfx('ultrise', { g: 1.1 }); sfx('gong', { at, r: .55, g: .7 }); lightAt(P.c, x, y + 3, z); lightTo(8, 400); return [x, y, z] };
-const crown = async (e, v, P, [x, y, z], big = 1) => { const tall = v?.tall || 2.4; crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, 1.5 + .3 * big); K.shock(x, y, z, P.c, 2.6 * big, 600); K.rays(x, y + 1, z, P.c2, 4 + 2 * big, 600); flashKick(1.2 + .25 * big); K.flash(P.c, .22 * big, 360); sfx('ulthit', { at: e.at ?? e.from, g: .6, r: 1.2 });
+/* the path look (ascskin-ghost.js): hidden while a show builds, built and materialized on its flash, made visible again at the end */
+const beat = (e, v, k) => { try { V3.ascSkin?.[e.path]?.beat?.(e, v, k) } catch (err) { console.error(err) } };
+const shown = f => async (e, v) => { beat(e, v, 'pre'); try { return await f(e, v) } finally { beat(e, v, 'end') } };
+const crown = async (e, v, P, [x, y, z], big = 1) => { const tall = v?.tall || 2.4; beat(e, v, big < 1 ? 'top' : 'pick'); crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, 1.5 + .3 * big); K.shock(x, y, z, P.c, 2.6 * big, 600); K.rays(x, y + 1, z, P.c2, 4 + 2 * big, 600); flashKick(1.2 + .25 * big); K.flash(P.c, .22 * big, 360); sfx('ulthit', { at: e.at ?? e.from, g: .6, r: 1.2 });
   await hold(500); finish(500); K.release(); if (v) v.act = 0 };
 
 V3.ascFx = Object.assign(V3.ascFx || {}, {
   g_siege: {
     /* Iron-Skin Yantra: geometric marks glow over his skin, takian pillars of light rise round him, then crack and sink */
-    pick: guard(async (e, v) => { const P = PS.g_siege, at = await rise(e, v, P), [x, y, z] = at, tall = v?.tall || 2.4;
+    pick: shown(guard(async (e, v) => { const P = PS.g_siege, at = await rise(e, v, P), [x, y, z] = at, tall = v?.tall || 2.4;
       for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; later(i * 90, () => { column(x + Math.cos(a) * 1.6, y, z + Math.sin(a) * 1.6, i % 2 ? P.c : P.c2, .28, 2.6, 1400, { spin: 2, o: .7 }); K.debris(x + Math.cos(a) * 1.6, y, z + Math.sin(a) * 1.6, 3, '#4a3a28', 2) }) }
-      sfx('crumble', { at: e.at, r: .5, g: 1 }); await hold(700); if (v) talis(v.u, P.c2, 1300); K.quake(.5, 500); await hold(700); await crown(e, v, P, at) }),
+      sfx('crumble', { at: e.at, r: .5, g: 1 }); await hold(700); if (v) talis(v.u, P.c2, 1300); K.quake(.5, 500); await hold(700); await crown(e, v, P, at) })),
     /* Grave-Soil Sabotage: the ground splits in a ring, wax-yellow light leaks out */
-    top: guard(async (e, v) => { const P = PS.g_siege, at = await rise(e, v, P, { ms: 1700 }), [x, y, z] = at;
-      K.wall(x, y, z, '#5a4a2a', 3, .8, 900); K.shock(x, y, z, P.c2, 3.4, 900); smoke(x, y, z, 6, '#4a3e28'); K.quake(.6, 600); sfx('boom', { at: e.at, r: .5, g: .9 }); await hold(800); await crown(e, v, P, at, .8) }),
+    top: shown(guard(async (e, v) => { const P = PS.g_siege, at = await rise(e, v, P, { ms: 1700 }), [x, y, z] = at;
+      K.wall(x, y, z, '#5a4a2a', 3, .8, 900); K.shock(x, y, z, P.c2, 3.4, 900); smoke(x, y, z, 6, '#4a3e28'); K.quake(.6, 600); sfx('boom', { at: e.at, r: .5, g: .9 }); await hold(800); await crown(e, v, P, at, .8) })),
     /* Foundation-Curse Ritual: the race ult, plus pillars of wax-light under every enemy building in the ring */
     ult: guard((e, v) => skullVessel(e, v, { hex: 1 })),
     abort,
   },
   g_assassin: {
     /* Soul-Seering Candle: the candle flame on the skull turns green and tall, a red eye opens over him */
-    pick: guard(async (e, v) => { const P = PS.g_assassin, at = await rise(e, v, P), [x, y, z] = at, sk = skullAt(v, x, y, z);
+    pick: shown(guard(async (e, v) => { const P = PS.g_assassin, at = await rise(e, v, P), [x, y, z] = at, sk = skullAt(v, x, y, z);
       glow(sk[0], sk[1] + .3, sk[2], C, 1.2, 2000, 8); later(200, () => column(sk[0], sk[1], sk[2], C, .12, 1.6, 1500, { spin: 6, o: .8 })); sfx('fire', { at: e.at, r: 1.4, g: .6 });
-      await hold(800); ghosts(x, y, z, C, 10, 1300, { inward: 1, r1: 2.6 }); sfx('arcane', { at: e.at, r: .8, g: 1 }); await hold(700); await crown(e, v, P, at) }),
+      await hold(800); ghosts(x, y, z, C, 10, 1300, { inward: 1, r1: 2.6 }); sfx('arcane', { at: e.at, r: .8, g: 1 }); await hold(700); await crown(e, v, P, at) })),
     /* Blood-Fed Vessel: red embers stream into the skull */
-    top: guard(async (e, v) => { const P = PS.g_assassin, at = await rise(e, v, P, { ms: 1700 }), [x, y, z] = at, sk = skullAt(v, x, y, z);
-      for (let i = 0; i < (R ? 2 : 6); i++) { const a = i / 6 * TAU; later(i * 80, () => comet([x + Math.cos(a) * 2.4, y + .6, z + Math.sin(a) * 2.4], sk, RED, 420, 1.4, .6)) } sfx('fleshbig', { at: e.at, r: .8, g: .7 }); await hold(800); await crown(e, v, P, at, .8) }),
+    top: shown(guard(async (e, v) => { const P = PS.g_assassin, at = await rise(e, v, P, { ms: 1700 }), [x, y, z] = at, sk = skullAt(v, x, y, z);
+      for (let i = 0; i < (R ? 2 : 6); i++) { const a = i / 6 * TAU; later(i * 80, () => comet([x + Math.cos(a) * 2.4, y + .6, z + Math.sin(a) * 2.4], sk, RED, 420, 1.4, .6)) } sfx('fleshbig', { at: e.at, r: .8, g: .7 }); await hold(800); await crown(e, v, P, at, .8) })),
     /* Maw of the Skull-Vessel: the spirits drag the enemy in instead of driving them out */
     ult: guard((e, v) => skullVessel(e, v, { maw: 1 })),
     abort,
   },
   g_support: {
     /* Sacred-Thread Perimeter: a ring of raw thread lifts and glows round his allies */
-    pick: guard(async (e, v) => { const P = PS.g_support, at = await rise(e, v, P), [x, y, z] = at;
+    pick: shown(guard(async (e, v) => { const P = PS.g_support, at = await rise(e, v, P), [x, y, z] = at;
       ring(x, y + .5, z, '#f0e6cc', 3.2, 1600); later(300, () => ring(x, y + .9, z, P.c, 2.8, 1400)); lanterns(x, y, z, 1.8, 1800); sfx('coin', { at: e.at, r: 1.2, g: .6 });
-      await hold(800); pals(owner(e), e.at, 2).forEach(u => talis(u, P.c)); await hold(700); await crown(e, v, P, at) }),
+      await hold(800); pals(owner(e), e.at, 2).forEach(u => talis(u, P.c)); await hold(700); await crown(e, v, P, at) })),
     /* Soul-Jar Binding: the clay pot opens and a soul swirls into it */
-    top: guard(async (e, v) => { const P = PS.g_support, at = await rise(e, v, P, { ms: 1700 }), [x, y, z] = at, pot = potAt(v, x, y, z);
-      ghosts(pot[0], pot[1], pot[2], C, 8, 1200, { inward: 1, r1: 2.2, h: 1, s: .6 }); smoke(pot[0], pot[1], pot[2], 4); sfx('arcane', { at: e.at, r: 1, g: .8 }); await hold(900); await crown(e, v, P, at, .8) }),
+    top: shown(guard(async (e, v) => { const P = PS.g_support, at = await rise(e, v, P, { ms: 1700 }), [x, y, z] = at, pot = potAt(v, x, y, z);
+      ghosts(pot[0], pot[1], pot[2], C, 8, 1200, { inward: 1, r1: 2.2, h: 1, s: .6 }); smoke(pot[0], pot[1], pot[2], 4); sfx('arcane', { at: e.at, r: 1, g: .8 }); await hold(900); await crown(e, v, P, at, .8) })),
     /* Spirit-Lantern Procession: the race ult, plus a lantern procession that heals allies in the ring */
     ult: guard((e, v) => skullVessel(e, v, { lantern: 1 })),
     abort,

@@ -37,7 +37,7 @@ clear([L0]); G.roll = 6; G.ults = 0; L0.at = 0; [T1] = setupLine('b_core', 4); T
 ult(L0, T1.pos); eq('Ram Line on Nexus: half, never more than 50% uncut', h - T1.hp, Math.round(((6000 + .15 * 48000) * 1.45 + .05 * 48000) * .5));
 /* plain Kingsfall on a tower keeps the 70% cut */
 newGame([{ n: 'H', rc: 'human' }, { n: 'B', rc: 'beast' }]); G.round = 8; G.turn = 0; phaseTurn(); L0 = lordOf(0); clear([L0]); G.roll = 6; G.ults = 0; L0.at = 0; [T1] = setupLine('b_tw_a', 4);
-h = T1.hp; ult(L0, T1.pos); eq('plain Kingsfall on tower cut to 30%', h - T1.hp, Math.round((6000 + .15 * 24000) * 1.45 * .3));
+h = T1.hp; tr('Patch 4.0: plain Kingsfall never targets a tower', !ultSpots(L0).includes(T1.pos) && !ult(L0, T1.pos) && h === T1.hp);
 /* Last Stand still cuts 40% under Ram Line */
 newGame([{ n: 'H', rc: 'human' }, { n: 'B', rc: 'beast' }]); G.round = 8; G.turn = 0; phaseTurn(); ascend(0, 'h_bastion'); L0 = lordOf(0); clear([L0]); G.roll = 6; G.ults = 0; L0.at = 0; [T1] = setupLine('b_tw_a', 4);
 T1.hp = 9000; T1.forted = 1; T1.fort = { t: 3, sh: 0 }; h = T1.hp; ult(L0, T1.pos); eq('Ram Line vs Last Stand x0.6', h - T1.hp, Math.round(((6000 + .15 * 9000) * 1.45 + 2400) * .6));
@@ -49,7 +49,7 @@ G.roll = 6; L0.at = 0; L0.mv = 0; const T2 = add('b_tw_a', 1, land().find(k => d
 eq('Lord hits a tower x1.5 at round 16 (tanked: Lord is in range)', h - T2.hp, Math.round(KIND.lord.d * tierOf('hlord', 'd', 2) * 1.5));
 
 /* ---------- Soul Reaper ---------- */
-newGame([{ n: 'D', rc: 'demon' }, { n: 'H', rc: 'human' }]); G.round = 8; G.turn = 0; phaseTurn(); ascend(0, 'd_reaper'); const D0 = lordOf(0), HL = lordOf(1); clear([D0, HL]);
+newGame([{ n: 'D', rc: 'demon' }, { n: 'H', rc: 'human' }]); G.round = 8; G.turn = 0; phaseTurn(); ascend(0, 'd_reaper'); const D0 = lordOf(0), HL = lordOf(1); clear([D0, HL]); D0.dst = -99; /* Patch 4.0 Damnation stacks (feast, Hell) kept out of the Souls numbers */
 HL.pos = land().find(k => dist(k, D0.pos) >= 9);
 const e4 = add('h_carry', 1, land().find(k => dist(k, D0.pos) === 4)); G.roll = 6; G.ults = 0; D0.at = 0;
 tr('Damnation reaches 4', ultSpots(D0).includes(e4.pos)); clear([D0, HL]);

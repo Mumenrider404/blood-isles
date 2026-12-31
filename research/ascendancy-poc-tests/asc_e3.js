@@ -23,7 +23,7 @@ e3tr('Quake boom fx on structures', EV.filter(e => e.t === 'boom' && e.quake).le
 G.round = 5; e3ready(ZL); e3t = TW.hp; e3n = HC.hp; ult(ZL, TW.pos); e3eq('Quake early on tower 6,600', e3t - TW.hp, 6600); e3eq('Quake early on Nexus 3,300', e3n - HC.hp, 3300);
 G.round = 16; TW.hp = TW.mx; HC.hp = HC.mx; delete TW.fort; delete HC.fort; TW.forted = HC.forted = 1; e3ready(ZL); e3t = TW.hp; e3n = HC.hp; ult(ZL, TW.pos); e3eq('Quake late on tower 12,600', e3t - TW.hp, 12600); e3eq('Quake late on Nexus 6,300', e3n - HC.hp, 6300);
 TW.hp = 9000; TW.forted = 1; TW.fort = { t: 3, sh: 0 }; e3ready(ZL); e3t = TW.hp; ult(ZL, TW.pos); e3eq('Quake vs Last Stand x0.6 (late)', e3t - TW.hp, Math.round(12600 * .6));
-G.round = 9; e3keep([ZL, HL]); const zw = add('h_carry', 1, e3near(ZL.pos, 2)); e3ready(ZL); ult(ZL, zw.pos); e3tr('Quake still eats warriors', !G.U.includes(zw));
+G.round = 9; e3keep([ZL, HL]); const zw = add('h_carry', 1, e3near(ZL.pos, 2)); e3ready(ZL); ult(ZL, zw.pos); e3tr('Patch 4.0: Quake rides on Primeval Age, nothing is eaten', G.U.includes(zw) && !!G.prime);
 [ZL, HL, ZC, HC] = e3game('dino', 'human', 'z_titan'); e3keep([ZL, HL, HC]); HL.pos = e3land().find(k => dist(k, HC.pos) >= 10); ZL.pos = e3by(HC, 2);
 e3h = ZL.hp; towers(1); e3eq('Nexus shot mid on Titan: full 4,500 true', e3h - ZL.hp, 4500);
 G.round = 16; phaseTurn(); e3h = ZL.hp; towers(1); e3eq('Nexus shot late on Titan: 6,000 x 0.75 = 4,500', e3h - ZL.hp, 4500);

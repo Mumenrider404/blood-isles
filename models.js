@@ -18,23 +18,23 @@ const METAL = { '#6d7178': [.9, .4, 0], '#c9983c': [.95, .4, 0], '#7d5a24': [.95
 const NOISE = `float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float nn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float ff(vec3 p){return nn(p)*.5+nn(p*2.1)*.3+nn(p*4.7)*.2;}
 vec3 bump(vec3 N,float h){vec3 a=dFdx(vViewPosition),b=dFdy(vViewPosition),q1=cross(b,N),q2=cross(N,a);float d=dot(a,q1);vec3 g=sign(d)*(dFdx(h)*q1+dFdy(h)*q2);return normalize(abs(d)*N+g);}`;
-M.time = { value: 0 };
+M.time = { value: 0 }; M.pre = { value: 0 };
 /* pose: arm pivots per kind [shoulder x, hand x, lowest arm y, shoulder y, hip y, forward z, forward y] */
 const LP = [.2, .29, .82, 1.44, 1, 9, 0], PK = { lord: LP, dlord: LP, blord: LP, mlord: LP, exec: [.3, .4, .1, 1.44, 1, 9, 0], acolyte: [.17, .23, .9, 1.34, .95, .24, .75], necro: [.17, .31, .04, 1.46, 1, 9, 0], golem: [.38, .46, .1, 1.55, 1, 9, 0], hound: [9, 9, 9, 9, .3, 9, 0], harpy: [.12, .19, .84, 1.26, .84, .2, .8], minotaur: [.4, .47, .12, 1.68, 1.1, 9, 0], sword: [.18, .25, .86, 1.34, .95, .25, .7], gunner: [9, 9, 9, 9, .95, 9, 0], knight: [.3, .37, .1, 1.38, .98, .3, .1], imp: [.14, .27, .52, .84, .52, .27, .2], gargoyle: [.25, .32, .66, 1.12, .7, .33, .3], wolf: [.26, .36, .42, 1.4, .92, 9, 0], vampire: [.16, .2, 1.05, 1.46, .98, .18, 1], banshee: [.12, .2, .74, 1.42, 1, .2, 1.1], baron: [.4, .47, .12, 1.68, 1.1, 9, 0], lev: [9, 9, 9, 9, .7, 9, 0], hlord: LP, alord: LP, mlord: LP, h_sup: LP, h_mid: LP, h_carry: LP, h_tank: [.3, .4, .5, 1.44, 1, 9, 0], m_sup: LP, m_mid: LP, m_carry: LP, d_sup: LP, d_carry: LP, a_sup: LP, a_carry: LP, h_jung: [9, 9, 9, 1.44, 1, 9, 0], a_mid: [9, 9, 9, 1.44, 1, 9, 0], a_jung: [9, 9, 9, 1.44, .6, 9, 0], m_jung: [9, 9, 9, 1.44, 1, 9, 0], a_tank: [.36, .5, .3, 1.5, 1, 9, 0], d_mid: [.36, .45, .5, 1.3, .7, 9, 0] };
-const POSE = `uniform vec4 uP,uK;uniform vec4 uQ;uniform vec2 uF;
+const POSE = `uniform vec4 uP,uK;uniform vec4 uQ;uniform vec2 uF;uniform float uS;
 vec3 rx(vec3 p,float a,float y,float z){float s=sin(a),k=cos(a);p.y-=y;p.z-=z;p.yz=vec2(k*p.y-s*p.z,s*p.y+k*p.z);p.y+=y;p.z+=z;return p;}
-vec3 posed(vec3 p,vec3 o,float n){float ax=abs(o.x),T=mix(uK.y,uK.x,smoothstep(uK.z+.1,uK.w,o.y)),w=smoothstep(T,T+.09,ax)*smoothstep(uK.z-.12,uK.z,o.y)*smoothstep(-.17,-.05,o.z);
+vec3 posed(vec3 p,vec3 o,float n){if(uS>0.){float ph=modelMatrix[3].x*1.7+modelMatrix[3].z*2.3,t=uT+ph,sx=sign(o.x),fw=smoothstep(.26,.33,abs(o.x)),py=o.y>.85?1.1:.5,fa=sin(t*3.+(o.y>.85?0.:1.6))*.42*sx*fw,fs=sin(fa),fk=cos(fa);vec2 c=vec2(.25*sx,py);p.xy-=c*fw;p.xy=mix(p.xy,vec2(fk*p.x-fs*p.y,fs*p.x+fk*p.y),fw);p.xy+=c*fw;float jw=smoothstep(.42,.5,o.z)*step(o.y,1.79)*step(1.45,o.y)*(1.-fw),ja=(sin(t*1.3)*.5+.5)*.22*jw;p=rx(p,ja,1.77*n,.4*n);p.x+=n*sin(o.y*2.6-t*2.2)*(.05+.12*(1.-smoothstep(0.,.9,o.y)));p.z+=n*sin(o.y*2.-t*2.2)*.03;p.y+=n*sin(t*1.4)*.05;}float ax=abs(o.x),T=mix(uK.y,uK.x,smoothstep(uK.z+.1,uK.w,o.y)),w=smoothstep(T,T+.09,ax)*smoothstep(uK.z-.12,uK.z,o.y)*smoothstep(-.17,-.05,o.z);
 w=max(w,smoothstep(uQ.z,uQ.z+.08,o.z)*smoothstep(.09,.16,ax)*smoothstep(uQ.w-.1,uQ.w,o.y));w=max(w,uQ.y);float wg=uF.y*step(o.z,-.1)*smoothstep(.1,.34,ax)*step(.45,o.y);w*=1.-step(.01,wg);
 p=rx(p,-w*(o.x<0.?uP.x:uP.y),uK.w*n,0.);if(wg>0.){float a=uF.x*sign(o.x)*wg,s=sin(a),k=cos(a);vec2 c=vec2(.1*sign(o.x),1.12)*n;p.xy-=c;p.xy=vec2(k*p.x-s*p.y,s*p.x+k*p.y)+c;}
 float h=max(max(smoothstep(uQ.x-.08,uQ.x+.4,o.y),w),wg);float a=uP.w*h,s=sin(a),k=cos(a);p.xz=vec2(k*p.x+s*p.z,-s*p.x+k*p.z);return rx(p,uP.z*h,uQ.x*n,0.);}`;
-const unis = (k, all, p) => { const K = PK[k] || PK.lev; return { uP: p.P, uF: p.F, uK: { value: new T.Vector4(K[0], K[1], K[2], K[3]) }, uQ: { value: new T.Vector4(K[4], all, K[5], K[6]) } } };
+const unis = (k, all, p) => { const K = PK[k] || PK.lev; return { uP: p.P, uF: p.F, uK: { value: new T.Vector4(K[0], K[1], K[2], K[3]) }, uQ: { value: new T.Vector4(K[4], all, K[5], K[6]) }, uS: { value: K[7] || 0 } } };
 const newPose = k => ({ k, P: { value: new T.Vector4(0, 0, 0, 0) }, F: { value: new T.Vector2(0, k === 'gargoyle' || k === 'harpy' ? 1 : 0) } }), ZERO = unis('lev', 0, newPose('lev'));
 const inject = (m, team, ground, P) => { m.extensions = { derivatives: true }; m.onBeforeCompile = s => {
-  s.uniforms.uT = M.time; if (!ground) Object.assign(s.uniforms, P || ZERO); s.uniforms.uTeam = { value: new T.Color(team).convertSRGBToLinear() };
+  s.uniforms.uT = M.time; s.uniforms.uPre = M.pre; if (!ground) Object.assign(s.uniforms, P || ZERO); s.uniforms.uTeam = { value: new T.Color(team).convertSRGBToLinear() };
   s.vertexShader = 'attribute vec3 aM;varying vec3 vM,vO,vW;uniform float uT;\n' + (ground ? '' : POSE + '\n') + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + (ground ? '' : '\nobjectNormal=posed(objectNormal,position,0.);')).replace('#include <begin_vertex>', `#include <begin_vertex>
 vM=aM;vO=position;${ground ? '' : 'transformed=posed(transformed,position,1.);'}vW=(modelMatrix*vec4(position,1.)).xyz;${ground ? '' : 'float ph=modelMatrix[3].x*1.7+modelMatrix[3].z*2.3,yy=max(position.y,0.);transformed.x+=sin(uT*1.1+ph)*.0022*yy*yy;transformed.z+=sin(uT*1.6+ph)*.0018*yy*yy;transformed+=objectNormal*(sin(uT*1.6+ph)*.5+.5)*.008*smoothstep(1.,1.35,yy)*(1.-smoothstep(1.45,1.6,yy));if(aM.z>.5)transformed.z-=sin(uT*2.1+position.x*7.+position.y*4.+ph)*.035*max(0.,1.1-yy);'}`);
-  s.fragmentShader = 'varying vec3 vM,vO,vW;uniform vec3 uTeam;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n#define FL ' + (ground ? 1 : 0)).replace('void main() {', NOISE + '\nvoid main() {')
-    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (ground ? `float up=smoothstep(.35,.6,vW.y)*step(vW.y,.47);float g1=ff(vW*1.3),g2=ff(vW*5.),cr=abs(nn(vW*3.2+nn(vW*7.)*.6)-.5);diffuseColor.rgb*=.45+g2*1.1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.018,.007)*(1.+g2),up*smoothstep(.5,.66,g1));diffuseColor.rgb*=mix(1.,smoothstep(0.,.05,cr)*.75+.25,up);float bl=up*smoothstep(.68,.74,ff(vW*.9+31.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.002,.001),bl);` : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(uTeam+.03)*2.3,vM.z);diffuseColor.rgb*=.4+.6*ff(vO*30.);'))
+  s.fragmentShader = 'varying vec3 vM,vO,vW;uniform vec3 uTeam;uniform float uPre;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n#define FL ' + (ground ? 1 : 0)).replace('void main() {', NOISE + '\nvoid main() {')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (ground ? `float up=smoothstep(.35,.6,vW.y)*step(vW.y,.47);float g1=ff(vW*1.3),g2=ff(vW*5.),cr=abs(nn(vW*3.2+nn(vW*7.)*.6)-.5);diffuseColor.rgb*=.45+g2*1.1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.018,.007)*(1.+g2),up*smoothstep(.5,.66,g1));diffuseColor.rgb*=mix(1.,smoothstep(0.,.05,cr)*.75+.25,up);float bl=up*smoothstep(.68,.74,ff(vW*.9+31.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.002,.001),bl*(1.-uPre));float ms=smoothstep(.38,.62,ff(vW*.55+7.))*up;diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*vec3(.62,.92,.5),vec3(.05,.13,.035)*(.6+g2*.8),ms*.85+bl*.6),uPre);` : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(uTeam+.03)*2.3,vM.z);diffuseColor.rgb*=.4+.6*ff(vO*30.);'))
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vM.y+.06+(ff(vO*27.)-.5)*.25' + (ground ? '-bl*.55' : '') + ',.2,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.x;')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bump(normal,' + (ground ? '(ff(vW*4.5)*(1.-smoothstep(.2,.9,length(fwidth(vW))*4.5))+ff(vW*13.)*.35*(1.-smoothstep(.15,.6,length(fwidth(vW))*13.)))*.075*(1.-vM.x*.75)' : '(ff(vO*48.)*.0045*(1.-smoothstep(.15,.6,length(fwidth(vO))*48.))+ff(vO*15.)*.008*(1.-smoothstep(.2,.8,length(fwidth(vO))*15.)))') + ');')
     .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', (ground ? '' : 'float rm=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=mix(vec3(.09,.13,.2),vec3(.3,.05,.02),smoothstep(-.4,.6,normal.x))*rm*.28;') + 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );')
@@ -46,6 +46,7 @@ const STONE = '#5a5560', ROCK = '#3b3640', MOSS = '#4c5a3a', HAY = '#c49a3e';
 const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 6.283, i));
 const flag = (c, x, y, z) => [['c', [.02, .02, .5, 5], WOOD, [x, y, z]], ['b', [.26, .15, .02], c, [x + .14, y + .17, z]]];
 const tower = glow => c => [[['c', [.44, .52, .18, 8], STONE, [0, .09, 0]], ['c', [.24, .3, 1.0, 8], '#5a5560', [0, .68, 0]], ['c', [.34, .3, .14, 8], STONE, [0, 1.22, 0]], ...ring(6, a => ['b', [.1, .14, .1], STONE, [Math.cos(a) * .28, 1.36, Math.sin(a) * .28], [0, -a, 0]]), ['c', [.31, .31, .06, 8], c, [0, .4, 0]], ['c', [.36, .36, .05, 8], c, [0, 1.3, 0]], ['b', [.1, .18, .04], '#120b09', [0, .75, .27]]], [['s', [.11, 0], glow, [0, 1.5, 0]], ['b', [.08, .1, .02], glow, [0, .95, .255]]]];
+const PROC = {};
 const BODY = {
   b_tw_h: tower('#ffd27a'), b_tw_d: tower('#ff4a1a'), b_tw_a: tower('#6fe86a'), b_tw_m: tower('#7ab0ff'),
   b_core: c => [[['c', [.56, .66, .18, 8], STONE, [0, .09, 0]], ['c', [.42, .5, .16, 8], ROCK, [0, .25, 0]], ...ring(4, a => ['k', [.11, .85, 5], DARK, [Math.cos(a + .785) * .44, .55, Math.sin(a + .785) * .44], [Math.sin(a + .785) * .28, 0, -Math.cos(a + .785) * .28]]), ['t', [.3, .045], GOLD, [0, .42, 0], [1.57, 0, 0]], ['c', [.585, .585, .05, 8], c, [0, .19, 0]]], [['s', [.27, 0], c, [0, 1, 0], [0, .5, 0], [1, 1.75, 1]], ['s', [.08, 0], '#ffffff', [0, 1.05, 0], [0, 0, 0], [1, 1.6, 1]], ...ring(3, a => ['s', [.07, 0], c, [Math.cos(a) * .38, .9, Math.sin(a) * .38], [0, a, 0], [1, 1.8, 1]])]],
@@ -68,6 +69,180 @@ const BODY = {
   dawn: () => [[['c', [.36, .36, .08, 16], GOLD, [0, .55, 0], [1.57, 0, 0]], ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ['k', [.07, .22, 4], '#f2c14e', [Math.cos(i * .785) * .5, .55 + Math.sin(i * .785) * .5, 0], [0, 0, i * .785 - 1.57]])], [['s', [.26, 1], '#ffe7a0', [0, .55, .03]]]],
   chest: () => [[['b', [.6, .3, .4], WOOD, [0, .16, 0]], ['c', [.2, .2, .6, 8], '#70492c', [0, .32, 0], [0, 0, 1.57]], ...[-.24, 0, .24].map(x => ['b', [.06, .4, .44], GOLD, [x, .2, 0]])], [['s', [.05, 0], '#ffe28a', [0, .3, .23]]]],
 };
+
+/* human Lord: a scarred black swordsman. jagged black plate, a bandaged sword arm, an iron fist, a slab of a greatsword and a torn red cape. c is the owner's colour, worn as an arm band and a sash */
+const HK = '#1b1a1f', HK2 = '#2c2a31', HSK = '#b8794c', HHR = '#0d0c0f', HLE = '#6b3a1e', HLE2 = '#8f5c32', HCP = '#9c1510', HCP2 = '#6e0c0a', HBD = '#d6cbb0', HSL = '#b9bcc2', HSW = '#6c6e74', HCL = '#141216';
+Object.assign(METAL, { [HK]: [.85, .32, 0], [HK2]: [.8, .38, 0], [HSL]: [.95, .3, 0], [HSW]: [.92, .42, 0] });
+PROC.hlord = 1;
+BODY.hlord = c => [[
+  /* legs in black greaves, spiked knees */
+  ...sym(d => [['c', [.095, .08, .42, 8], HK, [d * .11, .61, 0]], ['s', [.088, 1], HK2, [d * .11, .41, .03], [0, 0, 0], [1, .8, 1]], ['k', [.04, .13, 4], HK2, [d * .11, .43, .11], [1.25, 0, 0]], ['c', [.08, .07, .34, 8], HK, [d * .11, .22, 0]],
+    ...[0, 1].map(i => ['t', [.082, .012], HK2, [d * .11, .3 - i * .12, 0], [1.57, 0, 0]]), ['b', [.13, .08, .26], HK2, [d * .11, .04, .04]], ['b', [.13, .28, .19], HK, [d * .16, .69, 0], [0, 0, d * .16]]]),
+  /* fur loin cloth, leather belt, pouch, iron rings */
+  ['b', [.2, .4, .025], '#5a2416', [0, .6, .13], [.06, 0, 0]], ['b', [.24, .3, .02], '#4a1c12', [0, .63, -.13], [-.08, 0, 0]],
+  ['t', [.175, .038], HLE, [0, .84, 0], [1.57, 0, 0], [1, .76, 1]], ['t', [.17, .02], HLE2, [0, .78, 0], [1.57, 0, -.12], [1, .76, 1]], ['b', [.13, .13, .08], HLE2, [.21, .79, .05], [0, .5, 0]], ['b', [.05, .05, .09], HSL, [0, .84, .14]],
+  ['t', [.035, .009], HSL, [-.05, .76, .14]], ['t', [.03, .008], HSL, [.04, .74, .14], [0, 0, .7]],
+  /* black breastplate, plate ridges, leather straps with steel tips, a chain from the belt to the shoulder */
+  ['s', [.2, 1], HK, [0, 1.14, 0], [0, 0, 0], [1, 1.45, .74]], ...[0, 1, 2].map(i => ['s', [.2, 1], HK2, [0, 1.0 + i * .13, .005], [0, 0, 0], [1.04 - Math.abs(i - 1) * .12, .1, .76]]),
+  ...[0, 1].flatMap(i => [['b', [.17, .04, .02], HLE2, [.04, 1.05 + i * .1, .15]], ['k', [.022, .06, 4], HSL, [-.06, 1.05 + i * .1, .158], [0, 0, 1.57]]]), ...chain([.19, .82, .1], [.06, 1.38, .15], 10),
+  ['c', [.075, .1, .12, 8], HK2, [0, 1.47, 0]],
+  /* head: scarred, grinning, wild black spikes */
+  ['s', [.1, 1], HSK, [0, 1.6, .01], [0, 0, 0], [.9, 1.06, .95]], ['b', [.075, .014, .012], '#efe6d4', [0, 1.548, .093]], ['b', [.09, .006, .01], '#3a1a10', [0, 1.539, .09]],
+  ...sym(d => [['b', [.055, .016, .02], HHR, [d * .035, 1.637, .086], [0, 0, -d * .32]], ['s', [.022, 1], HSK, [d * .09, 1.6, 0], [0, 0, 0], [.5, 1, .8]]]), ['b', [.075, .008, .006], '#6e2c1c', [-.005, 1.612, .1], [0, 0, .45]],
+  ['s', [.106, 1], HHR, [0, 1.665, -.03], [0, 0, 0], [.98, .78, 1]],
+  ...ring(11, a => ['k', [.036, .15, 4], HHR, [Math.cos(a) * .075, 1.69, -.03 + Math.sin(a) * .075], [Math.sin(a) * .85, 0, -Math.cos(a) * .85]]),
+  ...ring(5, a => ['k', [.035, .15, 4], HHR, [Math.cos(a) * .035, 1.74, -.03 + Math.sin(a) * .035], [Math.sin(a) * .3, 0, -Math.cos(a) * .3]]),
+  ...[-.055, -.02, .02, .055].map(x => ['k', [.024, .09, 4], HHR, [x, 1.672, .07], [2.35, 0, x * 4]]),
+  /* black hooded mantle over the shoulders, then the long torn red cape */
+  ['s', [.24, 1], HCL, [0, 1.38, -.07], [0, 0, 0], [1.14, .48, 1]], ...tatter(HCL, 0, 1.42, -.21, .52, .5, .12),
+  ...tatter(HCP, 0, 1.3, -.26, .7, 1.25, .18), ...tatter(HCP2, .06, 1.22, -.3, .58, 1.05, .24, .12), ['s', [.32, 1], HCP, [.3, .62, -.34], [0, .5, .35], [.45, 1.5, .05]], ['s', [.26, 1], HCP2, [-.26, .55, -.36], [0, -.4, -.3], [.4, 1.4, .05]],
+  /* right: sword arm, black plate shoulder, bandaged forearm */
+  ['s', [.13, 1], HK, [-.3, 1.42, 0], [0, 0, .3], [1.1, .85, 1]], ['s', [.11, 1], HK2, [-.32, 1.33, .01], [0, 0, .35], [1.05, .6, 1]], ['k', [.03, .1, 4], HK2, [-.36, 1.52, -.02], [0, 0, .7]],
+  ['c', [.062, .056, .24, 8], HK, [-.34, 1.2, .02]], ['s', [.062, 1], HK2, [-.35, 1.08, .03]], ['c', [.054, .05, .2, 8], HBD, [-.43, 1.02, .06], [.25, 0, .5]],
+  ...[0, 1, 2].map(i => ['t', [.056, .011], HBD, [-.4 - i * .03, 1.06 - i * .045, .05 + i * .012], [1.4, 0, .5]]), ['s', [.058, 1], HSK, [-.52, 1.0, .08], [0, 0, 0], [1, .9, 1.1]],
+  /* left: iron arm, layered plate, bandage at the wrist, a heavy fist */
+  ['s', [.15, 1], HK, [.31, 1.43, 0], [0, 0, -.3], [1.1, .85, 1.05]], ['s', [.12, 1], HK2, [.33, 1.32, .01], [0, 0, -.35], [1.05, .6, 1]], ...[0, 1].map(i => ['k', [.03, .11, 4], HK2, [.33 + i * .06, 1.53 - i * .04, -.02], [0, 0, -.6 - i * .3]]),
+  ...[0, 1, 2].map(i => ['c', [.078, .072, .085, 8], i % 2 ? HK2 : HK, [.355, 1.25 - i * .08, .02]]), ['t', [.08, .018], c, [.355, 1.17, .02], [1.57, 0, 0]], ['s', [.078, 1], HK, [.36, 1.0, .03]], ['k', [.03, .09, 4], HK2, [.4, .99, -.03], [-.6, 0, -.8]],
+  ['c', [.078, .088, .22, 8], HK, [.37, .97, .14], [1.25, 0, 0]], ...[0, 1].map(i => ['t', [.085, .016], HBD, [.37, .975 - i * .01, .17 + i * .06]]), ['s', [.075, 1], HK2, [.37, .95, .28], [0, 0, 0], [1, .9, 1.1]],
+  /* a sash in the owner's colour */
+  ...tatter(c, -.12, .82, .13, .1, .26, .05),
+  /* the greatsword: too big to be called a sword. a slab of iron, notched, riveted, held upright */
+  ['s', [.045, 0], HSW, [-0.55, 0.90, .08]], ['c', [.028, .028, .22, 8], HLE, [-0.55, 1.02, .08]], ...[0, 1, 2].map(i => ['t', [.032, .008], HBD, [-.55, .96 + i * .05, .08], [1.57, 0, 0]]), ['b', [.36, .06, .1], HK2, [-0.55, 1.14, .08]],
+  ['b', [.3, 1.4, .05], HSW, [-0.55, 1.86, .08]], ['b', [.3, .22, .05], HSW, [-0.55, 2.59, .08], [0, 0, 0], [1, 1, 1]], ['b', [.22, .2, .05], HSW, [-0.59, 2.68, .08], [0, 0, .62]],
+  ...sym(d => [['b', [.02, 1.4, .055], '#9a9ca2', [-.55 + d * .14, 1.86, .08]]]), ['b', [.05, 1.2, .056], '#3e4045', [-0.55, 1.78, .08]], ['b', [.24, .5, .052], '#5a3a2e', [-0.55, 2.26, .08], [0, 0, .1], [1, 1, .5]],
+  ...[1.22, 1.38].map(y => ['t', [.035, .011], '#2e2e33', [-.55, y + .06, .11]]), ...[[.14, 1.5], [-.14, 1.9], [.14, 2.15], [-.14, 2.38], [.14, 1.2]].map(([x, y]) => ['b', [.045, .05, .057], '#1e1d22', [-.55 + x, y + .06, .08], [0, 0, .7]]), ['s', [.017, 1], '#ffffff', [.036, 1.616, .09]], ['s', [.011, 1], '#f2e6d0', [-.036, 1.616, .09]]], []];
+
+/* alien Lord: the Alien King. crouched low on long clawed hands, a long eyeless head thrust forward with a dripping mouth of teeth, a crown of curling horns and tendrils, bare ribs, pipes on its back and a huge spined tail curling high behind. c is the owner's colour, as wrist bands and a ring at the tail */
+const XA = '#12161d', XA2 = '#1e252e', XA3 = '#2e3944', XA4 = '#3c4a54', XT = '#cfc8b2', XG = '#3a1a22';
+Object.assign(METAL, { [XA]: [.55, .22, 0], [XA2]: [.5, .28, 0], [XA3]: [.6, .16, 0], [XA4]: [.6, .2, 0] });
+PROC.alord = 1; PK.alord = [9, 9, 9, 1.44, .7, 9, 0];
+const xcrv = (f, n, r0, r1, c0, c1) => { const P = []; for (let i = 0; i < n; i++) { const a = f(i / n), b = f((i + 1) / n), r = r0 + (r1 - r0) * i / n, col = i % 2 ? c1 : c0; P.push(bone(a, b, r, col), ['s', [r * .95, 1], col, b]) } return P };
+BODY.alord = c => { const L = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), P = [];
+  /* crouched hind legs: thigh forward to a high knee, shin back to the hock, long toes forward */
+  for (const d of [-1, 1]) { const hip = [d * .15, .72, -.26], kn = [d * .25, .66, .06], hk = [d * .22, .22, -.26], ft = [d * .22, .05, -.02];
+    P.push(['s', [.12, 1], XA2, L(hip, kn, .4), [0, 0, 0], [.9, .9, 1.5]], bone(hip, kn, .11, XA), ['s', [.06, 1], XA3, kn], bone(kn, hk, .07, XA2), ['s', [.045, 1], XA3, hk], bone(hk, ft, .05, XA),
+      ...[-1, 0, 1].flatMap(t => [bone(ft, [ft[0] + t * .07, .03, ft[2] + .16], .02, XA2), ['k', [.014, .09, 4], XT, [ft[0] + t * .085, .03, ft[2] + .21], [1.5, 0, t * .3]]]), ['k', [.02, .14, 4], XA3, [hk[0], hk[1] + .02, hk[2] - .05], [-2.2, 0, 0]]) }
+  /* pelvis and a spine climbing forward to the shoulders; bare ribs wrapping the chest */
+  const sp = t => L([0, .74, -.3], [0, 1.18, .12], t); P.push(['s', [.15, 1], XA2, [0, .74, -.32], [0, 0, 0], [1, .7, .9]], ['s', [.2, 1], XA, [0, .98, -.06], [.75, 0, 0], [1, 1.5, .8]]);
+  for (let i = 0; i < 9; i++) { const q = sp(i / 8); P.push(['t', [.04 + Math.sin(i / 8 * 3.14) * .02, .014], XA3, [q[0], q[1] + .06, q[2] - .03], [.75 - 1.57 + 1.57, 0, 0]], ['k', [.02, .09, 4], XA3, [q[0], q[1] + .1, q[2] - .06], [-.8, 0, 0]]) }
+  for (let i = 0; i < 6; i++) { const q = sp(.25 + i * .12), y = q[1] + .02, z = q[2] - .02; for (const d of [-1, 1]) P.push(...xcrv(t => [d * .21 * Math.sin(t * 2.6), y - t * .16, z + .05 + t * .16 + .05 * Math.sin(t * 3.1)], 4, .016, .01, XA3, XA4)) }
+  
+  /* back pipes rising off the shoulders */
+  for (const [d, l, s] of [[-1, .46, .5], [1, .46, .5], [-1, .38, 1], [1, .38, 1]]) { const a = [d * .09, 1.16, .02], b = [d * (.12 + s * .22), 1.16 + l * .8, a[2] - l * .55]; P.push(bone(a, b, .03, XA2), ['s', [.036, 1], XA3, b], ['t', [.034, .008], XA3, L(a, b, .3), [-.6, 0, 0]]) }
+  /* long arms reaching down, the hands splayed on the floor */
+  for (const d of [-1, 1]) { const sh = [d * .21, 1.1, .08], el = [d * .36, .7, .14], wr = [d * .28, .24, .4], hd = [d * .29, .07, .5];
+    P.push(['s', [.075, 1], XA2, sh], ['s', [.07, 1], XA, L(sh, el, .45), [0, 0, 0], [.9, 1.5, .9]], bone(sh, el, .075, XA), ['s', [.045, 1], XA3, el], bone(el, wr, .058, XA2), ['s', [.06, 1], XA, L(el, wr, .3), [0, 0, 0], [.9, 1.6, .9]], ['t', [.042, .01], c, L(el, wr, .78), [.9, 0, 0]], bone(wr, hd, .035, XA), ['s', [.04, 1], XA2, hd],
+      ...[-1.5, -.5, .5, 1.5].flatMap(t => { const tip = [hd[0] + t * .05 + d * .02, .02, hd[2] + .2 - Math.abs(t) * .03]; return [bone(hd, tip, .016, XA2), ['k', [.012, .12, 4], XT, [tip[0] + t * .015, .02, tip[2] + .05], [1.5, 0, t * .2]]] })) }
+  /* neck and the long head, nose down; the jaw hangs open over strings of drool */
+  P.push(bone([0, 1.14, .14], [0, 1.16, .34], .07, XA), ...[0, 1, 2].map(i => ['t', [.07, .012], XA3, [0, 1.15, .18 + i * .06], [0, 0, 0]].map((x, j) => j === 4 ? [1.57, 0, 0] : x)),
+    ['s', [.15, 1], XA3, [0, 1.13, .5], [.55, 0, 0], [.8, .75, 2.1]], ['s', [.085, 1], XA2, [0, .99, .64], [.4, 0, 0], [.85, .7, 1.4]], ['s', [.05, 1], XA, [0, .92, .74]],
+    ['b', [.11, .03, .13], XG, [0, .9, .7], [.3, 0, 0]], ...[-.04, -.026, -.013, 0, .013, .026, .04].flatMap(x => [['k', [.008, .05, 4], XT, [x, .9, .77 - Math.abs(x) * .9], [3.14, 0, 0]], ['k', [.008, .045, 4], XT, [x, .835, .74 - Math.abs(x) * .9]]]),
+    ['b', [.09, .025, .14], XA, [0, .81, .69], [-.35, 0, 0]], ...[[.02, .17], [-.025, .12], [.0, .2]].map(([x, l]) => ['c', [.004, .002, l * .6, 4], '#d8dccf', [x, .8 - l * .3 + .03, .76]]));
+  /* the crown: a broad crest behind the head, two great horns curling up and in, two more sweeping back, and tendrils hanging behind */
+  P.push(['s', [.17, 1], XA2, [0, 1.32, .33], [-.7, 0, 0], [1.05, .42, 1.6]], ...[0, 1, 2, 3, 4].map(i => ['t', [.07 - i * .008, .01], XA4, [0, 1.3 + i * .015, .4 - i * .05], [.9, 0, 0]]));
+  for (const d of [-1, 1]) { P.push(...xcrv(t => [d * (.06 + .22 * Math.sin(t * 2.2) - .06 * t), 1.32 + t * .62, .38 - .2 * t + .1 * Math.sin(t * 3)], 12, .06, .01, XA2, XA3),
+      ...xcrv(t => [d * (.05 + .14 * t), 1.34 + .5 * Math.sin(t * 2.4), .24 - .5 * t], 10, .045, .008, XA3, XA2),
+      ...xcrv(t => [d * (.04 + .06 * t), 1.3 + .3 * Math.sin(t * 2.8), .44 + .1 * t], 6, .02, .005, XA3, XA4));
+    for (const [k, s] of [[.5, .12], [.9, .2]]) P.push(...xcrv(t => [d * (.08 + s * t), 1.26 - t * .45 + .15 * t * t, .2 - t * .35], 8, .022, .006, XA2, XA)) }
+  /* the tail: thick at the root, rising high behind, spined on top, a blade at the tip */
+  const tl = t => [.18 * Math.sin(t * 4.5), .74 + 1.25 * Math.sin(t * 2.4) * (1 - t * .25), -.42 - 1.15 * t + .35 * t * t * t];
+  for (let i = 0; i < 36; i++) { const t = i / 35, q = tl(t), r = .1 - t * .085; P.push(['s', [r, 1], i % 3 ? XA2 : XA3, q]); if (i % 3 === 0 && i > 2) P.push(['k', [r * .45, r * 1.4, 4], XA3, [q[0], q[1] + r * 1.1, q[2]], [-.4, 0, 0]]) }
+  const te = tl(1); P.push(['t', [.08, .016], c, tl(.06), [.5, 0, 0]], ['k', [.06, .32, 4], XT, [te[0], te[1] - .1, te[2] + .1], [2.4, 0, 0], [1, 1, .2]]);
+  return [P, [['s', [.012, 0], '#7cff9a', [.028, .88, .78]], ['s', [.012, 0], '#7cff9a', [-.028, .88, .78]]]] };
+/* face hugger: a ribbed tan carapace, two swollen sacs, eight long knuckled fingers and a long ringed tail. stand=1 for the walking Skitterling, 0 for the one clinging to a face */
+const HG = '#b08a3e', HG2 = '#8f6a2c', HG3 = '#a07436', HGD = '#5e4220', YV3 = new T.Vector3(0, 1, 0);
+const bone = (a, b, r, col) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(YV3, d.normalize())); return ['c', [r * .85, r, l, 6], col, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [e.x, e.y, e.z]] };
+const hug = (stand, c) => { const y0 = stand ? .26 : 0, P = [];
+  /* ribbed back plates, front to back */
+  for (let i = 0; i < 8; i++) { const z = .14 - i * .05, w = .1 - Math.abs(i - 2) * .008; P.push(['s', [w, 1], i % 2 ? HG2 : HG, [0, y0 + .02, z], [0, 0, 0], [1, .45, .5]], ['t', [w * .9, .008], HGD, [0, y0 + .03, z - .02], [1.57, 0, 0], [1, .5, 1]]) }
+  P.push(['s', [.07, 1], HG3, [0, y0 + .03, .2], [0, 0, 0], [1, .5, .8]]);
+  /* the two swollen sacs */
+  P.push(...sym(d => [['s', [.1, 1], HG3, [d * .13, y0, -.1], [0, d * .3, 0], [1, .55, 1.35]], ['t', [.07, .006], HGD, [d * .13, y0 + .03, -.1], [1.57, 0, 0], [1, 1.3, 1]]]));
+  /* eight fingers: out from the front of the body, three knuckled segments each */
+  for (const d of [-1, 1]) for (const [k, a] of [.2, .6, 1.05, 1.5].entries()) { const ca = Math.cos(a), sa = Math.sin(a) * d, o = [d * .05, y0 + .02, .16 - k * .04];
+    const p1 = [o[0] + sa * .16, o[1] + (stand ? .1 : .015), o[2] + ca * .16], p2 = [p1[0] + sa * .15, stand ? .12 : o[1], p1[2] + ca * .15], p3 = [p2[0] + sa * .09, stand ? 0 : o[1] - .02, p2[2] + ca * .09 - (stand ? 0 : .03)];
+    P.push(bone(o, p1, .02, HG), ['s', [.024, 1], HG2, p1], bone(p1, p2, .017, HG), ['s', [.02, 1], HG2, p2], bone(p2, p3, .013, HG3), ['k', [.012, .05, 4], HGD, p3, [stand ? 3.14 : 1.57, 0, 0]]) }
+  /* the tail: long rings, curling */
+  const T0 = [0, y0, -.22]; for (let i = 0; i < 44; i++) { const t = i / 43, a = t * (stand ? 5.2 : 1.2), r = .42 * (1 - t * .55);
+    P.push(['s', [.042 - t * .026, 1], i % 2 ? HG2 : HG, stand ? [Math.sin(a) * r * .9, y0 * (1 - t) + .04 + Math.sin(t * 3.14) * .12, T0[2] - .1 - (1 - Math.cos(a)) * r * .6 - t * .2] : [Math.sin(a) * .1, 0, T0[2] - t * .75], [0, 0, 0], [1, .8, 1.2]]) }
+  if (c) P.push(['b', [.03, .012, .3], c, [0, y0 + .065, -.02]]);
+  return P };
+BODY.hugger = () => [hug(0), []];
+PROC.a_jung = 1; BODY.a_jung = c => [hug(1, c), []];
+/* the pod Brood Fall drops: leathery, veined, four lips at the top */
+BODY.egg = () => [[['s', [.25, 1], '#7f7f56', [0, .32, 0], [0, 0, 0], [1, 1.3, 1]], ['s', [.22, 1], '#6a6a44', [0, .3, .03], [0, 0, 0], [1.05, 1.2, 1]], ['c', [.3, .34, .08, 12], '#16161a', [0, .03, 0]],
+  ...ring(4, a => ['s', [.16, 1], '#7a3a48', [Math.cos(a) * .1, .66, Math.sin(a) * .1], [Math.sin(a) * .7, 0, -Math.cos(a) * .7], [1, .25, .7]]), ...[0, 1, 2].map(i => ['t', [.25 - Math.abs(i - 1) * .04, .012], '#4e4e32', [0, .2 + i * .14, 0], [1.57, 0, 0]])], [['s', [.07, 1], '#b8ff6a', [0, .7, 0]]]];
+
+/* Nexus walls, one look per race. each piece runs along x for one hex edge to the next (1.8 long), faces out along +z. c is the owner's colour */
+const L2 = .9, span = (n, f) => Array.from({ length: n }, (_, i) => f(-L2 + (i + .5) * 2 * L2 / n, i));
+Object.assign(BODY, {
+  b_wall_human: c => [[['b', [1.85, .12, .5], ROCK, [0, .06, 0]], ['b', [1.8, .78, .36], STONE, [0, .5, 0]], ...span(6, (x, i) => ['b', [.2, .07, .37], i % 2 ? ROCK : '#4e4954', [x, .3 + (i % 3) * .14, 0]]),
+    ...span(5, x => ['b', [.22, .2, .4], STONE, [x, .98, 0]]), ['b', [1.82, .06, .42], ROCK, [0, .88, 0]], ['b', [.36, .5, .02], c, [0, .55, .19]], ['b', [.4, .05, .04], GOLD, [0, .81, .19]], ...[-.6, .6].map(x => ['b', [.06, .14, .03], '#120b09', [x, .62, .185]])], []],
+  b_wall_demon: c => [[['b', [1.85, .12, .5], '#1b171e', [0, .06, 0]], ['b', [1.78, .72, .32], DARK, [0, .46, 0], [0, 0, 0]], ...span(7, (x, i) => ['k', [.08, .55 + (i % 2) * .25, 4], '#221b28', [x, .95 + (i % 2) * .12, 0]]),
+    ...span(4, x => ['k', [.05, .32, 4], BONE, [x, .55, .25], [1.25, 0, 0]]), ['s', [.11, 1], BONE, [0, .55, .17], [0, 0, 0], [1, 1.1, .8]], ['b', [1.8, .05, .02], c, [0, .2, .17]], ['b', [1.8, .03, .34], '#3a0a06', [0, .8, 0]]],
+    [...span(5, x => ['b', [.02, .4, .01], '#ff4a1a', [x + .1, .45, .165], [0, 0, .35]]), ...[-1, 1].map(d => ['s', [.02, 0], '#ff3a1a', [d * .035, .58, .26]])]],
+  b_wall_beast: c => [[['s', [.32, 1], '#141a1c', [0, .1, 0], [0, 0, 0], [3, .4, .9]], ...span(9, (x, i) => ['c', [.07, .09, .85 + (i % 3) * .18, 8], i % 2 ? '#1e252e' : '#12161d', [x, .45, (i % 2) * .05 - .02], [0, 0, (i % 2 ? .12 : -.12)]]),
+    ...span(4, x => ['t', [.2, .04, 3.14], '#2e3944', [x, .55, .05], [0, 0, 0], [1, 1.3, 1]]), ['b', [1.7, .1, .28], '#1a2026', [0, .92, 0], [0, 0, 0]], ...span(3, x => ['s', [.12, 1], '#6a6a44', [x, .3, .2], [0, 0, 0], [1, 1.2, 1]]), ['b', [1.8, .04, .02], c, [0, .14, .25]]],
+    span(3, x => ['s', [.035, 0], '#8aff4a', [x, .42, .3]])],
+  b_wall_mage: c => [[['b', [1.85, .12, .5], '#2c3150', [0, .06, 0]], ['b', [1.75, .55, .3], '#3d4470', [0, .38, 0]], ...[-.82, 0, .82].map(x => ['c', [.13, .16, 1.05, 6], '#2c3150', [x, .52, 0]]), ...[-.82, 0, .82].map(x => ['k', [.13, .24, 6], GOLD, [x, 1.17, 0]]),
+    ['t', [.35, .025], GOLD, [-.41, .66, .16], [0, 0, 0], [1, .6, 1]], ['t', [.35, .025], GOLD, [.41, .66, .16], [0, 0, 0], [1, .6, 1]], ['b', [1.75, .05, .02], c, [0, .2, .16]]],
+    [...[-.41, .41].map(x => ['s', [.07, 1], '#7fb8ff', [x, .66, .17]]), ...[-.82, 0, .82].map(x => ['s', [.05, 0], '#b08cff', [x, 1.36, 0]]), ['b', [1.6, .025, .01], '#7ab0ff', [0, .5, .155]]]],
+  b_wall_dino: c => [[['b', [1.85, .1, .5], '#3b3a2c', [0, .05, 0]], ...span(9, (x, i) => ['c', [.06, .075, .95 + (i % 3) * .22, 6], i % 2 ? WOOD : '#4a3220', [x, .5 + (i % 3) * .11, 0], [(i % 2 ? .08 : -.06), 0, 0]]), ...span(9, (x, i) => ['k', [.065, .16, 6], BONE, [x, 1.05 + (i % 3) * .22, 0]]),
+    ...[-.5, .5].map(x => ['t', [.4, .045, 3.14], BN, [x, .1, .12], [0, 0, 0], [1, 1.6, 1]]), ['b', [1.8, .05, .05], '#6a4a2a', [0, .45, .09]], ['b', [1.8, .05, .05], '#6a4a2a', [0, .8, .09]], ['b', [.3, .25, .02], c, [0, .62, .12]]], []],
+  b_wall_fish: c => [[['s', [.3, 1], '#3a4a4c', [0, .1, 0], [0, 0, 0], [3.1, .45, .9]], ...span(7, (x, i) => ['s', [.2 + (i % 2) * .05, 1], i % 3 === 0 ? '#8a3a3a' : i % 3 === 1 ? '#c46a5a' : '#6a4a5a', [x, .35 + (i % 2) * .12, 0], [0, i, 0], [.8, 1.6, .7]]),
+    ...span(6, (x, i) => ['k', [.04, .4 + (i % 2) * .2, 5], '#d88a7a', [x + .1, .75 + (i % 2) * .1, .03], [0, 0, (i % 2 ? .4 : -.4)]]), ...span(4, x => ['t', [.08, .03, 3.14], '#e8d8c0', [x, .45, .2], [0, 0, 0]]), ['b', [1.8, .04, .02], c, [0, .16, .26]]],
+    span(4, x => ['s', [.03, 0], '#5ad8ff', [x - .1, .6, .22]])],
+  b_wall_fairy: c => [[['s', [.3, 1], '#262418', [0, .1, 0], [0, 0, 0], [3.1, .4, .9]], ...span(10, (x, i) => ['c', [.025, .04, .9 + (i % 3) * .2, 5], i % 2 ? '#3a3020' : '#2a2618', [x, .45, (i % 3 - 1) * .08], [(i % 2 ? .35 : -.35), 0, (i % 3 - 1) * .3]]),
+    ...span(14, (x, i) => ['k', [.02, .12, 4], '#4a4030', [x, .3 + (i % 4) * .18, .1], [1.3, 0, i]]), ...span(5, (x, i) => ['s', [.16, 1], '#2a3a20', [x, .55 + (i % 2) * .15, -.02], [0, 0, 0], [1.2, .8, .9]]),
+    ...span(3, x => ['c', [.02, .03, .14, 6], '#d8ccb0', [x + .12, .15, .2]]), ...span(3, x => ['s', [.07, 1], '#8a2a4a', [x + .12, .24, .2], [0, 0, 0], [1, .5, 1]]), ['b', [1.8, .04, .02], c, [0, .1, .27]]],
+    [...span(5, (x, i) => ['s', [.025, 0], i % 2 ? '#ff9be8' : '#c04cff', [x, .7 + (i % 3) * .12, .2]])]],
+});
+
+/* demon Lord: a horned devil. tall ridged horns, a snarling face with burning eyes and pointed ears, a hugely muscled red body cracked with fire, goat legs on hooves, a black loincloth, a trident in the right hand and a long tail coiled at its feet. c is the owner's colour, as a sash and a stone in the belt */
+const DR = '#5a1009', DR2 = '#74180d', DR3 = '#2c0605', DH = '#221a1c', DH2 = '#45373a', DCL = '#141012', DLC = '#18120f', DFI = '#ff6a10', DK = '#191416', DK2 = '#2a2226', DHN = '#d8b48a';
+Object.assign(METAL, { [DCL]: [.7, .3, 0], [DH]: [.3, .35, 0], [DH2]: [.3, .4, 0] });
+const crv = (f, n, r0, r1, c0, c1 = c0) => { const P = []; for (let i = 0; i < n; i++) { const a = f(i / n), b = f((i + 1) / n), r = r0 + (r1 - r0) * i / n, col = i % 2 ? c1 : c0; P.push(bone(a, b, r, col), ['s', [r * .95, 1], col, b]) } return P };
+PROC.dlord = 1;
+BODY.dlord = c => [[
+  /* goat legs: heavy thighs, a backward hock, black hooves under tufts of dark fur */
+  ...sym(d => [['s', [.13, 1], DR, [d * .14, .8, .02], [0, 0, d * .1], [.85, 1.35, .95]], ['s', [.08, 1], DR2, [d * .15, .62, .09]], bone([d * .15, .58, .08], [d * .15, .3, -.09], .072, DR), ['s', [.075, 1], DR2, [d * .15, .46, -.04], [0, 0, 0], [.8, 1.3, .8]],
+    ['s', [.052, 1], DR3, [d * .15, .29, -.09]], bone([d * .15, .29, -.09], [d * .15, .09, .01], .045, DR3), ['s', [.07, 1], '#2a0c0a', [d * .15, .12, -.01], [0, 0, 0], [1, .8, 1]], ['c', [.055, .072, .09, 8], DCL, [d * .15, .045, .03]], ['b', [.012, .09, .13], DCL, [d * .15, .045, .05]]]),
+  /* pelvis, belt, black loincloth and a sash in the owner's colour */
+  ['s', [.16, 1], DR3, [0, .96, 0], [0, 0, 0], [1, .7, .8]], ['t', [.165, .03], '#2a1c14', [0, .95, 0], [1.57, 0, 0], [1, .78, 1]], ['s', [.04, 1], DHN, [0, .95, .14], [0, 0, 0], [1, 1, .6]], ['s', [.018, 1], c, [0, .95, .165]],
+  ...tatter(DLC, 0, .93, .15, .3, .46), ...tatter(DLC, 0, .93, -.15, .3, .4, 0, 3.14), ...tatter(c, .12, .92, .1, .1, .32, 0, .6),
+  /* torso: a V of muscle. abs, obliques, a broad chest, traps rising to the neck */
+  ['c', [.155, .135, .26, 10], DR, [0, 1.1, 0], [0, 0, 0], [1, 1, .72]], ...[0, 1, 2].flatMap(i => sym(d => [['s', [.044, 1], DR2, [d * .048, 1.02 + i * .07, .1], [0, 0, 0], [1, .78, .5]]])), ['b', [.008, .22, .02], DR3, [0, 1.1, .118]],
+  ...sym(d => [['s', [.06, 1], DR, [d * .12, 1.08, .05], [0, 0, d * .3], [.7, 1.4, .6]], ...[0, 1, 2].map(i => ['s', [.024, 1], DR2, [d * .15, 1.17 + i * .045, .07], [0, 0, d * .5], [1.3, .6, .6]])]),
+  ['s', [.19, 1], DR, [0, 1.32, -.01], [0, 0, 0], [1, .8, .72]], ...sym(d => [['s', [.095, 1], DR2, [d * .085, 1.33, .075], [0, 0, d * .25], [1.05, .72, .62]], ['s', [.08, 1], DR, [d * .1, 1.47, -.02], [0, 0, -d * .5], [1.15, .6, .8]]]),
+  /* a ridge of black spines down the back */
+  ...[0, 1, 2, 3, 4, 5].map(i => ['k', [.026, .13 - i * .01, 4], DH, [0, 1.48 - i * .1, -.13 + i * .008], [-1.95, 0, 0]]),
+  /* arms: round shoulders, thick biceps and forearms, black claws */
+  ...sym(d => [['s', [.1, 1], DR, [d * .3, 1.42, 0], [0, 0, d * .3], [1.05, .82, .9]], ['k', [.02, .09, 4], DH, [d * .27, 1.5, .03], [0, 0, -d * .3]], ['k', [.026, .12, 4], DH, [d * .33, 1.52, -.03], [0, 0, -d * .5]], ['s', [.07, 1], DR2, [d * .33, 1.26, .03], [0, 0, 0], [.9, 1.7, .95]], ['s', [.055, 1], DR3, [d * .35, 1.1, .02]],
+    bone([d * .35, 1.1, .02], [d * .4, .88, .09], .068, DR), ['s', [.065, 1], DR2, [d * .37, 1.03, .05], [0, 0, 0], [.9, 1.4, .9]], ['t', [.06, .012], DCL, [d * .395, .95, .07], [1.57, 0, 0]],
+    ['s', [.062, 1], DR3, [d * .41, .83, .11], [0, 0, 0], [1, 1.1, .9]], ...[-1.5, -.5, .5, 1.5].map(t => ['k', [.012, .11, 4], DCL, [d * .41 + t * .022, .76, .15], [2.6, 0, t * .15]])]),
+  /* the trident, upright in the right hand */
+  ['c', [.019, .019, 1.5, 6], '#1a1416', [-.41, 1.6, .12]], ...[.86, .8, .92].map(y => ['t', [.026, .009], DH2, [-.41, y, .12], [1.57, 0, 0]]), ['k', [.03, .1, 4], DH2, [-.41, .81, .12], [3.14, 0, 0]],
+  ['s', [.04, 1], DH2, [-.41, 2.33, .12]], ['b', [.28, .035, .035], DCL, [-.41, 2.37, .12]], ...sym(d => [...crv(t => [-.41 + d * (.14 - .04 * t * t), 2.37 + t * .26, .12], 3, .02, .014, DCL), ['k', [.03, .12, 4], DCL, [-.41 + d * .1, 2.68, .12]], ['k', [.016, .07, 3], DCL, [-.41 + d * .16, 2.53, .12], [0, 0, d * 2.4]]]),
+  ['c', [.018, .02, .3, 6], DCL, [-.41, 2.52, .12]], ['k', [.035, .15, 4], DCL, [-.41, 2.74, .12]], ...sym(d => [['k', [.014, .06, 3], DCL, [-.41 + d * .03, 2.6, .12], [0, 0, d * 2.4]]]),
+  /* neck, then the head: brow drawn into a scowl, a mouth of fangs, a beard spike, pointed ears */
+  ['c', [.07, .09, .14, 8], DR, [0, 1.54, .01]], ['s', [.095, 1], DR, [0, 1.67, 0], [0, 0, 0], [.92, 1, 1]], ['s', [.068, 1], DR2, [0, 1.61, .065], [0, 0, 0], [.95, 1, .9]],
+  ...sym(d => [['b', [.08, .034, .05], DR3, [d * .043, 1.688, .09], [.25, 0, -d * .45]], ['s', [.03, 1], '#0c0202', [d * .036, 1.668, .095], [0, 0, 0], [1.3, .6, .6]], ['s', [.028, 1], DR2, [d * .058, 1.635, .085]], ['k', [.024, .15, 4], DR, [d * .1, 1.69, -.01], [0, 0, -d * 1.2], [1, 1, .4]]]),
+  ['k', [.02, .05, 4], DR3, [0, 1.645, .135], [1.4, 0, 0]], ['b', [.085, .04, .035], '#120202', [0, 1.57, .115]], ['b', [.09, .02, .05], DR3, [0, 1.545, .1]], ...[-.03, -.015, 0, .015, .03].flatMap(x => [['k', [.006, .022, 3], '#e8dcc4', [x, 1.584, .13], [3.14, 0, 0]], ['k', [.006, .02, 3], '#e8dcc4', [x, 1.566, .13]]]),
+  ...sym(d => [['k', [.009, .045, 3], '#f0e6d0', [d * .033, 1.575, .13], [3.14, 0, 0]]]), ['k', [.022, .11, 4], '#2a0c0a', [0, 1.49, .1], [2.95, 0, 0]],
+  /* horns: tall and ridged, rising from the temples and curling in at the tips; a crest of spikes between them */
+  ...sym(d => crv(t => [d * (.06 + .11 * Math.sin(t * 2.6) - .02 * t), 1.72 + t * .72, -.02 - .1 * Math.sin(t * 3.1) + .05 * t * t], 14, .05, .007, DH, DH2)),
+  ...[0, 1, 2, 3].map(i => ['k', [.016, .07 - i * .01, 4], DH, [0, 1.77 - i * .02, .04 - i * .04], [-.4 - i * .3, 0, 0]])],
+  [...sym(d => [['b', [.034, .009, .004], '#ffb020', [d * .036, 1.668, .112], [0, 0, -d * .3]], ['s', [.006, 0], '#fff2a0', [d * .036, 1.668, .114]]]), ...[[-.05, 1.3, .14, .35], [.06, 1.25, .14, -.3], [0, 1.08, .12, 0], [-.1, 1.15, .1, .6], [.1, 1.36, .12, -.5]].map(([x, y, z, r]) => ['b', [.01, .1, .004], DFI, [x, y, z], [0, 0, r]])]];
+/* the wings a demon Lord grows at three stacks: arm bones, four fingers, torn membrane, hooked claws */
+BODY.dwing = () => { const P = []; for (const d of [-1, 1]) { const sh = [d * .18, 1.5, -.18], wr = [d * 1.05, 2.25, -.45]; P.push(bone(sh, wr, .05, DR3), ['s', [.07, 1], DR3, wr], ['k', [.04, .22, 4], DHN, [wr[0] + d * .05, wr[1] + .12, wr[2]], [0, 0, -d * .6]]);
+    const tips = [[d * 1.7, 1.7, -.5], [d * 1.75, 1.15, -.45], [d * 1.45, .7, -.4], [d * .95, .55, -.33]]; let prev = sh;
+    for (const t of tips) { P.push(bone(wr, t, .022, DR3), ['k', [.025, .16, 4], DHN, t, [0, 0, d * 2.5]]); const a = [wr[0], wr[1], wr[2]], dv = new T.Vector3(t[0] - a[0], t[1] - a[1], t[2] - a[2]), gap = new T.Vector3(prev[0] - t[0], prev[1] - t[1], prev[2] - t[2]).length(), e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(YV3, dv.clone().normalize())), pn = new T.Vector3(prev[0] - t[0], prev[1] - t[1], 0).normalize();
+      for (const [f, o] of [[.62, '#4a1010'], [.4, '#5e1612']]) P.push(['b', [gap * f, dv.length() * .96, .012], o === '#4a1010' ? '#3a0c0a' : '#4e120e', [a[0] + dv.x / 2 + pn.x * gap * f / 2.2, a[1] + dv.y / 2 + pn.y * gap * f / 2.2, a[2] + dv.z / 2 - .01], [e.x, e.y, e.z]]); prev = t } } return [P, []] };
+/* Horned Skull: a buffalo skull on a black pillar, purple fire in the eyes */
+BODY.b_skull = c => [[['c', [.36, .44, .2, 8], '#1b171e', [0, .1, 0]], ['c', [.2, .26, .8, 8], DK, [0, .6, 0]], ['c', [.27, .27, .06, 8], c, [0, .3, 0]], ['s', [.22, 1], '#d6c8aa', [0, 1.18, .05], [0, 0, 0], [.95, .85, 1.15]], ['b', [.16, .2, .2], '#c9b993', [0, 1.02, .22]],
+  ...sym(d => [['s', [.05, 1], '#140810', [d * .08, 1.2, .25]], bone([d * .14, 1.26, .05], [d * .42, 1.22, .04], .065, '#cdb48a'), ['s', [.06, 1], '#cdb48a', [d * .42, 1.22, .04]], bone([d * .42, 1.22, .04], [d * .62, 1.42, .03], .05, '#d8c49c'), ['s', [.045, 1], '#d8c49c', [d * .62, 1.42, .03]], ['k', [.045, .3, 6], '#e8d8b8', [d * .64, 1.56, .03], [0, 0, -d * .15]]])],
+  [...sym(d => [['s', [.035, 0], '#c04cff', [d * .08, 1.2, .29]]]), ['s', [.05, 0], '#9a3aff', [0, .7, .26]]]];
+MESH.a_spawn = MESH.alord; PK.a_spawn = LP;
 
 /* three newer races are built from primitives like the buildings, in a grim weathered style. c is the owner's colour, worn as war paint, tattered cloth or a banner */
 const sym = f => [-1, 1].flatMap(f), PI = Math.PI, BN = '#a39478', BN2 = '#7d7058', RUST = '#6a3a22', GORE = '#4a1210', BRZ = '#7d5a24', CL = '#1c1a1e';
@@ -259,6 +434,79 @@ Object.assign(BODY, {
     ...tatter(c, .42, 1.3, .06, .2, .45)],
     [['c', [.31, .31, .03, 12], '#9a6aff', [0, .28, 0]], ['s', [.1, 1], '#e0c8ff', [0, .6, 0]], ['t', [.17, .035, 3.6], '#d8c8ff', [0, 1.62, 0], [0, 0, -.4]], ...ring(4, a => ['s', [.025, 0], YE, [Math.cos(a) * .2, .45 + Math.sin(a * 2) * .06, Math.sin(a) * .2]]), ...[0, 1, 2].map(i => ['b', [.05, .015, .01], YV, [-.13 + i * .13, .22, .45], [0, 0, i % 2 ? .6 : -.6]])]],
 });
+/* dinosaur Lord: a tyrannosaur. a massive head with a heavy brow, small fierce eyes and a mouth of thick teeth, a deep chest, tiny two-clawed arms, great legs on three-toed feet and a long tail held out behind. c is the owner's colour, as stripes down the back */
+const TB = '#5e4a34', TB2 = '#45362a', TBL = '#8f7c5c', TBD = '#2e231a', TTH = '#efe6cc', TCL = '#2a2018';
+PROC.zlord = 1; PK.zlord = [9, 9, 9, 1.44, 1.1, 9, 0];
+BODY.zlord = c => { const P = [], L = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+  /* tail: a long taper from the hips, dipping then lifting at the tip, banded */
+  const tl = t => [.55 * t * t, 1.16 - .18 * t + .4 * t * t * t, -.25 - 1.75 * t + .3 * t * t];
+  for (let i = 0; i <= 44; i++) { const t = i / 44, q = tl(t), r = .25 * Math.pow(1 - t, 1.05) + .02; P.push(['s', [r, 1], i % 5 ? TB : TB2, q], ['s', [r * .8, 1], TBL, [q[0], q[1] - r * .35, q[2]]]); if (i % 4 === 1 && i < 38) P.push(['s', [r * .38, 1], TBD, [q[0], q[1] + r * .9, q[2]]]); if (i % 7 === 3) P.push(['t', [r * .98, r * .07, 2.4], c, [q[0], q[1] + r * .05, q[2]], [0, 0, .37], [1, 1, 1]].map((x, j) => j === 4 ? [0, 1.57 + Math.atan2(.5 * 2 * t, -1.35), 0] : x)) }
+  /* body: hips, a deep chest, a pale belly, bumps down the spine */
+  P.push(['s', [.3, 1], TB, [0, 1.17, -.2], [0, 0, 0], [.95, 1, 1.15]], ['s', [.34, 1], TB, [0, 1.22, .12], [-.2, 0, 0], [.9, 1.05, 1.3]], ['s', [.27, 1], TBL, [0, 1.05, .2], [-.25, 0, 0], [.85, .9, 1.2]]);
+  for (let i = 0; i < 8; i++) P.push(['s', [.05, 1], TBD, [0, 1.5 - Math.abs(i - 3) * .03, -.35 + i * .12]]);
+  /* neck rising in an S, thick with muscle */
+  P.push(bone([0, 1.36, .38], [0, 1.62, .6], .2, TB), ['s', [.2, 1], TB, [0, 1.62, .6]], ['s', [.16, 1], TBL, [0, 1.42, .52], [0, 0, 0], [1, 1.2, .9]]);
+  /* head: skull and brow, upper jaw, the lower jaw a little open, the mouth, teeth, eyes and nostrils */
+  P.push(['s', [.22, 1], TB, [0, 1.84, .78], [.1, 0, 0], [.95, .9, 1.4]], ['s', [.18, 1], TB, [0, 1.8, 1.06], [.05, 0, 0], [.75, .62, 1.3]], ['s', [.15, 1], TB2, [0, 1.62, .98], [.28, 0, 0], [.72, .38, 1.35]],
+    ['s', [.13, 1], '#6a2620', [0, 1.7, 1.0], [.15, 0, 0], [.6, .3, 1.2]], ...[-1, 1].flatMap(d => [['s', [.045, 1], TB2, [d * .15, 1.955, .86], [0, 0, 0], [.9, .5, 1.5]], ['s', [.026, 1], '#d89a2a', [d * .16, 1.92, .88]], ['s', [.012, 1], '#0c0804', [d * .172, 1.92, .9]], ['s', [.018, 1], TBD, [d * .06, 1.86, 1.27]], ['s', [.05, 1], TB2, [d * .16, 1.75, .7], [0, 0, 0], [.6, 1, 1.2]]]));
+  for (let i = 0; i < 8; i++) { const z = .82 + i * .055, w = .14 - i * .007; for (const d of [-1, 1]) P.push(['k', [.017, .085 - i * .003, 4], TTH, [d * w, 1.7, z], [3.14, 0, 0]], ['k', [.015, .065 - i * .003, 4], TTH, [d * (w - .015), 1.62 + i * .004, z - .02], [-.15, 0, 0]]) }
+  /* tiny arms with two claws */
+  for (const d of [-1, 1]) P.push(bone([d * .2, 1.22, .45], [d * .26, 1.06, .58], .045, TB), bone([d * .26, 1.06, .58], [d * .24, 1.0, .7], .035, TB), ...[0, 1].map(i => ['k', [.012, .07, 4], TCL, [d * (.22 + i * .03), .98, .75], [1.9, 0, 0]]));
+  /* legs: heavy thighs, a backward ankle, long feet with three clawed toes and a dewclaw */
+  for (const d of [-1, 1]) { const hp = [d * .22, 1.08, -.12], kn = [d * .25, .64, .08], an = [d * .25, .27, -.2], ft = [d * .25, .06, .04];
+    P.push(['s', [.26, 1], TB, L(hp, kn, .35), [.35, 0, 0], [.7, 1.35, 1]], bone(hp, kn, .17, TB), ['s', [.14, 1], TB2, kn], bone(kn, an, .11, TB), ['s', [.1, 1], TB2, L(kn, an, .3), [0, 0, 0], [1, 1.5, 1]], ['s', [.075, 1], TBD, an], bone(an, ft, .07, TB2), ['s', [.08, 1], TB2, ft, [0, 0, 0], [1.1, .6, 1.3]],
+      ...[-1, 0, 1].flatMap(t => { const tip = [ft[0] + t * .09, .035, ft[2] + .26 - Math.abs(t) * .06]; return [bone(ft, tip, .04, TB2), ['k', [.028, .11, 4], TCL, [tip[0] + t * .01, .03, tip[2] + .05], [1.5, 0, t * .2]]] }), ['k', [.02, .07, 4], TCL, [ft[0] - d * .07, .12, ft[2] - .1], [-1.2, 0, 0]]) }
+  return [P, []] };
+/* Leviathan Lord: a mosasaur rearing out of the deep. a long scaled body curling down to a finned tail, four long paddles, a crocodile head thrown back with the jaws wide over rows of teeth. it never stops swimming: the body sways, the paddles beat, the jaw works. c is the owner's colour, as stripes along the back */
+const MB = '#3a4852', MB2 = '#2a343c', ML = '#8d9a94', MM = '#6a2a26', MT = '#e8e0c8';
+PROC.flord = 1; PK.flord = [9, 9, 9, 1.44, 1, 9, 0, 1];
+const fin = (a, b, w, col) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(YV3, d.normalize())); return ['s', [1, 1], col, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [e.x, e.y, e.z], [w, l / 2, .028]] };
+BODY.flord = c => { const P = [], sp = t => [.32 * Math.sin(t * 3.5) * (1 - t), .1 + 1.55 * Math.pow(t, 1.6), -1.3 + 1.6 * t - .2 * Math.sin(t * 3)], rd = t => t < .75 ? .035 + .25 * Math.pow(t / .75, 1.2) : .285 - (t - .75) * .42;
+  /* the body: a chain of scaled rings, pale underneath, a dorsal ridge, stripes in the owner's colour */
+  for (let i = 0; i <= 44; i++) { const t = i / 44, q = sp(t), r = rd(t); P.push(['s', [r, 1], i % 4 ? MB : MB2, q], ['s', [r * .82, 1], ML, [q[0], q[1] - r * .12 * (1 - t), q[2] + r * .3]]);
+    if (i % 3 === 0 && i > 3) P.push(['k', [r * .22, r * .5, 4], MB2, [q[0], q[1] + r * .2 * (1 - t), q[2] - r * .92], [-1.9 + t * .6, 0, 0]]); if (i % 9 === 4) P.push(['t', [r * .9, r * .06, 2.2], c, [q[0], q[1], q[2] - r * .1], [1.57 - t * 1.2, 0, 3.14]]) }
+  /* the tail fluke, bent down like a shark's */
+  const tt = sp(0); P.push(fin(tt, [tt[0] + .05, tt[1] + .02, tt[2] - .42], .1, MB2), fin(tt, [tt[0] + .02, tt[1] + .32, tt[2] - .28], .07, MB2));
+  /* four long paddles */
+  const fr = sp(.77), hd = sp(.42), pad = (b0, len, w, dx, dy, dz) => { const t1 = [b0[0] + dx * len * .55, b0[1] + dy * len * .55, b0[2] + dz * len * .55], t2 = [b0[0] + dx * len, b0[1] + dy * len, b0[2] + dz * len]; return [['s', [.075, 1], MB, b0, [0, 0, 0], [1.2, 1, 1.1]], fin(b0, t1, w, MB), fin(t1, t2, w * .6, MB2), fin([b0[0], b0[1] - .02, b0[2] + .02], t1, w * .7, ML)] };
+  for (const d of [-1, 1]) P.push(...pad([fr[0] + d * .24, fr[1] - .02, fr[2] + .1], .78, .11, d * .55, -.8, .2), ...pad([hd[0] + d * .17, hd[1], hd[2] + .06], .62, .09, d * .6, -.72, .3));
+  /* the head: skull, brow, eyes; the upper jaw thrown up, the lower jaw hanging open, a red mouth and a tongue, rows of teeth */
+  const H = [0, 1.77, .4], up = [0, .447, .894], dn = [0, -.24, .97], at = (o, v, k) => o.map((x, i) => x + v[i] * k);
+  P.push(['s', [.2, 1], MB, [0, 1.72, .28], [-.46, 0, 0], [1, .9, 1.25]], ['k', [.14, .74, 10], MB, at(H, up, .37), [1.107, 0, 0], [1.25, 1, .72]], ['k', [.12, .66, 10], ML, at(H, dn, .33), [1.81, 0, 0], [1.2, 1, .55]],
+    ['s', [1, 1], MM, [0, 1.8, .56], [-.2, 0, 0], [.1, .07, .22]], ['s', [1, 1], '#b8666a', [0, 1.73, .6], [.15, 0, 0], [.07, .028, .2]],
+    ...[-1, 1].flatMap(d => [['s', [.045, 1], MB2, [d * .12, 1.88, .38], [0, 0, 0], [1, .6, 1.3]], ['s', [.03, 1], '#140e08', [d * .14, 1.84, .43]], ['k', [.03, .12, 4], MB2, [d * .1, 1.9, .3], [-1.9, 0, 0]]]));
+  for (let i = 0; i < 9; i++) { const u = .08 + i * .075, ru = .14 * (1 - u / .8), a = at(H, up, u), b = at(H, dn, u * .95), rl = .12 * (1 - u / .75);
+    for (const d of [-1, 1]) P.push(['k', [.014, .07 - i * .004, 4], MT, [d * ru * .95, a[1] - ru * .55, a[2] + ru * .28], [2.6, 0, 0]], ['k', [.013, .06 - i * .004, 4], MT, [d * rl * .9, b[1] + rl * .45, b[2] + rl * .1], [.35, 0, 0]]) }
+  P.push(...[-1, 1].map(d => ['s', [.018, 1], '#f0c040', [d * .145, 1.845, .44]]));
+  return [P, []] };
+/* fairy Lord: an angel. a halo, broad teal feathered wings, a blunt blonde bob with a round curl at each cheek, wide green eyes, a chunky cream knit turtleneck pulled up to the chin and two hands held out cupped. c is the owner's colour, as a ribbon and cuffs */
+const AS = '#f2cfb4', AS2 = '#e3b096', AH = '#e6c36a', AH2 = '#c9a24a', AW = '#ece0c8', AW2 = '#d8c8a8', AF = '#6f9a92', AF2 = '#9dbfb5', AF3 = '#4d7670';
+PROC.ylord = 1; PK.ylord = [9, 9, 9, 1.44, 1, 9, 0];
+BODY.ylord = c => { const L = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), P = [];
+  /* legs in dark stockings, small brown shoes */
+  P.push(...sym(d => [['c', [.045, .04, .46, 8], '#3a3036', [d * .07, .3, 0]], ['s', [.05, 1], '#5a3a26', [d * .07, .05, .03], [0, 0, 0], [1, .6, 1.5]]]));
+  /* the sweater, worn long like a dress: a cabled knit body, a ribbed hem */
+  P.push(['c', [.2, .25, .42, 14], AW, [0, .74, 0], [0, 0, 0], [1, 1, .85]], ['t', [.245, .03], AW2, [0, .54, 0], [1.57, 0, 0], [1, .85, 1]], ['s', [.23, 1], AW, [0, 1.1, 0], [0, 0, 0], [1, 1.12, .78]]);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, x = Math.sin(a), z = Math.cos(a); P.push(['b', [.018, .5, .02], i % 2 ? AW2 : AW, [x * .2, .98, z * .165], [0, a, 0]], ['b', [.016, .38, .016], AW2, [x * .222, .75, z * .2], [0, a, 0]]) }
+  /* rolled turtleneck up to the chin */
+  P.push(...[0, 1, 2].map(i => ['t', [.12 - i * .012, .05], i % 2 ? AW2 : AW, [0, 1.33 + i * .045, .01], [1.57, 0, 0], [1, .9, 1]]), ['s', [.03, 1], c, [.13, 1.3, .12]]);
+  /* bulky sleeves bent at the elbow, the hands held out cupped in front of the chest */
+  for (const d of [-1, 1]) { const sh = [d * .2, 1.27, 0], el = [d * .21, 1.0, .12], wr = [d * .08, 1.2, .26];
+    P.push(['s', [.09, 1], AW, sh], bone(sh, el, .08, AW), ['s', [.075, 1], AW2, el], bone(el, wr, .07, AW), ['t', [.05, .02], c, wr, [.5, d * .6, 0]], ['t', [.055, .025], AW2, L(el, wr, .85), [.5, d * .6, 0]],
+      ['s', [.045, 1], AS, [d * .05, 1.24, .3], [.5, 0, d * .4], [1, .5, 1.3]], ...[0, 1, 2, 3].map(i => ['c', [.009, .011, .07, 5], AS, [d * (.02 + i * .016), 1.29, .34 - i * .004], [-.3, 0, d * .15]]), ['c', [.011, .012, .05, 5], AS, [d * .09, 1.26, .3], [0, 0, d * .9]]) }
+  /* head: a round face, wide green eyes, a small mouth, pink cheeks */
+  P.push(['s', [.135, 1], AS, [0, 1.56, .02], [0, 0, 0], [1, 1.05, .95]], ['s', [.012, 1], AS2, [0, 1.535, .155]], ['b', [.034, .008, .01], '#c86e6c', [0, 1.485, .14]],
+    ...sym(d => [['s', [.028, 1], '#f4f0ea', [d * .05, 1.57, .132], [0, 0, 0], [1, 1.1, .5]], ['s', [.019, 1], '#3aa07e', [d * .05, 1.568, .143], [0, 0, 0], [1, 1.1, .5]], ['s', [.008, 1], '#0c1a14', [d * .05, 1.568, .151]], ['s', [.004, 0], '#ffffff', [d * .045, 1.578, .155]],
+      ['b', [.04, .005, .006], AH2, [d * .05, 1.61, .14], [0, 0, -d * .08]], ['s', [.022, 1], '#eba0a0', [d * .085, 1.51, .12], [0, 0, 0], [1.2, .6, .4]]]));
+  /* hair: a smooth crown, blunt straight bangs, sides to the jaw and a big round curl at each cheek */
+  P.push(['s', [.155, 1], AH, [0, 1.61, -.025], [0, 0, 0], [1, .98, 1]], ...[-2, -1, 0, 1, 2].map(i => ['s', [1, 1], i % 2 ? AH2 : AH, [i * .052, 1.66, .125 - Math.abs(i) * .024], [0, -i * .32, 0], [.036, .045, .03]]));
+  P.push(...sym(d => [['s', [1, 1], AH, [d * .132, 1.54, .01], [0, 0, 0], [.04, .1, .08]], ['t', [.045, .032], AH, [d * .14, 1.43, .05], [0, 1.57, 0]], ['s', [.04, 1], AH2, [d * .14, 1.43, .05]], ['t', [.03, .02], AH2, [d * .16, 1.43, .05], [0, 1.57, 0]]]), ['s', [1, 1], AH, [0, 1.52, -.07], [0, 0, 0], [.14, .12, .1]]);
+  /* wings: two layers of long teal feathers spread from the shoulder blades */
+  for (const d of [-1, 1]) { const root = [d * .1, 1.3, -.17], tip = [d * .95, 1.78, -.38];
+    for (let i = 0; i <= 9; i++) { const t = i / 9, q = L(root, tip, t), arc = Math.sin(t * 3.1) * .12, l = .28 + .55 * t * t;
+      P.push(['s', [1, 1], i % 2 ? AF : AF3, [q[0], q[1] + arc - l / 2, q[2] - .02], [0, 0, d * (.15 + t * .35)], [.065, l / 2, .014]], ['s', [1, 1], AF2, [q[0], q[1] + arc - l * .2, q[2] + .005], [0, 0, d * (.1 + t * .3)], [.055, l * .24, .014]]) }
+    P.push(...[0, 1, 2, 3, 4].map(i => ['s', [1, 1], AF2, [...L(root, tip, i / 5).slice(0, 1), L(root, tip, i / 5)[1] + Math.sin(i / 5 * 3.1) * .12 + .01, L(root, tip, i / 5)[2] + .01], [0, 0, d * 1.3], [.07, .03, .02]])) }
+  return [P, [['t', [.15, .011], '#ffe9a0', [0, 1.86, -.03], [1.35, 0, 0]]]] };
 /* race towers: the shared tower with a crown that tells whose it is */
 const tw2 = (glow, top) => c => { const [a, b] = tower(glow)(c), [p, q] = top(c); return [[...a, ...p], [...b, ...q]] };
 Object.assign(BODY, {
@@ -294,7 +542,8 @@ const hc = document.createElement('canvas'); hc.width = hc.height = 64; { const 
 const cache = {};
 M.make = (k, o = 0, u) => {
   const g = new T.Group();
-  if (k === 'lord' && u?.rc) k = SKIN[u.rc]; k = { m_tank: 'golem', d_tank: 'baron', d_jung: 'hound', c_hound: 'hound', c_golem: 'golem' }[k] || k; const hold = false; if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfy](lord|_)/.test(k), tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
+  if (k === 'lord' && u?.rc) k = SKIN[u.rc]; k = { m_tank: 'golem', d_tank: 'baron', d_jung: 'hound', c_hound: 'hound', c_golem: 'golem' }[k] || k; const hold = false; if (PROC[k]) { const tc = PCOL[o] || '#888888', ps = newPose(k), mat = inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), tc, 0, unis(k, 0, ps)), [a, b] = cache[k + o] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, mat); m.castShadow = m.receiveShadow = true; g.add(m); g.userData = { pose: ps, eyes: [], mats: [mat] }; if (b) { const e = new T.Mesh(b, M.lit), h = new T.Object3D(); g.add(e); g.userData.eyes.push([e, h, 0, 0, 0, 0, false]) } return g }
+  if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfy](lord|_)/.test(k), tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
   const L = MESH[k] ? [k] : [(MESH['w_' + k] ? 'w_' : 'a_') + k], ps = newPose(k), mats = [], mt = all => mats[all] ??= inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), k === 'lev' || o < 0 ? '#888888' : PCOL[o], 0, unis(k, all, ps)); g.userData = { pose: ps, eyes: [], mats }; 
   for (const x of L) { const m = new T.Mesh(load(x), MESH[k] ? mt(/^w_/.test(x) ? 1 : 0) : M.mat); m.castShadow = m.receiveShadow = true; g.add(m); for (const [a, b, c, r, col] of MESH[x].e) { const e = new T.Mesh(EG, EM[col] ??= new T.MeshBasicMaterial({ color: new T.Color(col).convertSRGBToLinear().multiplyScalar(2.4), toneMapped: false })); e.position.set(a, b, c); e.scale.setScalar(r); const h = new T.Sprite(HM[col] ??= new T.SpriteMaterial({ map: halo, color: new T.Color(col).convertSRGBToLinear(), blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, opacity: .85 })); h.position.set(a, b, c + r); h.scale.setScalar(r * 11); g.add(e, h); g.userData.eyes.push([e, h, a, b, c, r, /^w_/.test(x) || (hold && Math.abs(a) > .25)]) } }
   if (HEAD[k]) { /* solid parts take the unit's posed material so they lean and turn with the head. glowing ones ride along as extra eyes */

@@ -32,7 +32,7 @@ for (const [r, ph] of E2PH) {
 { /* Last Stand, plain Orbital Ray cut, Beacon, structure hits, Regrowth x2, tower shots */
   let [l, e] = e2game('beast', 'a_lance', 16); let T = add('b_tw_h', 1, e2at(l.pos, 6)); T.hp = 10000; T.forted = 1; T.fort = { t: 3, sh: 0 }; let h = T.hp; e2cast(l, T.pos);
   e2eq('Lance vs Last Stand tower x0.6 (late)', h - T.hp, 13500 * .6);
-  [l, e] = e2game('beast', null, 10); T = add('b_tw_h', 1, e2at(l.pos, 6)); h = T.hp; e2cast(l, T.pos); e2eq('plain Orbital Ray on a tower keeps the 70% cut', h - T.hp, Math.round(2400 * .3));
+  [l, e] = e2game('beast', null, 10); T = add('b_tw_h', 1, e2at(l.pos, 6)); h = T.hp; e2tr('Patch 4.0: plain Brood Fall never targets a structure', !ultSpots(l).includes(T.pos) && h === T.hp);
   [l, e] = e2game('beast', 'a_lance', 16); T = add('b_tw_h', 1, e2at(l.pos, 6)); const N = add('b_core', 1, e2at(l.pos, 7, k => dist(k, T.pos) > 1)); e2cast(l, T.pos);
   e2tr('Beacon sunders the tower for 2 rounds', T.asun && T.asun.r === 18); e2eq('Beacon: +20% from your side', clsHook(0, 'dealMul', T), 1.2); e2eq('Beacon: not for other seats', clsHook(1, 'dealMul', T) ?? 1, 1);
   T.hp = T.mx; h = T.hp; e2cast(l, T.pos); e2eq('second Lance on a sundered tower: 13,500 x 1.2', h - T.hp, 16200);

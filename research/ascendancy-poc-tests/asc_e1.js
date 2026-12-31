@@ -13,7 +13,7 @@ function e1game(rc, path, round, foe) { newGame([{ n: 'A', rc }, { n: 'B', rc: f
 /* a clear straight line from the Lord */
 function e1line(L, n) { for (const k of e1land()) { L.pos = k; const R = rays(k).filter(r => r.length >= n && r.slice(0, n).every(x => G.t[x] === LAND && !at(x))); if (R.length) return R[0] } }
 const e1ready = L => { G.roll = 6; G.dice = [6]; G.ults = 0; L.at = 0; L.mv = 0 };
-let h, w, ray, T;
+let h, w, ray, T; const e1ready2 = L => { e1ready(L); G.dice = [3, 3] }; /* a 6 that is not a bare 6: no Cross of Ruin */
 
 /* ================= Crown Duelist ================= */
 let [DL, DF] = e1game('human', 'h_duelist', 8); e1keep([DL, DF]); DF.pos = e1far(DL.pos);
@@ -23,14 +23,14 @@ e1eq('plain hit: 5,880 - 400 armor', h - w.hp, 5880 - 400);
 e1ready(DL); h = w.hp; EV = []; e1seq([.5, .5, .05]); attack(DL, w); e1un();
 e1eq('Riposte turns a non-crit into a crit: 5,880 x 2.5 - 400', h - w.hp, 5880 * 2.5 - 400); e1tr('atk event marked crit for VFX', EV.some(e => e.t === 'atk' && e.u === DL.id && e.crit === 1));
 { let c = 0; const N = 40000; for (let i = 0; i < N; i++) { EV = [{ t: 'atk', u: DL.id, crit: Math.random() < .2 ? 1 : 0 }]; duelHit(DL, w); if (EV[0].crit) c++ } e1tr('Riposte crit rate ~30% (' + (c / N).toFixed(3) + ')', Math.abs(c / N - .30) < .01) }
-e1keep([DL, DF]); ray = e1line(DL, 4); w = add('h_tank', 1, ray[1]); DF.pos = e1far(DL.pos); e1ready(DL); h = w.hp; ult(DL, w.pos);
-e1eq('Execution Line on a full Shield Champion mid: (6,000 + 18% x 37,200) x 1.45 - 400', h - w.hp, Math.round((6000 + .18 * 37200) * 1.45) - 400);
+e1keep([DL, DF]); ray = e1line(DL, 4); w = add('h_tank', 1, ray[0]); DF.pos = e1far(DL.pos); e1ready2(DL); h = w.hp; e1seq([.5]); ult(DL, w.pos); e1un();
+e1eq('Patch 4.0 cleave on a full Shield Champion mid: 3 x 5,880 + 18% x 37,200 - 400', h - w.hp, Math.round(3 * 5880 + .18 * 37200) - 400);
 e1eq('no kill, no extra walk', left(DL), 0);
-e1keep([DL, DF]); w = add('h_jung', 1, ray[1]); w.hp = 5000; e1ready(DL); EV = []; ult(DL, w.pos); e1tr('Execution Line killed the scout', !G.U.includes(w)); e1eq('kill frees 3 tiles of walk', left(DL), 3);
+e1keep([DL, DF]); w = add('h_jung', 1, ray[0]); w.hp = 5000; e1ready2(DL); EV = []; ult(DL, w.pos); e1tr('Execution Line killed the scout', !G.U.includes(w)); e1eq('kill frees 3 tiles of walk', left(DL), 3);
 e1tr('ult event carries the path', EV.some(e => e.t === 'ult' && e.path === 'h_duelist'));
-e1keep([DL, DF]); DF.pos = ray[2]; DF.hp = 50000; e1ready(DL); ult(DL, DF.pos); e1eq('Execution Line on a Lord at 50,000: (6,000 + 9,000) x 1.45 - 800', 50000 - DF.hp, Math.round((6000 + 9000) * 1.45) - 800);
-e1keep([DL, DF]); ray = e1line(DL, 6); DF.pos = e1far(DL.pos); T = add('b_tw_a', 1, ray[4]); e1ready(DL); h = T.hp; ult(DL, T.pos);
-e1eq('Execution Line on an untanked tower: plain Kingsfall x 0.3', h - T.hp, Math.round((6000 + .15 * 24000) * 1.45 * .3));
+e1keep([DL, DF]); DF.pos = e1spot(DL.pos, 1); DF.hp = 50000; e1ready2(DL); ult(DL, DF.pos); e1eq('Patch 4.0 cleave on a Lord at 50,000: 3 x 5,880 + 9,000 - 800', 50000 - DF.hp, 3 * 5880 + 9000 - 800);
+e1keep([DL, DF]); ray = e1line(DL, 6); DF.pos = e1far(DL.pos); T = add('b_tw_a', 1, ray[0]); e1ready2(DL); h = T.hp;
+e1tr('Patch 4.0: Kingsfall never targets a structure', !ultSpots(DL).includes(T.pos) && h === T.hp);
 [DL, DF] = e1game('human', 'h_duelist', 16); e1keep([DL, DF]); DF.pos = e1spot(DL.pos, 1); e1eq('Duelist Lord damage late 4,000 x 1.8 x 1.05', weapons(DL)[0].d, 7560);
 e1eq('Execution Line late on a 64,800 Lord: 11,400 + 18% x 1.9', Math.round((6000 + .18 * 64800) * 1.9), 33562);
 DF.hp = DF.mx * .4; e1ready(DL); h = DF.hp; e1seq([.5, .5, .9]); attack(DL, DF); e1un(); e1eq('Regicide: Lord below half x1.5: 7,560 x 1.5 - 800', h - DF.hp, 7560 * 1.5 - 800);
@@ -42,8 +42,8 @@ e1ready(DL); h = DL.hp; e1seq([.1, .5, .9]); attack(DL, DF); e1un(); e1eq('third
 e1eq('mid game: no Regicide, crit only (5,880 x 2.5 - 800)', h - DF.hp, 5880 * 2.5 - 800); e1eq('mid game: no crit heal', DL.hp - dh, 0);
 /* bot: Execution Line goes for the killable wounded Lord */
 newGame([{ n: 'A', rc: 'human', bot: 1 }, { n: 'B', rc: 'human' }, { n: 'C', rc: 'mage' }]); G.round = 8; phaseTurn(); G.turn = 0; ascend(0, 'h_duelist'); DL = lordOf(0); DF = lordOf(1); const DF2 = lordOf(2); e1keep([DL, DF, DF2]); DL.mx = DL.hp = 999999;
-ray = e1line(DL, 4); { const other = rays(DL.pos).find(r => r !== ray && r.length >= 2 && G.t[r[0]] === LAND && !at(r[0])); DF.pos = ray[2]; DF.hp = 8000; DF2.pos = other ? other[0] : e1far(DL.pos); DF2.hp = DF2.mx;
-  e1ready(DL); EV = []; for (let i = 0; i < 10 && G.U.includes(DF) && botStep(); i++); e1tr('Duelist bot executes the wounded Lord', !G.U.includes(DF)) }
+ray = e1line(DL, 4); { const other = rays(DL.pos).find(r => r !== ray && r.length >= 2 && G.t[r[0]] === LAND && !at(r[0])); DF.pos = ray[0]; DF.hp = 8000; DF2.pos = other ? other[0] : e1far(DL.pos); DF2.hp = DF2.mx;
+  e1ready2(DL); EV = []; for (let i = 0; i < 10 && G.U.includes(DF) && botStep(); i++); e1tr('Duelist bot executes the wounded Lord', !G.U.includes(DF)) }
 
 /* ================= Oathkeeper ================= */
 let [OL, OF] = e1game('human', 'h_oath', 8); e1keep([OL, OF]); OF.pos = e1far(OL.pos);
@@ -100,7 +100,7 @@ G.turn = 1; h = pv.hp; begin(); e1eq('poison tick 800', h - pv.hp, 800); G.turn 
 CF.pos = e1spot(CL.pos, 1); e1ready(CL); e1seq([.5, .5]); attack(CL, CF); e1un(); e1tr('Lords are not poisoned', !CF.psn);
 e1keep([CL, CF]); CF.pos = e1far(CL.pos); c2 = add('d_carry', 0, e1spot(CL.pos, 2)); c3 = add('d_tank', 0, e1spot(CL.pos, 3)); const c5 = add('d_tank', 0, e1spot(CL.pos, 6)); let vt = add('h_tank', 1, e1spot(CL.pos, 1));
 CL.hp = CL.mx - 9000; h = CL.hp; e1ready(CL); EV = []; ult(CL, vt.pos);
-e1tr('Blood Covenant still dooms the warrior', !G.U.includes(vt)); e1eq('Lord heals 3,000 (+ Blood Pact 1,800)', CL.hp - h, 3000 + 1800); e1eq('ally within 3 shield 3,200 x 1.45 = 4,640', c3.sh, 4640); e1tr('ally beyond 3 no shield', !(c5.sh > 0)); e1tr('ult event has the path', EV.some(e => e.t === 'ult' && e.path === 'd_covenant'));
+e1tr('Blood Covenant still dooms the warrior', !G.U.includes(vt)); e1eq('Lord heals 3,000 (+ Blood Pact 1,800, + Patch 4.0 Damnation feast: half the warrior\'s life)', CL.hp - h, Math.min(CL.mx - h, 3000 + 1800 + Math.round(vt.mx * .5))); e1eq('ally within 3 shield 3,200 x 1.45 = 4,640', c3.sh, 4640); e1tr('ally beyond 3 no shield', !(c5.sh > 0)); e1tr('ult event has the path', EV.some(e => e.t === 'ult' && e.path === 'd_covenant'));
 [CL, CF] = e1game('demon', 'd_covenant', 16); e1keep([CL, CF]); CF.pos = e1far(CL.pos); c3 = add('d_tank', 0, e1spot(CL.pos, 3)); vt = add('h_tank', 1, e1spot(CL.pos, 1)); e1ready(CL); ult(CL, vt.pos); e1eq('late Blood Covenant shield 3,200 x 1.9 = 6,080', c3.sh, 6080);
 e1keep([CL, CF]); c2 = add('d_carry', 0, e1spot(CL.pos, 3)); const fA = add('h_tank', 1, e1spot(CL.pos, 2)), fB = add('h_carry', 1, e1spot(CL.pos, 6));
 SRC = fA; h = c2.hp; hurt(c2, 10000, 1); SRC = null; e1eq('Mobile Throne: enemy within 2 of the Lord deals 20% less', h - c2.hp, 8000);

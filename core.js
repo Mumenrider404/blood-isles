@@ -14,6 +14,14 @@ const RACE = {
 const KIND = {
   lord: { n: 'Lord', hp: 100, d: 10, r: 1, cr: 0.2, arm: 2 },
   b_core: { n: 'Nexus', b: 1, guard: 1, p: 0, hp: 120, d: 7.5, r: 3, fx: 'arcane', t: 'If it falls, your fountain runs dry and you can build no more, but you fight on until your Lord dies. Hits 3,000 the moment an enemy walks within 3 tiles, then 3,000 every round. Grows stronger in mid and late game', t2: 'Nearest enemy, flying ones too. True damage. Last Stand below 40% life. Fountain: your units on the 6 tiles around it heal 800 every turn (1,000 mid game, 1,400 late), and nothing can be built there' },
+  /* each race's Nexus wall: a ring 2 tiles out, with a gate of open tiles facing the middle. the Nexus can't be struck until one piece falls */
+  b_wall_human: { n: 'Keep Wall', b: 1, wall: 1, rc: 'human', gap: 2, p: 0, hp: 30, arm: 2, d: 0, t: 'Stone curtain wall. Break one piece to reach the Nexus' },
+  b_wall_demon: { n: 'Hellforged Wall', b: 1, wall: 1, rc: 'demon', gap: 1, p: 0, hp: 26, arm: 2, d: 0, t: 'Black iron and bone. Break one piece to reach the Nexus' },
+  b_wall_beast: { n: 'Hive Wall', b: 1, wall: 1, rc: 'beast', gap: 2, p: 0, hp: 28, arm: 2, d: 0, t: 'Resin and ribs. Break one piece to reach the Nexus' },
+  b_wall_mage: { n: 'Warded Wall', b: 1, wall: 1, rc: 'mage', gap: 1, p: 0, hp: 24, arm: 3, d: 0, t: 'Runestone and crystal. Break one piece to reach the Nexus' },
+  b_wall_dino: { n: 'Bone Palisade', b: 1, wall: 1, rc: 'dino', gap: 3, p: 0, hp: 34, arm: 2, d: 0, t: 'Stakes and giant ribs. Break one piece to reach the Nexus' },
+  b_wall_fish: { n: 'Coral Wall', b: 1, wall: 1, rc: 'fish', gap: 2, p: 0, hp: 28, arm: 2, d: 0, t: 'Coral and shell. Break one piece to reach the Nexus' },
+  b_wall_fairy: { n: 'Thorn Hedge', b: 1, wall: 1, rc: 'fairy', gap: 3, p: 0, hp: 22, arm: 2, d: 0, t: 'Briars and toadstools. Break one piece to reach the Nexus' },
   b_barr: { n: 'War Camp', b: 1, p: 150, max: 2, hp: 60, d: 0, t: 'Training ground. Recruits appear beside it' },
   b_farm: { n: 'Granary', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '30 more food every turn' },
   b_power: { n: 'Soul Furnace', b: 1, p: 150, max: 3, hp: 45, d: 0, t: '15 more energy every turn' },
@@ -22,16 +30,16 @@ const KIND = {
   b_den: { n: 'Brood Hive', b: 1, sig: 1, rc: 'beast', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Every roll hatches that many Skitterlings, up to 6 alive and only while you have fewer than 8 warriors on the field' },
   b_spire: { n: 'Star Spire', b: 1, sig: 1, rc: 'mage', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, t: 'Strikes any 3 tiles on the map for 2,000. Costs 20 energy and rests one round' },
 
-  b_tw_h: { n: 'Archer Tower', b: 1, tower: 1, rc: 'human', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_d: { n: 'Hellfire Tower', b: 1, tower: 1, rc: 'demon', p: 250, max: 2, hp: 70, d: 4.5, r: 3, fx: 'fire', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_a: { n: 'Plasma Turret', b: 1, tower: 1, rc: 'beast', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'gun', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_h: { n: 'Archer Tower', b: 1, tower: 1, rc: 'human', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_d: { n: 'Hellfire Tower', b: 1, tower: 1, rc: 'demon', p: 250, max: 2, hp: 70, d: 4.5, r: 3, fx: 'fire', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_a: { n: 'Plasma Turret', b: 1, tower: 1, rc: 'beast', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'gun', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
   b_nest: { n: 'Primal Nest', b: 1, sig: 1, rc: 'dino', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, might: 4, t: 'Your warriors within 4 tiles of it strike 30% harder' },
   b_reef: { n: 'Fossil Reef', b: 1, sig: 1, rc: 'fish', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, wave: 4, t: 'At the start of your turn a wave hits every enemy within 4 tiles for 1,600' },
   b_well: { n: 'Moon Well', b: 1, sig: 1, rc: 'fairy', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, well: 3, t: 'At the start of your turn your Lord heals 4,000 and warriors within 3 tiles heal 1,600' },
-  b_tw_z: { n: 'Bone Tower', b: 1, tower: 1, rc: 'dino', p: 250, max: 2, hp: 75, d: 4.5, r: 3, fx: 'scream', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_f: { n: 'Ammonite Spire', b: 1, tower: 1, rc: 'fish', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_y: { n: 'Thorn Tower', b: 1, tower: 1, rc: 'fairy', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
-  b_tw_m: { n: 'Arcane Tower', b: 1, tower: 1, rc: 'mage', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_z: { n: 'Bone Tower', b: 1, tower: 1, rc: 'dino', p: 250, max: 2, hp: 75, d: 4.5, r: 3, fx: 'scream', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_f: { n: 'Ammonite Spire', b: 1, tower: 1, rc: 'fish', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_y: { n: 'Thorn Tower', b: 1, tower: 1, rc: 'fairy', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arrow', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  b_tw_m: { n: 'Arcane Tower', b: 1, tower: 1, rc: 'mage', p: 250, max: 2, hp: 55, d: 4.5, r: 3, fx: 'arcane', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game. Two towers a game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
 
   h_sup: { n: 'Field Priest', role: 'Support', rc: 'human', p: 100, f: 10, hp: 16, d: 3, r: 1, heal: 2, t: 'Heals allies within 2 tiles for 2,400 at the start of your turn, more in mid and late game' },
   h_mid: { n: 'War Chaplain', role: 'Mid', rc: 'human', p: 220, f: 22, hp: 18, d: 5, r: 3, fx: 'arcane', might: 2, t: 'Allies within 2 tiles deal 30% more damage' },
@@ -45,11 +53,13 @@ const KIND = {
   d_tank: { n: 'Pit Colossus', role: 'Tank', rc: 'demon', p: 500, f: 50, hp: 90, d: 14, r: 1, t: 'The most life and the hardest blow of any warrior. Melee only' },
   d_jung: { n: 'Hellhound', role: 'Jungle', rc: 'demon', p: 100, f: 10, hp: 8, d: 4, r: 1, spd: 2, cr: 0.2, t: 'Runs twice the roll' },
 
-  a_sup: { n: 'Signal Queen', role: 'Support', rc: 'beast', p: 400, f: 40, hp: 18, d: 3, r: 2, fx: 'scream', sight: 3, t: 'Allies within 3 tiles reach 1 tile further' },
-  a_mid: { n: 'Saucer', role: 'Mid', rc: 'beast', p: 300, f: 30, hp: 16, d: 7, r: 3, fly: 1, fx: 'arcane', t: 'Flies over blood and casts from 3 tiles' },
-  a_carry: { n: 'Ray Trooper', role: 'Carry', rc: 'beast', p: 400, f: 40, hp: 12, d: 7, r: 4, cr: 0.15, fx: 'gun', t: 'Fires a ray gun 4 tiles' },
-  a_tank: { n: 'Carapace Brute', role: 'Tank', rc: 'beast', p: 320, f: 32, hp: 60, d: 4, r: 1, t: 'A mountain of life with soft fists' },
-  a_jung: { n: 'Skitterling', role: 'Jungle', rc: 'beast', p: 100, f: 10, hp: 8, d: 4, r: 1, spd: 2, t: 'Runs twice the roll' },
+  a_sup: { n: 'Signal Queen', role: 'Support', rc: 'beast', p: 400, f: 40, hp: 14.4, d: 2.4, r: 2, fx: 'scream', sight: 3, t: 'Allies within 3 tiles reach 1 tile further' },
+  a_mid: { n: 'Saucer', role: 'Mid', rc: 'beast', p: 300, f: 30, hp: 12.8, d: 5.6, r: 3, fly: 1, fx: 'arcane', t: 'Flies over blood and casts from 3 tiles' },
+  a_carry: { n: 'Ray Trooper', role: 'Carry', rc: 'beast', p: 400, f: 40, hp: 9.6, d: 5.6, r: 4, cr: 0.15, fx: 'gun', t: 'Fires a ray gun 4 tiles' },
+  a_tank: { n: 'Carapace Brute', role: 'Tank', rc: 'beast', p: 320, f: 32, hp: 48, d: 3.2, r: 1, t: 'A mountain of life with soft fists' },
+  a_spawn: { n: 'Hatchling', role: 'Tank', rc: 'beast', p: 0, hp: 24, d: 1.6, r: 1, t: 'Burst out of a face hugger carrier. Half the life and half the bite of a Carapace Brute' },
+  b_skull: { n: 'Horned Skull', b: 1, skull: 1, p: 0, hp: 40, arm: 2, d: 0, t: 'Hell rises around it. Demons within 10 tiles strike twice as hard and take half the damage' },
+  a_jung: { n: 'Skitterling', role: 'Jungle', rc: 'beast', p: 100, f: 10, hp: 6.4, d: 3.2, r: 1, spd: 2, t: 'Runs twice the roll' },
 
   m_sup: { n: 'Battle Sage', role: 'Support', rc: 'mage', p: 250, f: 25, hp: 20, d: 8, r: 1, heal: 1, sight: 1, t: 'Hits hard. Allies beside him heal 2,400 each turn and reach 1 tile further, more in mid and late game' },
   m_mid: { n: 'Archmage', role: 'Mid', rc: 'mage', p: 450, f: 45, hp: 16, d: 8, r: 4, fx: 'fire', splash: 1, t: 'The blast also burns every enemy beside the target' },
@@ -91,11 +101,11 @@ for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= 
 const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' }, LORDS = Object.values(SKIN);
 /* ultimates belong to the Lords alone and wake only on a roll of 6 */
 const ULT = {
-  hlord: { n: 'Kingsfall', t: 'Cleaves every tile of the line in front of you for 6,000 plus 15% of the life each enemy has left' },
-  dlord: { n: 'Damnation', t: 'One enemy within 3 tiles. A warrior dies at once. A Lord loses a quarter of the life it has left. Not on structures or the Angel' },
+  hlord: { n: 'Kingsfall', t: 'Cleave an enemy next to you for three times your damage plus 15% of the life it has left. After a kill the Lord leaps on at the next enemy within 3 tiles by itself, and a kill gives the ultimate back for this turn. Never a building. On a turn you roll a single 6, it becomes the Cross of Ruin: an X cut across the whole isle, every warrior on it dies and a Lord loses a tenth of its life' },
+  dlord: { n: 'Damnation', t: 'One enemy within 3 tiles. A warrior dies at once, and is a stack: 1 stack, the Lord grows, reaches further and drinks half of each kill; 3, wings, twice the walk and reach; 5, Horned Skulls rise and nearby demons hit twice as hard. A Lord loses a quarter of its life' },
   mlord: { n: 'Star Gate', t: 'Your Lord and allies within 3 tiles step through a gate anywhere. Then the stars fall: every enemy within 2 tiles of the gate takes 6,800 (more in mid and late game) and is stunned' },
-  alord: { n: 'Orbital Ray', t: 'A cannon beam rakes the whole map. Every enemy takes 1,600 (2,400 in mid game, 3,000 in late game)' },
-  zlord: { n: 'Devour', t: 'A world-shaking roar. Every enemy warrior within 2 tiles is eaten and its life heals your Lord. Enemy Lords within 2 take 6,000. Every enemy within 3 tiles is stunned' },
+  alord: { n: 'Brood Fall', t: 'Egg pods rain on every enemy warrior on the map, never a Lord. Each takes 1,200 (1,800 in mid game, 2,250 in late game) and carries a face hugger for 3 turns. A carrier that dies bursts open into a Hatchling on your side, while you have fewer than 8 warriors on the field' },
+  zlord: { n: 'Primeval Age', t: 'The isle turns back to the age of dinosaurs for 3 turns: every one of your units strikes twice as hard and takes half the damage. The third cast brings the meteors: they fall at random on half of every unit on the map, enemies lose half the life they have left, your own only a quarter' },
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and dodges 90% of hits (80% in mid game, 70% in late game). No stuns, and towers cannot aim at her' },
 };
@@ -113,7 +123,7 @@ const TIER = { /* Patch 3.2 tuning: recommended by Gemini (gemini-4-neon-xhigh) 
   },
   k: {
     mlord: { hp: [0.9, 1.26, 1.62], ult: [0.85, 1.15, 1.6] }, /* Star Gate trimmed early (bots won 36.8% as Mages); late raised to 1.6 after live play. Lord life 90% of the default */
-    alord: { hp: [0.9, 1.26, 1.62], ult: [1, 1.5, 1.875] },   /* Orbital Ray 1,600 / 2,400 / 3,000 (base 4*S). Lord life 90% of the default */
+    alord: { hp: [0.9, 1.26, 1.62], ult: [1, 1.5, 1.875] },   /* Brood Fall pods 1,200 / 1,800 / 2,250 (base 3*S); was tuned on Orbital Ray 1,600 / 2,400 / 3,000 (base 4*S). Lord life 90% of the default */
     ylord: { hp: [0.9, 1.26, 1.62] },                         /* Fairy Lord life 90% of the default */
     dlord: { hp: [1.1, 1.5, 1.9], d: [1.1, 1.5, 1.9] }, /* Demons 13.5%: tougher Lord (Damnation is % based, ult tier unused) */
     zlord: { hp: [1.1, 1.5, 1.9], ult: [1.1, 1.6, 2.1] }, /* Dinosaurs 16.4%: tougher Lord, harder roar */
@@ -136,7 +146,7 @@ const CLS = {}; /* id -> { rc, n, tag, role, soon?, stat fields, texts, on: { ho
 const ROLE_ORD = ['Siege', 'Assassin', 'Support'];
 const pathsOf = rc => Object.keys(CLS).filter(k => CLS[k].rc === rc).sort((a, b) => ROLE_ORD.indexOf(CLS[a].role) - ROLE_ORD.indexOf(CLS[b].role));
 const ascOn = () => !!G?.asc; /* games saved before Ascendancy have no G.asc and keep the old rules */
-const needAsc = i => ascOn() && !!G.P[i]?.alive && !G.P[i].cls && G.round >= ASC_PICK && pathsOf(G.P[i].rc).some(k => !CLS[k].soon);
+const needAsc = i => ascOn() && !!G.P[i]?.alive && !G.P[i].cls && (G.round >= ASC_PICK || !!G.sand) && pathsOf(G.P[i].rc).some(k => !CLS[k].soon);
 const clsOf = u => u?.k === 'lord' && u.o >= 0 && G.P[u.o]?.cls ? CLS[G.P[u.o].cls] || null : null;
 const topOn = u => !!clsOf(u) && G.round >= ASC_TOP;
 /* the others see a path from the round after it was chosen. `i` is the seat looking */
@@ -172,33 +182,34 @@ function ascRound() {
 
 /* === ASC: human === */
 Object.assign(CLS, {
-  h_bastion: { rc: 'human', n: 'Bastion Marshal', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, arm: 1 * S, twIn: .8, ult: 'ram', reach: 6,
-    t1: 'Lord life +15%, armor +400. Towers and the Nexus hit your Lord 20% softer', un: 'Ram Line', ut: 'Kingsfall reaches 6 tiles. Structures in the line take full damage even with no tank, plus 10% of their full life. A Nexus takes half',
+  h_bastion: { rc: 'human', n: 'Bastion Marshal', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, arm: 1 * S, twIn: .8, ult: 'ram', reach: 6, kfLine: 1,
+    t1: 'Lord life +15%, armor +400. Towers and the Nexus hit your Lord 20% softer', un: 'Ram Line', ut: 'Instead of the leaping cleave, Kingsfall cuts a straight line up to 6 tiles: every enemy in it takes 6,000 plus 15% of the life it has left (more in mid and late game). Structures in the line take full damage even with no tank, plus 10% of their full life. A Nexus takes half',
     cn: 'Siege Standard', t2: 'Your Lord hits structures 50% harder. Your warriors within 2 tiles of the Lord hit structures 25% harder', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and damage that ignores armor',
     hint: 'Kingsfall: Ram Line. Tap a red line, up to 6 tiles. Structures take full damage',
     on: {
       hitMul: (l, u, v) => isB(v) ? standard(u) : undefined,
+      spots: l => kfRays(l).filter(L => G.U.some(v => foe(l, v) && L.includes(v.pos))).flat(), /* the straight-line Kingsfall (kfLine) */
       ultHit: (l, v, id) => id === 'hlord' && isB(v) ? { nocut: 1, add: (v.k === 'b_core' ? .05 : .1) * v.mx } : undefined, /* Ram Line: no untanked cut on structures, plus 10% of their full life (half of both on a Nexus) */
       bot: (l, S1) => { const me = l.o, R1 = kfRays(l), wr = L => G.U.filter(u => u.o !== me && L.includes(u.pos)).reduce((s, u) => s + (DEF(u) || u.k === 'lord' ? 3 : 1), 0); return S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] },
       march: (l, foes) => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(DEF) : undefined, /* Siege Standard: a healthy Bastion Lord with an army marches on enemy structures in late game */
     } },
   h_duelist: { rc: 'human', n: 'Crown Duelist', tag: 'Carry · Assassin', role: 'Assassin', ult: 'exec',
-    t1: 'Your Lord deals 5% more damage and lands a critical hit 30% of the time', un: 'Execution Line', ut: 'Kingsfall takes 18% of the life each enemy has left instead of 15%. If it kills a warrior or Lord, your Lord may walk 3 more tiles',
+    t1: 'Your Lord deals 5% more damage and lands a critical hit 30% of the time', un: 'Execution Line', ut: 'Kingsfall takes 18% of the life each enemy has left instead of 15%. If it kills a warrior or Lord, your Lord may walk 3 more tiles after it',
     cn: 'Regicide', t2: 'Your Lord hits enemy Lords below half life 50% harder. Every critical hit by your Lord heals her 2,000', good: 'Strong vs lone Lords and thin backlines', bad: 'Weak vs tanks that block the way, and towers',
-    hint: 'Kingsfall: Execution Line. Tap a red line. Lords and wounded enemies are worth the most',
+    hint: 'Kingsfall: Execution Line. Tap a red enemy beside your Lord. Lords and wounded enemies are worth the most',
     score: me => duelPrey(me) * 1.5 + 2.5, /* bots: more likely when an enemy Lord is already hurt */
     on: {
       dmg: (l, u) => u === l ? DUEL_D : undefined,
       hitMul: (l, u, v) => u === l ? duelHit(l, v) : undefined,
-      ultHit: (l, v, id) => id === 'hlord' && !isB(v) ? { add: (DUEL_PCT - .15) * Math.max(0, v.hp) * (l.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(l) } : undefined, /* 18% of life left instead of 15%; structures keep the plain blow */
+      ultHit: (l, v, id) => id === 'hlord' && !isB(v) ? { add: (DUEL_PCT - .15) * Math.max(0, v.hp) * (l.x2 ? 2 : 1) * weak(l) } : undefined, /* 18% of life left instead of 15%, on every blow of the leaping cleave */
       ultAfter: (l, v, from, id) => { if (id === 'hlord' && !isB(v) && !G.U.includes(v) && G.U.includes(l)) l.mv = Math.min(l.mv, Math.max(0, speed(l) - DUEL_STEP)) }, /* a kill frees 3 tiles of walk (ult() spent it all) */
-      bot: (l, S1) => { const me = l.o, R1 = kfRays(l), t = tierOf('hlord', 'ult'), val = L => G.U.filter(v => foe(l, v) && L.includes(v.pos)).reduce((s, v) => { const d = (15 * S + DUEL_PCT * Math.max(0, v.hp)) * t * (isB(v) ? UNTANKED : 1), k = d >= v.hp && !isB(v);
-          return s + Math.min(d, v.hp) * (v.k === 'lord' ? 2 : 1) + (k ? (v.k === 'lord' ? 1e6 : (KIND[v.k]?.p || 50) * 20) : 0) }, 0);
-        return S1.sort((a, b) => val(R1.find(L => L.includes(b))) - val(R1.find(L => L.includes(a))))[0] },
+      bot: (l, S1) => { if (natSix() && S1.includes(l.pos) && crossHits(l).length >= 2) return l.pos; const T = S1.filter(k => k !== l.pos).map(at).filter(Boolean); if (!T.length) return S1.includes(l.pos) ? l.pos : null;
+        const d = v => 3 * best(l, 1).d + DUEL_PCT * Math.max(0, v.hp), val = v => Math.min(d(v), v.hp) * (v.k === 'lord' ? 2 : 1) + (d(v) >= v.hp ? (v.k === 'lord' ? 1e6 : (KIND[v.k]?.p || 50) * 20) : 0);
+        return T.sort((a, b) => val(b) - val(a))[0].pos }, /* the leaping cleave: the blow worth the most, a kill above all (it chains) */
       march: (l, foes) => { const w = foes.filter(f => f.k === 'lord' && G.U.includes(f) && f.hp < f.mx * .5 && dist(f.pos, l.pos) <= 9); return l.hp > l.mx * .6 && w.length ? w : undefined }, /* Regicide: hunt a wounded Lord nearby */
     } },
-  h_oath: { rc: 'human', n: 'Oathkeeper', tag: 'Support · Control', role: 'Support', ult: 'oath',
-    t1: 'At the start of your turn, allies within 2 tiles of your Lord heal 1,600, more in mid and late game. Supply Lines bring 10 more food', un: 'Oath Line', ut: 'Kingsfall deals 30% less to enemies, but allies in the line heal 8,700 (11,400 in late game) and gain a 4,000 shield. You may aim at a line that holds only allies',
+  h_oath: { rc: 'human', n: 'Oathkeeper', tag: 'Support · Control', role: 'Support', ult: 'oath', kfLine: 1,
+    t1: 'At the start of your turn, allies within 2 tiles of your Lord heal 1,600, more in mid and late game. Supply Lines bring 10 more food', un: 'Oath Line', ut: 'Instead of the leaping cleave, Kingsfall cuts a straight line: enemies in it take 4,200 plus 10.5% of the life they have left (more in mid and late game), allies in it heal 8,700 (11,400 in late game) and gain a 4,000 shield. You may aim at a line that holds only allies',
     cn: 'Hallowed Banner', t2: 'Vow of Shelter reaches 3 tiles. Your warriors within 3 tiles of your Lord take 10% less damage from enemy warriors and Lords', good: 'Strong vs poke and long fights', bad: 'Weak vs Damnation and burst that kills before the heal',
     hint: 'Kingsfall: Oath Line. Tap a line with enemies to strike it, or with allies to heal and shield them',
     score: me => army(me).length >= 6 ? 1.5 : 0,
@@ -292,9 +303,9 @@ function soul(u) { if (!topOn(u) || clsOf(u).ult !== 'reap' || (u.souls || 0) >=
 /* Patch 4.0 numbers follow research/ascendancy-review-gemini.md (A1-A3); departures are listed in research/ascendancy-e2.md */
 Object.assign(CLS, {
   a_lance: { rc: 'beast', n: 'Starbreaker', tag: 'Siege', role: 'Siege', hp: 1.1, ult: 'lance',
-    t1: 'Lord life +10%. Your Lord regrows twice as much (720 more at the start of your turn, more in mid and late game) and hits structures 25% harder', un: 'Focused Lance', ut: 'One enemy within 8 tiles takes 7,200 (10,800 in mid game, 13,500 in late game), full damage even on a structure with no tank (a Nexus takes half). Enemies beside it take 1,600 (2,400, 3,000). The beam still sweeps every other enemy for half: 800 (1,200, 1,500)',
+    t1: 'Lord life +10%. Your Lord regrows twice as much (720 more at the start of your turn, more in mid and late game) and hits structures 25% harder', un: 'Focused Lance', ut: 'Instead of the egg pods, a lance: one enemy within 8 tiles takes 7,200 (10,800 in mid game, 13,500 in late game), full damage even on a structure with no tank (a Nexus takes half). Enemies beside it take 1,600 (2,400, 3,000). The beam also sweeps every other enemy for 800 (1,200, 1,500)',
     cn: 'Beacon', t2: 'A tower struck by the Lance is sundered for 2 rounds: it takes 20% more damage from your side', good: 'Strong vs towers and wounded Lords', bad: 'Weak vs wide armies: the sweep is only half',
-    hint: 'Orbital Ray: Focused Lance. Tap a red enemy within 8 tiles',
+    hint: 'Brood Fall: Focused Lance. Tap a red enemy within 8 tiles',
     score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
     on: {
       begin: l => { if (G.U.includes(l)) healCls(l, Math.round(2 * S * tierU(l, 'hp'))) }, /* Regrowth x2 on the Lord: the extra half is a path heal */
@@ -309,32 +320,33 @@ Object.assign(CLS, {
       march: l => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== l.o) : undefined, /* late: a healthy Starbreaker with an army walks into Lance range of enemy structures */
     } },
   a_abduct: { rc: 'beast', n: 'Abductor', tag: 'Carry · Assassin', role: 'Assassin', ult: 'abduct',
-    t1: 'Your Lord hits enemies below half life 50% harder', un: 'Tractor Beam', ut: 'The beam sweeps every enemy for half: 800 (1,200 in mid game, 1,500 in late game). Then one enemy warrior or Lord within 6 tiles takes 3,200 (4,800, 6,000) more and is pulled beside your Lord. A warrior is also stunned. Not structures or flying Fairies',
+    t1: 'Your Lord hits enemies below half life 50% harder', un: 'Tractor Beam', ut: 'Instead of the egg pods, a beam sweeps every enemy for 800 (1,200 in mid game, 1,500 in late game). Then one enemy warrior or Lord within 6 tiles takes 3,200 (4,800, 6,000) more and is pulled beside your Lord. A warrior is also stunned. Not structures or flying Fairies',
     cn: 'Specimen Jar', t2: 'Every warrior your Lord kills hatches a free Skitterling beside it (a summon: it cannot tank, up to 6 alive, only while you have fewer than 8 warriors)', good: 'Strong vs backline carries and lone Lords', bad: 'Weak vs thick tanks and wide armies',
-    hint: 'Orbital Ray: Tractor Beam. Tap a red enemy within 6 tiles to pull it beside your Lord',
+    hint: 'Brood Fall: Tractor Beam. Tap a red enemy within 6 tiles to pull it beside your Lord',
     score: me => G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && KIND[u.k]?.role === 'Carry').length * .5,
     on: {
       hitMul: (l, u, v) => u === l && !isB(v) && v.hp < v.mx / 2 ? 1.5 : undefined, /* Gemini's cls.exec at x1.5 */
       spots: l => G.U.filter(v => v.o >= 0 && v.o !== l.o && !isB(v) && !(v.wing > 0) && dist(v.pos, l.pos) <= A_ABDUCT_R).map(v => v.pos),
-      ultCast: (l, k, hits) => { aAbduct(l, at(k), hits); return true },
+      ultCast: (l, k) => { const all = G.U.filter(v => foe(l, v)), e = EV[EV.length - 1]; if (e?.t === 'ult') e.hits = all.map(v => [v.id, v.pos]); aAbduct(l, at(k), all); return true }, /* the sweep hits every enemy, not only Brood Fall's warriors */
       kill: (l, v) => { if (SRC === l && topOn(l) && v.k !== 'lord' && !isB(v) && G.U.includes(l)) aJar(l, v) },
       bot: (l, S1) => { const me = l.o, d = 8 * S * tierOf('alord', 'ult'), crew = army(me).filter(a => a !== l && dist(a.pos, l.pos) <= 3).reduce((s, a) => s + (weapons(a)[0]?.d || 0), 0),
         val = t => t.k === 'lord' ? (t.hp - d < crew * .8 ? 9000 : 300) : (KIND[t.k].p || 100) * (t.hp - d < crew ? 3 : 1) * (KIND[t.k].role === 'Tank' ? .3 : 1);
         return S1.map(at).sort((a, b) => val(b) - val(a))[0].pos },
     } },
   a_hive: { rc: 'beast', n: 'Hive Overmind', tag: 'Support · Swarm', role: 'Support', ult: 'storm',
-    t1: 'Units within 3 tiles of your Lord, the Lord too, regrow 50% more (not summons): 400 more at the start of your turn, more in mid and late game', un: 'Signal Storm', ut: 'The beam rakes the whole map for a third less: 1,067 (1,600 in mid game, 2,000 in late game). Every unit of yours except summons heals 1,600 (2,400, 3,000)',
+    t1: 'Units within 3 tiles of your Lord, the Lord too, regrow 50% more (not summons): 400 more at the start of your turn, more in mid and late game', un: 'Signal Storm', ut: 'Instead of the egg pods, a beam rakes the whole map: every enemy takes 1,067 (1,600 in mid game, 2,000 in late game). Every unit of yours except summons heals 1,600 (2,400, 3,000)',
     cn: 'Hivemind', t2: 'Warriors within 2 tiles of your Lord take 15% less damage. Not from towers, the Nexus or the Curse', good: 'Strong in long fights and vs poke', bad: 'Weak vs burst that wipes the swarm at once',
-    hint: 'Orbital Ray: Signal Storm. Tap any red enemy. All enemies take less and all your units heal',
+    hint: 'Brood Fall: Signal Storm. Tap any red enemy. All enemies take damage and all your units heal',
     score: me => built(me, 'b_den').length ? 1.5 : 0,
     on: {
       begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (dist(u.pos, l.pos) <= 3 && !u.wild && u.hp < u.mx) { const h = Math.round(S * tierU(u, 'hp')); if (u === l) healCls(l, h); else { const x = Math.min(h, u.mx - u.hp); u.hp += x; ev('heal', { u: u.id, d: x }) } } },
       takeMul: (l, v) => topOn(l) && G.U.includes(l) && v !== l && !isB(v) && dist(v.pos, l.pos) <= 2 && !(SRC && DEF(SRC)) ? .85 : undefined, /* Hivemind: never tower or Nexus shots (true damage stays true); hurt() already skips the Curse */
-      ultCast: (l, k, hits) => { aStorm(l, hits); return true },
+      spots: l => G.U.filter(v => foe(l, v)).map(v => v.pos), /* any enemy, like the old Orbital Ray */
+      ultCast: (l, k) => { const all = G.U.filter(v => foe(l, v)), e = EV[EV.length - 1]; if (e?.t === 'ult') e.hits = all.map(v => [v.id, v.pos]); aStorm(l, all); return true }, /* the beam rakes every enemy, not only Brood Fall's warriors */
       bot: (l, S1) => S1[0], /* an unused 6 is lost: always cast */
     } },
 });
-const A_LANCE = 18, A_LANCE_R = 8, A_ABDUCT_R = 6, A_SUNDER = 1.2, A_SWEEP = 2; /* A_SWEEP: half of the Orbital Ray's 4 x S, kept by Lance and Tractor Beam (sims: without it both paths won under 8%) */
+const A_LANCE = 18, A_LANCE_R = 8, A_ABDUCT_R = 6, A_SUNDER = 1.2, A_SWEEP = 2; /* A_SWEEP: half of the old Orbital Ray's 4 x S, kept by Lance and Tractor Beam (sims: without it both paths won under 8%) */
 /* a path blow on a structure with no untanked cut. A Nexus keeps exactly NEX_NOCUT of it, tanked or not (guardCut halves it only when untanked) */
 function aWall(u, v, d) { const tk = v.k === 'b_core' && (G.U.some(x => tanks(x, v, u.o)) || (dist(u.pos, v.pos) <= KIND[v.k].r && aim(v, u))); NOCUT = 1; try { return hurt(v, d * (tk ? NEX_NOCUT : 1), u.o, 1) } finally { NOCUT = 0 } }
 /* Focused Lance (Starbreaker ult): one enemy within A_LANCE_R takes A_LANCE x S x ult tier, the enemies beside it 4 x S x tier. Beacon sunders a struck tower */
@@ -366,7 +378,7 @@ function aStorm(u, hits) { const me = u.o, tier = tierOf('alord', 'ult'), d = 4 
 Object.assign(CLS, {
   m_rift: { rc: 'mage', n: 'Riftwarden', tag: 'Siege', role: 'Siege', ult: 'siege',
     t1: '10 more energy every turn (Arcane Font doubled). Your Lord and your warriors within 2 tiles of her hit towers and the Nexus 25% harder', un: 'Siege Gate', ut: 'Star Gate as usual, and the stars also strike towers and the Nexus within 2 tiles of the gate: 6,800 (9,200 in mid game, 12,800 in late game), full damage even with no tank. A Nexus takes half',
-    cn: 'Collapse', t2: 'A tower struck by Siege Gate is sundered for 2 rounds: it takes 20% more damage from your side', good: 'Strong vs towers and turtles', bad: 'Weak vs Devour and Kingsfall on the warped group',
+    cn: 'Collapse', t2: 'A tower struck by Siege Gate is sundered for 2 rounds: it takes 20% more damage from your side', good: 'Strong vs towers and turtles', bad: 'Weak vs Cross of Ruin and Kingsfall on the warped group',
     hint: 'Star Gate: Siege Gate. Tap a tile near enemy towers. The stars strike structures too',
     score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
     on: {
@@ -427,22 +439,22 @@ function mGate(u, k, o) { const me = u.o, tier = tierOf('mlord', 'ult'), m = (u.
 /* === ASC: dino === */
 Object.assign(CLS, {
   z_titan: { rc: 'dino', n: 'Titan', tag: 'Siege · Tank', role: 'Siege', hp: 1.1, arm: 1.5 * S, ult: 'quake',
-    t1: 'Lord life +10%, armor +600', un: 'Quake', ut: 'Devour also shakes every enemy structure within 2 tiles of your Lord for 6,600 (9,600 in mid game, 12,600 in late game), full even with no tank. A Nexus takes half. Your Lord heals half the damage dealt to structures',
+    t1: 'Lord life +10%, armor +600', un: 'Quake', ut: 'Primeval Age also shakes every enemy structure within 2 tiles of your Lord for 6,600 (9,600 in mid game, 12,600 in late game), full even with no tank. A Nexus takes half. Your Lord heals half the damage dealt to structures',
     cn: 'Unmovable', t2: 'Stuns no longer hold your Lord. Towers and the Nexus hit your Lord 25% softer', good: 'Strong vs towers, turtles and stuns', bad: 'Weak vs kiting and damage that ignores armor (rain, Damnation)',
-    hint: 'Devour: Quake. Tap a red enemy or structure within 2 tiles',
+    hint: 'Primeval Age: Quake. Tap your Lord. Enemy structures within 2 tiles shake',
     score: me => army(me).length >= 4 ? 1 : 0,
     on: {
-      spots: l => { const L = G.U.filter(v => v.o >= 0 && v.o !== l.o && dist(l.pos, v.pos) <= 2).map(v => v.pos); return L.length ? L : undefined }, /* Devour's targets plus enemy structures within 2 */
-      ultCast: (l, k, hits, id) => { if (id === 'zlord') quake(l) }, /* then the normal Devour runs */
+      spots: l => [l.pos, ...G.U.filter(v => v.o >= 0 && v.o !== l.o && dist(l.pos, v.pos) <= 2).map(v => v.pos)], /* tap the Lord, or any enemy or structure within 2 */
+      ultCast: (l, k, hits, id) => { if (id === 'zlord') quake(l) }, /* then the normal Primeval Age runs */
       begin: l => { if (topOn(l) && G.U.includes(l) && l.mv >= 99 && l.at >= 99) { l.mv = 0; l.at = 0; ev('stun', { u: l.id, s: 'Unmovable' }); say(`${name(l)} shrugs off the stun`) } }, /* Unmovable: begin() left a stunned Lord at 99 */
       takeMul: (l, v) => v === l && topOn(l) && DEF(SRC) ? .75 : undefined,
-      bot: (l, S1, foes) => foes.some(v => (DEF(v) || v.k === 'lord') && dist(l.pos, v.pos) <= 2) || foes.filter(v => !isB(v) && dist(l.pos, v.pos) <= 2).length >= 2 ? S1[0] : null, /* hold Quake for a structure, a Lord or 2 warriors */
+      bot: (l, S1) => S1[0], /* Primeval Age is worth casting at once; Quake comes free when structures are near */
       march: (l, foes) => { const D = foes.filter(DEF); return topOn(l) && D.length && army(l.o).length >= 4 && l.hp > l.mx * .7 ? D : undefined }, /* late game: a healthy Titan with an army walks on enemy towers and the Nexus */
     } },
   z_apex: { rc: 'dino', n: 'Apex Predator', tag: 'Carry · Assassin', role: 'Assassin', ult: 'pounce',
-    t1: 'Your Lord hits warriors and Lords 20% harder. Every kill by your Lord heals her 2,000 (2,800 in mid game, 3,600 in late game)', un: 'Pounce', ut: 'Your Lord leaps to an empty tile within 4, then roars: eats the 2 toughest enemy warriors within 2 tiles, hits enemy Lords within 2 for 6,600 (more in mid and late game) and stuns every enemy within 3. Towers see her land',
-    cn: 'Blood Frenzy', t2: 'Devour also hits enemy Lords for 21% of the life they have lost. Every warrior eaten gives your Lord 10% more damage until the end of your next turn', good: 'Strong vs clumped armies and wounded Lords', bad: 'Weak vs towers, spread out warriors and stuns',
-    hint: 'Devour: Pounce. Tap an empty tile within 4 to leap there, or your Lord to roar in place',
+    t1: 'Your Lord hits warriors and Lords 20% harder. Every kill by your Lord heals her 2,000 (2,800 in mid game, 3,600 in late game)', un: 'Pounce', ut: 'Instead of the Primeval Age, your Lord leaps to an empty tile within 4, then roars: eats the 2 toughest enemy warriors within 2 tiles, hits enemy Lords within 2 for 6,600 (more in mid and late game) and stuns every enemy within 3. Towers see her land',
+    cn: 'Blood Frenzy', t2: 'Pounce also hits enemy Lords for 21% of the life they have lost. Every warrior eaten gives your Lord 10% more damage until the end of your next turn', good: 'Strong vs clumped armies and wounded Lords', bad: 'Weak vs towers, spread out warriors and stuns',
+    hint: 'Primeval Age: Pounce. Tap an empty tile within 4 to leap there, or your Lord to roar in place',
     score: me => Math.min(3, G.U.filter(v => v.o >= 0 && v.o !== me && !isB(v) && v.k !== 'lord' && G.U.some(w => w !== v && w.o === v.o && !isB(w) && dist(w.pos, v.pos) <= 2)).length / 3),
     on: {
       hitMul: (l, u, v) => u === l && !isB(v) ? 1.2 : undefined,
@@ -459,9 +471,9 @@ Object.assign(CLS, {
         const b = S1.map(k => [val(k), k]).sort((a, c) => c[0] - a[0] || dist(a[1], l.pos) - dist(c[1], l.pos))[0]; return b && b[0] >= 250 ? b[1] : null },
     } },
   z_nest: { rc: 'dino', n: 'Nest Matriarch', tag: 'Support', role: 'Support', ult: 'brood',
-    t1: 'Your warriors within 3 tiles of your Lord take 20% less damage from blows (not from towers or the Nexus) and heal 1,600 at the start of your turn (more in mid and late game)', un: 'Brood Roar', ut: 'Tap your Lord. She eats only the toughest enemy warrior within 2 tiles, heals every ally within 3 tiles for 6,600 (9,600 in mid game, 12,600 in late game), hits enemy Lords within 2 and stuns every enemy within 3',
+    t1: 'Your warriors within 3 tiles of your Lord take 20% less damage from blows (not from towers or the Nexus) and heal 1,600 at the start of your turn (more in mid and late game)', un: 'Brood Roar', ut: 'Instead of the Primeval Age: tap your Lord. She eats only the toughest enemy warrior within 2 tiles, heals every ally within 3 tiles for 6,600 (9,600 in mid game, 12,600 in late game), hits enemy Lords within 2 and stuns every enemy within 3',
     cn: 'Hatching Season', t2: 'At the start of your turn a Raptor hatchling joins beside your Lord while you have fewer than 2. Hatchlings never tank towers and are worth only 50 gold', good: 'Strong vs long fights and poke', bad: 'Weak vs Lord burst and armor-piercing damage',
-    hint: 'Devour: Brood Roar. Tap your Lord to roar and heal allies within 3 tiles',
+    hint: 'Primeval Age: Brood Roar. Tap your Lord to roar and heal allies within 3 tiles',
     on: {
       takeMul: (l, v) => v !== l && !isB(v) && SRC && !DEF(SRC) && G.U.includes(l) && dist(v.pos, l.pos) <= 3 ? .8 : undefined, /* Mother's Ward: not on tower or Nexus true damage, nor turn-start ticks */
       begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= 3 && u.hp < u.mx) { const h = Math.min(Math.round(4 * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
@@ -663,10 +675,14 @@ function newGame(seats) {
   G = { v: 9, asc: 1, roll: 0, dice: [], t, U: [], camps: camps(t), zone: t.map((x, k) => k).filter(k => inZone(k) && t[k] === LAND), P: [], id: 1, turn: 0, round: 1, chest: [], doom: [], over: null, seed: R(1e6), log: [], hist: [] };
   seats.forEach((s, i) => { G.P.push({ n: s.n, bot: s.bot ? 1 : 0, g: START, rc: s.rc || pickRace(), f: 100, e: 0, alive: 1, kills: 0, inv: { die: 0, bomb: 0, potion: 1, gate: 0, raid: 0, feather: 0, dawn: 0 } });
     const h = seats.length === 3 ? homes[(i + off) % 3] : HOME[(spot[i] + off) % 4], near = () => [...NB[h]].filter(k => G.t[k] === LAND && !at(k)).sort((a, b) => dist(a, MID) - dist(b, MID));
-    G.P[i].home = h; add('b_core', i, h); add('lord', i, near()[0]); add('b_barr', i, G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && dist(k, h) === 2).sort((a, b) => dist(a, MID) - dist(b, MID)).slice(-1)[0]) });
-  for (const h of seats.length === 3 ? homes : HOME) { const f = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && dist(k, h) === 2 && !at(k)); if (f.length) G.chest.push(f[R(f.length)]) }
+    G.P[i].home = h; const c = add('b_core', i, h); add('lord', i, near()[0]); add('b_barr', i, G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && dist(k, h) === 2).sort((a, b) => dist(a, MID) - dist(b, MID)).slice(-1)[0]); wallUp(c) });
+  for (const h of seats.length === 3 ? homes : HOME) { const f = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && dist(k, h) === 3 && !at(k)); if (f.length) G.chest.push(f[R(f.length)]) }
   spawnCreeps(); EV = []; snap(); begin(true); return G;
 }
+/* raise a Nexus wall: every land tile 2 out, less the gate (the tiles nearest the middle) */
+function wallUp(c) { const rc = G.P[c.o].rc, k = 'b_wall_' + rc; if (!KIND[k]) return; const ring = G.t.map((x, i) => i).filter(i => G.t[i] === LAND && dist(i, c.pos) === 2 && !at(i)).sort((a, b) => dist(a, MID) - dist(b, MID));
+  const gate = ring.slice(0, KIND[k].gap), parts = ring.slice(KIND[k].gap); for (const i of parts) { const w = add(k, c.o, i); w.wall = 1 } c.walls = parts.length }
+const walled = c => !!c && c.k === 'b_core' && c.walls > 0 && G.U.filter(u => u.o === c.o && u.wall).length >= c.walls;
 function add(k, o, pos) { const u = { id: G.id++, o, k, hp: KIND[k].hp, mx: KIND[k].hp, pos, mv: 0, at: 0 }; if (k === 'lord') u.rc = G.P[o].rc; if (!KIND[k].b && o >= 0) u.hp = u.mx = k === 'lord' ? lordMx(u) : Math.round(KIND[k].hp * tierU(u, 'hp')); /* creeps and the angel keep base life */ G.U.push(u); return u }
 const skin = u => u.k === 'lord' ? SKIN[u.rc] : u.k, ultOf = u => { if (u.k !== 'lord') return null; const b = ULT[SKIN[u.rc]], c = clsOf(u); return c?.un ? { n: `${b.n}: ${c.un}`, t: c.ut } : b };
 /* a Lord's full life: phase tier, path bonus, Souls */
@@ -699,6 +715,7 @@ const DEF = u => !!u && (u.k === 'b_core' || !!KIND[u.k]?.tower);
 const aim = (b, u) => !(u.wing > 0) && (KIND[b.k].guard || !isFly(u));
 function shot(b, v) { const x = KIND[b.k];
   ev('atk', { u: b.id, v: v.id, far: true, fx: x.fx, big: !!b.fort, from: b.pos, to: v.pos, crit: 0 }); SRC = b; hurt(v, x.d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * (clsOf(v)?.twIn || 1), b.o, 0, 0, b.fort ? 'Last Stand' : 0, 1); SRC = null }
+const TOWERS_GAME = 2; /* Patch 4.0 (Mumenrider404): each player may build only 2 towers a game */
 function towers(me) {
   if (peace()) return;
   for (const b of mine(me).filter(DEF)) { if (G.over !== null || !G.U.includes(b)) continue; const x = KIND[b.k];
@@ -736,7 +753,8 @@ function shrines(me) {
 function begin(first) {
   const p = cur(), me = G.turn; if (G.round > 1) { /* nobody is paid in round 1, so every seat starts equal */ p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
-  G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && !u.wild && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
+  if (G.prime && (G.prime.o === me && --G.prime.t <= 0 || !G.P[G.prime.o]?.alive)) { delete G.prime; ev('fx', { k: 'prime', on: 0 }); say('The age of dinosaurs passes') }
+  fill(); G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.egg && --u.egg.t <= 0) { delete u.egg; ev('stun', { u: u.id, s: 'Shook it off' }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && !u.wild && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
   auras(me); fountains(); raids(me); towers(me); shrines(me);
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
@@ -750,12 +768,14 @@ function endTurn() {
 /* the die decides everything. each unit walks up to the roll, in as many legs as you like, until it attacks */
 /* dice stack: every extra die adds to the walk, and each full 6 of the total is one ultimate. Every unit still attacks once a turn */
 const HITS = 1, diceLeft = p => Math.max(0, DICE_GAME - (p.dice || 0) - (p.inv.die || 0));
-const swings = () => (G.dice || []).length, lastDie = () => (G.dice || [])[swings() - 1] || 0, ultLeft = () => (G.roll ? Math.floor(G.roll / 6) + (G.xult || 0) : 0) - (G.ults || 0); /* G.xult: Second Dawn */
+const swings = () => (G.dice || []).length, lastDie = () => (G.dice || [])[swings() - 1] || 0, ultLeft = () => sand() ? 99 : (G.roll ? Math.floor(G.roll / 6) + (G.xult || 0) : 0) - (G.ults || 0); /* G.xult: Second Dawn */
+/* sandbox: a test mode for watching animations and effects. a human player there has endless gold, food, energy and ultimates, and no truce */
+const sand = () => !!G.sand && !!G.P[G.turn] && !G.P[G.turn].bot, fill = () => { if (G.sand) for (const p of G.P) if (!p.bot) { p.g = p.f = p.e = 999999 } };
 const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.roll += n; ev('roll', { p: G.turn, n, total: G.roll, k: swings() }); wake(); return n };
 const roll = () => { if (G.roll || G.over !== null) return false; /* the path pick can wait: choose it on any later turn */ G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
 const moreWhy = () => { const p = cur(); return !G.roll ? 'Roll first' : swings() >= DICE_TURN ? `Already ${DICE_TURN} dice this turn` : (p.dice || 0) >= DICE_GAME ? `All ${DICE_GAME} extra dice of this game are used` : !p.inv.die ? 'No Cursed Die left' : '' };
 const reroll = () => { const p = cur(); if (moreWhy() || G.over !== null) return false; p.inv.die--; p.dice = (p.dice || 0) + 1; const n = throwDie(); say(`${p.n} threw another die and got ${n}. Total ${G.roll}`); return true };
-const speed = u => KIND[u.k].walk || G.roll * (KIND[u.k].spd || 1) + (rcOf(u) === 'fish' ? 1 : 0);
+const speed = u => KIND[u.k].walk || G.roll * (KIND[u.k].spd || 1) * (u.dst >= 3 ? 2 : 1) + (rcOf(u) === 'fish' ? 1 : 0);
 const left = u => G.roll && !isB(u) ? Math.max(0, speed(u) - u.mv) : 0;
 /* the 15 floor tiles nearest to the throne */
 const darkTiles = p => new Set(G.t.map((x, k) => k).filter(k => k !== p && G.t[k] !== VOID).sort((a, b) => dist(a, p) - dist(b, p) || a - b).slice(0, 15));
@@ -775,7 +795,7 @@ function wake() {
 const spireReady = b => b.k === 'b_spire' && b.o === G.turn && !b.at && (b.cd || 0) <= G.round && !!G.roll && !peace() && cur().e >= SHOT;
 const spireArea = k => [k, ...NB[k].filter(x => G.t[x] !== VOID).sort((a, b) => !!(at(b) && at(b).o !== G.turn) - !!(at(a) && at(a).o !== G.turn))].slice(0, 3);
 function shoot(b, k) { if (!spireReady(b) || G.t[k] === VOID) return false; b.at = 1; b.cd = G.round + 2; cur().e -= SHOT; say(`${cur().n}'s Star Spire struck`); blast(b.pos, spireArea(k), 5, G.turn); return true }
-const isFly = u => !isLev(u) && (KIND[u.k].fly || u.wing > 0);
+const isFly = u => !isLev(u) && (KIND[u.k].fly || u.wing > 0 || u.dst >= 3);
 function reach(u) {
   const max = left(u), from = new Map([[u.pos, null]]); let edge = [u.pos];
   for (let s = 0; s < max; s++) { const nx = []; for (const k of edge) for (const m of NB[k]) { if (from.has(m)) continue; const x = at(m); if (x && x.o !== u.o) continue; if (G.t[m] !== LAND && !(G.t[m] === SEA && swim(u))) continue; from.set(m, k); nx.push(m) } edge = nx }
@@ -791,26 +811,31 @@ function move(u, k) {
 }
 /* auras never stack: one of each is enough */
 const near = (u, key) => G.U.some(s => s !== u && s.o === u.o && !isLev(s) && KIND[s.k][key] && dist(s.pos, u.pos) <= KIND[s.k][key]);
-const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1);
+/* hell: while a Horned Skull stands, its demons within 10 tiles strike twice as hard and take half the damage */
+const hellAt = u => !!G.hell && u.o === G.hell.o && !isB(u) && G.U.some(s => s.k === 'b_skull' && s.o === u.o && dist(s.pos, u.pos) <= 10);
+const primeAt = u => !!G.prime && u.o === G.prime.o && !isB(u);
+const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1) * (hellAt(u) ? 2 : 1) * (primeAt(u) ? 2 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0), fx: KIND[u.k].fx }];
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1), fx: KIND[u.k].fx }];
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
 const armor = u => isLev(u) ? 0 : (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0);
 /* Fae Grace: a Glade Queen Lord lifts it for warriors within 2 tiles */
 const dodgeOf = v => { const l = lordOf(v.o), c = clsOf(l); return c?.dodge && G.U.includes(l) && dist(l.pos, v.pos) <= 2 ? c.dodge : .25 };
-const peace = () => G.round === 1;
+const peace = () => G.round === 1 && !sand();
 const foe = (u, v) => v.o !== u.o && (!isLev(v) || awake());
-const targets = u => (u.at || 0) >= HITS || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && best(u, dist(u.pos, v.pos)));
+const targets = u => (u.at || 0) >= HITS || peace() || !G.roll ? [] : G.U.filter(v => foe(u, v) && !walled(v) && best(u, dist(u.pos, v.pos)));
 function hurt(v, d, by, par, crit, lbl, tru) {
   if (isLev(v) && !awake()) return 0;
   if (v.wing > 0 && lbl !== 'Curse' && Math.random() < WING_DODGE[phaseOf(G.round)]) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 } /* Fae Flight dodges 90/80/70% by phase; never the Curse */
-  if (!tru && rcOf(v) === 'fairy' && !isB(v) && v.k !== 'lord' && crit !== 'doom' && by !== v.o && Math.random() < dodgeOf(v)) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 }
+  if (walled(v) && lbl !== 'Curse') { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Behind its wall' }); return 0 } /* a walled Nexus takes nothing until a wall piece falls; the Curse still bleeds it */
+  if (!tru && rcOf(v) === 'fairy' && !isB(v) && v.k !== 'lord' && crit !== 'doom' && crit !== 'fall' && by !== v.o && Math.random() < dodgeOf(v)) { ev('ward', { u: v.id }); ev('stun', { u: v.id, s: 'Dodged' }); return 0 }
   if (!tru && DEF(v) && by >= 0 && crit !== 'doom') d *= guardCut(v, by);
   if (G.asc && crit !== 'doom' && lbl !== 'Curse' && by !== v.o) d *= (clsHook(v.o, 'takeMul', v, by) ?? 1) * (clsHook(by, 'dealMul', v) ?? 1); /* path damage hooks; never the Curse */
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
   if (!tru && v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
   if (!tru && v.fort?.sh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
+  if (!tru && crit !== 'doom' && crit !== 'fall' && lbl !== 'Curse') { if (hellAt(v)) d = Math.max(LOW, Math.round(d / 2)); if (primeAt(v)) d = Math.max(LOW, Math.round(d / 2)) } /* Hell and the Primeval Age halve blows; true damage, meteors and the Curse stay whole */
   if (by >= 0 && by !== v.o && G.P[by]) G.P[by].dmg = (G.P[by].dmg || 0) + Math.min(d, Math.max(0, v.hp)); /* damage dealt, for the Stats graphs */
   v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp <= 0) kill(v, by);
   else if (DEF(v) && !v.forted && by >= 0 && by !== v.o && v.hp < FORT_AT * v.mx) fortify(v); /* only an enemy's blow wakes Last Stand, never the Curse */
@@ -821,6 +846,7 @@ function kill(v, by) {
   if (!G.U.includes(v)) return; G.U.splice(G.U.indexOf(v), 1); ev('die', { u: v.id }); say(by >= 0 ? `${G.P[by].n} killed ${name(v)}` : `${name(v)} perished`);
   if (isLev(v)) { if (by >= 0) { G.P[by].g += BOUNTY; for (const u of army(by)) { u.x2 = 1; if (u.load) u.load.x2 = 1 } ev('big', { s: `${G.P[by].n} slew Seraphine`, d: '1,000 gold. Every warrior they have on the field now strikes twice as hard' }) } return }
   if (isCreep(v)) { const c = (G.camps || []).find(c => c.k === v.camp); if (c) c.back = G.round + CREEP_BACK }
+  if (v.wall) { const c = G.U.find(u => u.o === v.o && u.k === 'b_core'); if (c && !c.breach) { c.breach = 1; ev('big', { s: `${G.P[v.o].n}'s wall is breached`, d: 'Their Nexus can be struck now' }) } }
   if (by >= 0 && by !== v.o) { G.P[by].kills++; G.P[by].g += reward(v); if (SRC?.k === 'lord' && SRC.o === by) G.P[by].g += clsOf(SRC)?.bounty || 0; clsHook(by, 'kill', v); if (G.P[by].rc === 'demon') { const l = lordOf(by); if (l && l !== v && l.hp < l.mx && l.hp > 0) { const h = Math.min(Math.round(3 * S * tierU(l, 'hp')), l.mx - l.hp); l.hp += h; ev('heal', { u: l.id, d: h }) } } }
   if (v.k === 'b_core') { const p = G.P[v.o]; p.nexusOut = G.round; /* for the Stats graphs */ ev('big', { s: `${p.n}'s Nexus is shattered`, d: 'Their fountain runs dry and they can build no more. Slay their Lord to finish them' }) } /* Patch 3.2: the Nexus no longer ends a player */
   else if (v.k === 'lord') {
@@ -831,6 +857,8 @@ function kill(v, by) {
     G.raids = (G.raids || []).filter(r => r.o !== v.o);
     const L = G.P.filter(p => p.alive); if (L.length <= 1 && G.over === null) { G.over = L.length ? G.P.indexOf(L[0]) : v.o; snap(); ev('over', {}) }
   } else if (v.load) { const u = v.load; delete v.load; u.pos = v.pos; u.mv = 99; G.U.push(u); ev('spawn', { u: u.id }) }
+  /* a face hugger's carrier bursts open into a Hatchling for whoever planted it (Patch 4.0) */
+  if (v.egg && v.k !== 'lord' && G.over === null) { const o = v.egg.by; if (G.P[o]?.alive && lordOf(o) && canSummon(o) && !at(v.pos) && G.t[v.pos] === LAND) { const b = add('a_spawn', o, v.pos); b.wild = 1; b.mv = b.at = 99; /* a summon: SUMMON_CAP, never tanks, Regrowth skips it */ ev('fx', { k: 'hatch', at: v.pos }); ev('spawn', { u: b.id }); ev('stun', { u: b.id, s: 'Hatched' }); say(`A Hatchling bursts out of ${name(v)}`) } }
 }
 /* the rider takes one ally up and sets it down again */
 const canRide = (r, v) => KIND[r.k]?.ride && !r.load && r.o === G.turn && !!G.roll && v.o === r.o && v !== r && !isB(v) && KIND[v.k].role !== 'Tank' && !v.load && dist(r.pos, v.pos) === 1;
@@ -849,7 +877,7 @@ function attack(u, v) {
   const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : [];
   ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash, from: u.pos, to: v.pos, crit });
   const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * m;
-  SRC = u; hurt(v, dmg(1), u.o, 0, crit);
+  SRC = u; hurt(v, dmg(1), u.o, 0, crit); if (u.dst >= 1 && !G.U.includes(v) && v.k !== 'lord') feast(u, v);
   for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(.6), u.o, 1);
   SRC = null;
   if (x.venom && G.U.includes(v) && !isB(v) && !isLev(v)) { v.psn = { n: 3, by: u.o }; ev('venom', { u: v.id }) }
@@ -864,40 +892,57 @@ const prey = u => G.U.filter(v => v.o !== u.o && !isLev(v) && !isB(v) && v.k !==
 const roarAt = u => G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v) && dist(u.pos, v.pos) <= 3);
 /* a unit that just flooded stays dry, unsoakable, until the same seat's turn one round later */
 const dry = v => !!v.dry && (G.round < v.dry.r || (G.round === v.dry.r && G.turn < v.dry.t));
+/* Kingsfall reaps only what stands next to the Lord, never a building */
+const reapable = u => G.U.filter(v => foe(u, v) && !isB(v) && dist(u.pos, v.pos) === 1);
+/* after a kill: every enemy warrior or Lord within 3 tiles, nearest first, weakest first */
+const hunt = u => G.U.filter(v => foe(u, v) && !isB(v) && !(v.wing > 0) && dist(u.pos, v.pos) <= 3).sort((a, b) => dist(u.pos, a.pos) - dist(u.pos, b.pos) || a.hp - b.hp);
+/* Brood Fall: every enemy player's warrior, never a Lord, a building, Seraphine or a flier */
+const broodable = u => G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v) && v.k !== 'lord' && !isLev(v) && !(v.wing > 0));
 const soakable = u => G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v));
 /* Kingsfall's six lines; Ram Line stops them at 6 tiles */
 const kfRays = u => { const n = clsOf(u)?.reach; return rays(u.pos).map(L => n ? L.slice(0, n) : L) };
+/* Cross of Ruin: on a turn whose roll is a single bare 6, the human Lord's ultimate cuts an X across the whole isle. every warrior on its two diagonal lines dies outright, a Lord loses a tenth of its life */
+const natSix = () => (G.dice || []).length === 1 && G.dice[0] === 6;
+const crossArms = u => { const [q, r] = cube(u.pos); return [[0, 1], [0, -1], [-1, 1], [1, -1]].map(([a, b]) => { const out = []; for (let i = 1; i < 99; i++) { const Q = q + a * i, Rr = r + b * i; if (Rr < 0 || Rr >= H) break; const c = Q + ((Rr - (Rr & 1)) >> 1); if (c < 0 || c >= W) break; out.push(K(c, Rr)) } return out }) };
+const crossTiles = u => crossArms(u).flat();
+const crossHits = u => { const T = new Set(crossTiles(u)); return G.U.filter(v => T.has(v.pos) && foe(u, v) && !isB(v) && !isLev(v)) };
 function ultSpots(u) {
   if (!ultReady(u)) return []; const k = SKIN[u.rc];
   const c = clsOf(u), hs = clsHook(u, 'spots'); if (hs) return hs; /* a path's own targets */
-  if (k === 'hlord') return kfRays(u).filter(L => G.U.some(v => foe(u, v) && L.includes(v.pos))).flat();
+  if (k === 'hlord') return natSix() ? [...new Set([u.pos, ...reapable(u).map(v => v.pos), ...crossHits(u).map(v => v.pos)])] : reapable(u).map(v => v.pos);
   if (k === 'dlord') return G.U.filter(v => v.o !== u.o && !isLev(v) && !isB(v) && dist(u.pos, v.pos) <= (c?.rng || 3)).map(v => v.pos);
   if (k === 'mlord') return G.t.map((x, i) => i).filter(i => G.t[i] === LAND && !at(i));
-  if (k === 'zlord') return G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v) && dist(u.pos, v.pos) <= 2).map(v => v.pos);
+  if (k === 'zlord') return [u.pos];
   if (k === 'flord') return soakable(u).map(v => v.pos);
+  if (k === 'alord') return broodable(u).map(v => v.pos);
   if (k === 'ylord') return [u.pos];
   return G.U.filter(v => foe(u, v)).map(v => v.pos);
 }
+/* Damnation stacks: the demon Lord grows, and drinks half the life of each kill */
+const feast = (u, v) => { if (!(u.dst >= 1) || !G.U.includes(u)) return; const h = Math.min(Math.round(v.mx * .5), u.mx - u.hp); if (h > 0) { u.hp += h; ev('heal', { u: u.id, d: h }) } };
+const corners = () => { const L = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k)), cs = [K(0, 0), K(W - 1, 0), K(0, H - 1), K(W - 1, H - 1)]; return cs.map(c => L.sort((a, b) => dist(a, c) - dist(b, c)).find(k => !at(k))).filter(k => k !== undefined) };
+function hellRise(u) { G.hell = { o: u.o }; const pts = []; for (const k of corners()) { if (at(k)) continue; const s = add('b_skull', u.o, k); s.at = 99; pts.push(k); ev('spawn', { u: s.id }) } ev('fx', { k: 'hell', pts }); ev('big', { s: 'Hell rises', d: 'Four horned skulls stand at the corners of the isle. Demons within 10 tiles of one strike twice as hard and take half the damage, until the skulls are broken' }); say(`${G.P[u.o].n} raised Hell`) }
 function ult(u, k) {
   if (!ultSpots(u).includes(k)) return false; const id = SKIN[u.rc], me = u.o, U = ULT[id];
   u.at = (u.at || 0) + 1; u.mv = 99; G.ults = (G.ults || 0) + 1; say(`${name(u)} unleashed ${ultOf(u).n}`); SRC = u; try { return ultGo(u, k, id, me) } finally { SRC = null } }
 function ultGo(u, k, id, me) {
   let hits = [], line = null;
-  const c = clsOf(u);
-  if (id === 'hlord') { line = kfRays(u).find(L => L.includes(k)); hits = G.U.filter(v => foe(u, v) && line.includes(v.pos)) }
+  const c = clsOf(u), kl = id === 'hlord' && !!c?.kfLine; /* Bastion Marshal and Oathkeeper keep the straight-line Kingsfall of Patch 3.2 */
+  if (id === 'hlord' && !kl && natSix()) return crossRuin(u, k, me); /* a bare 6: Cross of Ruin, base behaviour (no path variant) */
+  if (id === 'hlord') { if (kl) { line = kfRays(u).find(L => L.includes(k)) || []; hits = G.U.filter(v => foe(u, v) && line.includes(v.pos)) } else hits = [at(k)].filter(Boolean) }
   else if (id === 'dlord') hits = [at(k)];
-  else if (id === 'alord') hits = G.U.filter(v => foe(u, v));
-  else if (id === 'zlord') hits = prey(u);
+  else if (id === 'alord') hits = broodable(u);
+  else if (id === 'zlord') hits = [];
   else if (id === 'flord') hits = soakable(u).filter(v => !dry(v));
   else hits = gang(u);
-  const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : id === 'zlord' ? roarAt(u).map(v => [v.id, v.pos]) : null;
-  const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* Kingsfall: tiles of the line up to the last enemy */
+  const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : null;
+  const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* line Kingsfall: tiles of the line up to the last enemy */
   ev('ult', { u: u.id, k: id, from: u.pos, to: k, line, reach, hits: hits.map(x => [x.id, x.pos]), fall, path: c?.un ? G.P[me].cls : undefined }); /* path: the ult variant, for V3.ascFx[path].ult */
   if (clsHook(u, 'ultCast', k, hits, id)) return true; /* a path that replaces the ult's effect */
+  if (id === 'hlord' && !kl) return kingsfall(u, k, me);
+  if (id === 'alord') { const t = tierOf(id, 'ult'); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; v.egg = { by: me, t: 3 }; ev('egg', { u: v.id }); hurt(v, 3 * S * (u.x2 ? 2 : 1) * t * weak(u), me, 1) } return true }
   if (id === 'ylord') { u.wing = 3; ev('ward', { u: u.id }); ev('stun', { u: u.id, s: 'Fae Flight' }); return true }
-  if (id === 'zlord') { let gain = 0; for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; gain += Math.max(0, v.hp); hurt(v, TOP_HIT, me, 0, 'doom', 'Devoured') }
-    for (const v of roarAt(u)) { if (G.over !== null || !G.U.includes(v)) continue; if (v.k === 'lord' && dist(u.pos, v.pos) <= 2) hurt(v, 15 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } }
-    const h = Math.min(gain, u.mx - u.hp); if (h > 0 && G.U.includes(u)) { u.hp += h; ev('heal', { u: u.id, d: h }) } return true }
+  if (id === 'zlord') return primeval(u, me);
   if (id === 'flord') { G.rain = { o: me, t: 3 }; ev('rain', { on: 1 }); for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
       if (n >= 3) { delete v.soak; v.dry = { r: G.round + 1, t: G.turn }; G.rain.flood = 1; ev('boom', { k: v.pos, from: v.pos, par: 1, flood: 1 }); ev('stun', { u: v.id, s: 'Flooded' }); hurt(v, 10 * S * tierOf(id, 'ult'), me, 1) } } return true }
   if (id === 'mlord') { const spots = [k, ...NB[k], ...NB[k].flatMap(i => NB[i])].filter((i, n, a) => a.indexOf(i) === n && G.t[i] === LAND && !at(i)); for (const a of hits.sort((a, b) => (b === u) - (a === u))) { const to = spots.shift(); if (to === undefined) break; a.pos = to; ev('warp', { u: a.id, k: to }) }
@@ -905,18 +950,47 @@ function ultGo(u, k, id, me) {
     for (const [vid] of fall) { const v = G.U.find(x => x.id === vid); if (!v || G.over !== null) continue; hurt(v, 20 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !isLev(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } return true }
   for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue;
     const from = v.pos;
-    if (id === 'dlord') { if (v.k === 'lord') hurt(v, Math.ceil(v.hp * (c?.lordPct || .25)) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom') }
-    else { const m = clsHook(u, 'ultHit', v, id) || {}; NOCUT = m.nocut ? 1 : 0; /* a path may skip the untanked cut (a Nexus still keeps only NEX_NOCUT) and add flat damage */
-      try { hurt(v, ((id === 'hlord' ? 15 : 4) * S + (id === 'hlord' ? .15 * Math.max(0, v.hp) : 0)) * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u) + (m.add || 0), me, 1) } finally { NOCUT = 0 } }
+    if (id === 'dlord') { if (v.k === 'lord') hurt(v, Math.ceil(v.hp * (c?.lordPct || .25)) + armor(v), me, 0, 1); else { hurt(v, TOP_HIT, me, 0, 'doom'); if (!G.U.includes(v) && G.U.includes(u)) damned(u, v) } }
+    else { const m = clsHook(u, 'ultHit', v, id) || {}; NOCUT = m.nocut ? 1 : 0; /* line Kingsfall: a path may skip the untanked cut (a Nexus still keeps only NEX_NOCUT) and add flat damage */
+      try { hurt(v, (15 * S + .15 * Math.max(0, v.hp)) * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u) + (m.add || 0), me, 1) } finally { NOCUT = 0 } }
     if (G.over === null) clsHook(u, 'ultAfter', v, from, id) }
   return true;
 }
+/* Kingsfall (Patch 4.0, Mumenrider404): cleave the enemy beside the Lord for 3x her blow plus 15% of the life it has left. After a kill she
+   leaps to the next enemy warrior or Lord within 3 tiles by herself; a wave with a kill gives the ultimate back and the next wave fires at once.
+   Path hooks: ultHit (add) before each blow, ultAfter after it (Crown Duelist). Each leap trips towers like a step (Patch 3.2 tripwire) */
+function kingsfall(u, k, me) { let v = at(k), kills = 0, wave = 0;
+  while (v && wave < 8 && G.over === null && G.U.includes(u)) { let n = 0, from = u.pos; kills = 0;
+    if (wave) { G.ults = (G.ults || 0) + 1; ev('ult', { u: u.id, k: 'hlord', from: u.pos, to: v.pos, line: null, hits: [[v.id, v.pos]], again: wave + 1 }) }
+    while (v && n < 12 && G.over === null && G.U.includes(u)) { n++; ev('fx', { k: 'reap', u: u.id, from, to: v.pos, n }); const m = clsHook(u, 'ultHit', v, 'hlord') || {}, vp = v.pos;
+      hurt(v, (3 * best(u, 1).d + .15 * Math.max(0, v.hp)) * (u.x2 ? 2 : 1) * weak(u) + (m.add || 0), me, 0, 1); if (G.over === null) clsHook(u, 'ultAfter', v, vp, 'hlord'); if (G.U.includes(v) || G.over !== null || !G.U.includes(u)) break; kills++;
+      /* the Lord steps into the tile of what it just killed */ if (G.t[vp] === LAND && !at(vp)) { const f = u.pos; u.pos = vp; ev('fx', { k: 'leap', u: u.id, from: f, to: u.pos }); tripwire(u, [f, vp]); if (!G.U.includes(u) || G.over !== null) break }
+      v = null; for (const c of hunt(u)) { if (dist(c.pos, u.pos) === 1) { v = c; break } const to = NB[c.pos].filter(t => G.t[t] === LAND && !at(t)).sort((a, b) => dist(a, u.pos) - dist(b, u.pos))[0]; if (to !== undefined) { from = u.pos; u.pos = to; v = c; ev('fx', { k: 'leap', u: u.id, from, to }); tripwire(u, [from, to]); break } } from = u.pos;
+      if (v && (!G.U.includes(u) || !G.U.includes(v))) v = null }
+    ev('fx', { k: 'reapend', u: u.id }); if (!kills || G.over !== null || !G.U.includes(u)) break; G.ults = Math.max(0, (G.ults || 0) - 1); wave++; v = reapable(u).sort((a, b) => a.hp - b.hp)[0] }
+  if (kills && G.over === null && G.U.includes(u)) ev('stun', { u: u.id, s: 'Kingsfall again' }); return true }
+/* Cross of Ruin: an X across the whole isle along both diagonals through the Lord. Every enemy warrior on it dies, an enemy Lord loses a tenth of its full life */
+function crossRuin(u, k, me) { const tiles = crossTiles(u), hs = crossHits(u);
+  ev('ult', { u: u.id, k: 'hlord', from: u.pos, to: k, line: null, hits: hs.map(x => [x.id, x.pos]), cross: 1 }); ev('fx', { k: 'cross', u: u.id, from: u.pos, tiles, ends: crossArms(u).map(a => a[a.length - 1]).filter(k => k !== undefined), hits: hs.map(x => x.pos) });
+  for (const v of hs) { if (G.over !== null || !G.U.includes(v)) continue; if (v.k === 'lord') hurt(v, Math.ceil(v.mx / 10) + armor(v), me, 0, 1); else hurt(v, TOP_HIT, me, 0, 'doom', 'Cut down') }
+  ev('stun', { u: u.id, s: 'Cross of Ruin' }); return true }
+/* Damnation stacks (Patch 4.0): each warrior Damnation kills is a stack. 1: the Lord grows, reaches 1 further and drinks half of each kill; 3: wings, twice the walk and reach; 5: Hell rises */
+function damned(u, v) { u.dst = (u.dst || 0) + 1; ev('stun', { u: u.id, s: `Damned ×${u.dst}` }); feast(u, v); if (u.dst === 5) hellRise(u) }
+/* Primeval Age (Patch 4.0): 3 turns of x2 damage and half damage taken for the caster's units; every third cast drops meteors on half of all units */
+function primeval(u, me) { G.prime = { o: me, t: 3 }; u.pst = (u.pst || 0) + 1; ev('fx', { k: 'prime', u: u.id, on: 1 }); ev('stun', { u: u.id, s: `Primeval Age ×${u.pst}` });
+  ev('big', { s: 'The age of dinosaurs', d: `For 3 turns ${G.P[me].n}'s units strike twice as hard and take half the damage` }); say(`${G.P[me].n} called back the age of dinosaurs`);
+  if (u.pst >= 3) { u.pst = 0; const all = G.U.filter(v => !isB(v) && !isLev(v)), hit = all.filter(() => Math.random() < .5); ev('fx', { k: 'meteor', pts: hit.map(v => v.pos), miss: G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && Math.random() < .04) });
+    ev('big', { s: 'Meteors fall', d: 'Half of every unit on the isle is struck. Enemies lose half their life, your own a quarter' });
+    for (const v of hit) { if (G.over !== null || !G.U.includes(v)) continue; const f = v.o === me ? .25 : .5; hurt(v, Math.max(LOW, Math.ceil(Math.max(0, v.hp) * f)) + armor(v), me, 0, 'fall', 'Meteor') } }
+  return true }
 const nearFree = l => { const a = NB[l.pos], b = a.flatMap(k => NB[k]); return [...a, ...b].find(k => G.t[k] === LAND && !at(k)) };
 const camp = () => built(G.turn, 'b_barr').find(c => nearFree(c) !== undefined);
 const buildSpots = () => { const c = built(G.turn, 'b_core')[0]; return c ? G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k) && dist(k, c.pos) <= 3 && dist(k, c.pos) > 1) : [] }; /* the ring right around the Nexus is the fountain: no building there */
 function why(k) {
   const p = cur(), l = lordOf(G.turn), x = KIND[k] || GOODS[k]; if (x.neu || k === 'lord' || k === 'b_core') return 'Not for sale'; if (x.rc && x.rc !== p.rc) return 'Not of your race';
-  if (k === 'die' && (p.dice || 0) + (p.inv.die || 0) >= DICE_GAME) return `Only ${DICE_GAME} Cursed Dice a game`;
+  fill(); if (!x.p && KIND[k]) return 'Not for sale'; /* Hatchlings, walls and Horned Skulls cost nothing and are never sold */
+  if (x.tower && (p.towers || 0) >= TOWERS_GAME) return `Only ${TOWERS_GAME} towers a game`;
+  if (k === 'die' && !sand() && (p.dice || 0) + (p.inv.die || 0) >= DICE_GAME) return `Only ${DICE_GAME} Cursed Dice a game`;
   if ((k === 'feather' || k === 'dawn') && p.once?.[k]) return 'Only one a game';
   if (k === 'feather' && !built(G.turn, 'b_core').length) return 'Your Nexus has fallen';
   if (k === 'dawn' && phaseOf(G.round) < 2) return 'Late game only';
@@ -928,7 +1002,7 @@ function why(k) {
 function buy(k, pos) {
   if (why(k)) return false; const p = cur(), l = lordOf(G.turn), x = KIND[k] || GOODS[k]; if (x.b && !buildSpots().includes(pos)) return false;
   p.g -= x.p; p.f -= x.f || 0; p.e -= x.e || 0;
-  if (x.b) { const u = add(k, G.turn, pos); u.at = 99; ev('spawn', { u: u.id }) }
+  if (x.b) { const u = add(k, G.turn, pos); u.at = 99; ev('spawn', { u: u.id }); if (x.tower) p.towers = (p.towers || 0) + 1 }
   else if (KIND[k]) { const u = add(k, G.turn, nearFree(camp())); u.mv = 99; u.at = 99; ev('spawn', { u: u.id }) }
   else { p.inv[k] = (p.inv[k] || 0) + x.inv; if (k === 'feather' || k === 'dawn') (p.once || (p.once = {}))[k] = 1 }
   say(`${p.n} ${x.b ? 'built' : 'bought'} ${x.n}`); return true;
@@ -1031,7 +1105,8 @@ function botStep() {
       if (p.rc === 'fairy') { if (!(l.wing > 0) && (l.hp < l.mx * .7 || foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4))) return ult(l, S1[0]) }
       else if (p.rc === 'fish' || p.rc === 'dino') return ult(l, S1[0]);
       else if (p.rc === 'demon') return ult(l, S1.sort((a, b) => { const A = at(a), B = at(b), w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return w(B) - w(A) })[0]);
-      else if (p.rc !== 'mage') { const R1 = kfRays(l), wr = L => worth(L, me); return ult(l, p.rc === 'human' ? S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] : S1[0]) }
+      else if (p.rc !== 'mage') { if (p.rc !== 'human') return ult(l, S1[0]); const adj = S1.filter(k => k !== l.pos && at(k)); /* Kingsfall: the weakest enemy beside the Lord; on a bare 6 the Cross if it catches two */
+        if (natSix() && S1.includes(l.pos) && (crossHits(l).length >= 2 || !adj.length)) return ult(l, l.pos); return adj.length ? ult(l, adj.sort((a, b) => at(a).hp - at(b).hp)[0]) : false }
       if (p.rc === 'mage') { const goal = foes.filter(f => f.k === 'b_core').sort((a, b) => a.hp - b.hp)[0], D = x => dist(x, goal.pos);
       const hot = foes.filter(f => !isB(f) && !isLev(f)), score = k => hot.filter(f => dist(f.pos, k) <= 2).length * 2 + hot.filter(f => f.k === 'lord' && dist(f.pos, k) <= 2).length * 3 - (dist(k, l.pos) > 0 ? 0 : 1), best = S1.filter(k => hot.some(f => dist(f.pos, k) <= 2) && !G.U.some(v => isLev(v) && awake() && dist(v.pos, k) <= 3)).sort((a, b) => score(b) - score(a))[0];
       if (best !== undefined && score(best) >= 4) return ult(l, best);
@@ -1067,4 +1142,4 @@ function botStep() {
   }
   return false;
 }
-if (typeof module !== 'undefined') module.exports = { CLS, clsHook, ascend, needAsc, clsOf, botPickCls, lordMx, HITS, diceLeft, buy, why, autoFight, roll, ULT, RACE, get G() { return G }, clr() { EV = [] }, newGame, endTurn, botStep, KIND, GOODS, HOME, pickUp, setDown, canRide, add, attack, ult, ultSpots, move, lordOf, get EV() { return EV }, RACE, SKIN, swings, ultLeft, reroll, bombSpots, bomb, MID, W, H, isCreep, inZone, zonePay, netWorth, income };
+if (typeof module !== 'undefined') module.exports = { primeAt, natSix, crossTiles, crossHits, walled, hurt, sand, fill, CLS, clsHook, ascend, needAsc, clsOf, botPickCls, lordMx, HITS, diceLeft, buy, why, autoFight, roll, ULT, RACE, get G() { return G }, clr() { EV = [] }, newGame, endTurn, botStep, KIND, GOODS, HOME, pickUp, setDown, canRide, add, attack, ult, ultSpots, move, lordOf, get EV() { return EV }, RACE, SKIN, swings, ultLeft, reroll, bombSpots, bomb, MID, W, H, isCreep, inZone, zonePay, netWorth, income };

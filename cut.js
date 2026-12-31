@@ -4,7 +4,7 @@ const T = THREE, $ = id => document.getElementById(id), cl = (x, a = 0, b = 1) =
 /* hy face height, fz face depth, a/b theme colours, moon size */
 const LOOK = {
   zlord: { hy: 1.75, fz: .3, a: '#ff8a2a', b: '#140802', moon: .34, w: 1.3 }, flord: { hy: 1.75, fz: .16, a: '#3fd4e0', b: '#021014', moon: .3, w: 1.15 }, ylord: { hy: 1.7, fz: .12, a: '#ff9be8', b: '#140612', moon: .36, w: 1.1 },
-  hlord: { hy: 1.66, fz: .12, a: '#ffd27a', b: '#1a1004', moon: .3, w: 1.12 }, alord: { hy: 1.82, fz: .22, a: '#6fe86a', b: '#03120a', moon: .34, w: 1.2 },
+  hlord: { hy: 1.66, fz: .12, a: '#ffd27a', b: '#1a1004', moon: .3, w: 1.12 }, alord: { hy: 1.05, fz: .72, a: '#6fe86a', b: '#03120a', moon: .34, w: 1.2 },
   lord: { hy: 1.75, fz: .12, a: '#ff4a18', b: '#2a0503', moon: .3, w: 1 }, knight: { hy: 1.74, fz: .14, a: '#8fa6d8', b: '#0a0d1c', moon: .22, w: 1.15 },
   gargoyle: { hy: 1.31, fz: .36, a: '#ffb14a', b: '#14100c', moon: .26, w: 1.5 }, wolf: { hy: 1.66, fz: .35, a: '#ff3a2a', b: '#160308', moon: .46, w: 1.1 },
   banshee: { hy: 1.63, fz: .12, a: '#4fe0c8', b: '#02110f', moon: .3, w: 1.05 }, vampire: { hy: 1.7, fz: .16, a: '#e0122a', b: '#14020a', moon: .4, w: 1.1 },
@@ -72,11 +72,11 @@ V3.panel = (R, p, cv, pr) => {
 };
 V3.cutAt = cutAt; let skip = false; V3.skipCut = () => { skip = true };
 /* resolves when the real attack should start, the panel finishes leaving on its own */
-V3.cut = async (kind, u, title) => {
-  V3.cutInit(kind, u, title); skip = false; const box = $('cine'); box.hidden = false; V3.duck?.(.4); const t0 = performance.now(), now = () => (performance.now() - t0) / 1000;
+V3.cut = async (kind, u, title, fast = 1) => {
+  V3.cutInit(kind, u, title); skip = false; const box = $('cine'); box.hidden = false; V3.duck?.(.4); const t0 = performance.now(), now = () => (performance.now() - t0) / 1000 * fast;
   const cue = [[0, () => { V3.sfx('swingbig', { g: .9, r: .8 }); V3.sfx('ultrise', { g: .8 }); const [n, r] = V3.vname(kind, 'call'); V3.sfx(n, { g: .6, r: .85 * r }) }], [.72, () => { V3.sfx('gong', { g: .55 }); if (['lord', 'knight', 'baron', 'exec', 'dlord'].includes(kind)) V3.sfx('draw', { r: .7, g: 1.5 }) }], [1.95, () => { V3.sfx(kind === 'gargoyle' || kind === 'harpy' ? 'wing' : 'swingbig', { g: 1.4 }); const [n, r] = V3.vname(kind, 'atk'); V3.sfx(n, { r: .92 * r, g: 1.1 }) }]];
   const me = V3.cutT = () => { const p = now(); while (cue.length && p >= cue[0][0]) cue.shift()[1](); return p };
   await new Promise(res => { const w = () => skip || now() >= GO ? res() : setTimeout(w, 16); w() });
-  const end = () => { if (V3.cutT === me) { V3.cutT = null; box.hidden = true; V3.duck?.(1) } }; if (skip) end(); else setTimeout(end, Math.max(0, DUR - now()) * 1000);
+  const end = () => { if (V3.cutT === me) { V3.cutT = null; box.hidden = true; V3.duck?.(1) } }; if (skip) end(); else setTimeout(end, Math.max(0, DUR - now()) * 1000 / fast);
 };
 }

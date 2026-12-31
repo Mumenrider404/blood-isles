@@ -85,7 +85,7 @@ const KIND = {
 
   f_sup: { n: 'Coelacanth Elder', role: 'Support', rc: 'fish', p: 200, f: 20, hp: 16, d: 3, r: 2, heal: 3, fx: 'arcane', t: 'Heals allies within 3 tiles for 2,400 at the start of your turn, more in mid and late game' },
   f_mid: { n: 'Ammonite', role: 'Mid', rc: 'fish', p: 300, f: 30, hp: 15, d: 4, r: 2, fly: 1, shock: .35, fx: 'arcane', t: 'Floats over blood. Its sting stuns the target for a turn 35% of the time' },
-  f_carry: { n: 'Plesiosaur', role: 'Carry', rc: 'fish', p: 380, f: 38, hp: 13, d: 9, r: 4, cr: 0.2, fx: 'scream', t: 'Its long neck strikes from 4 tiles away' },
+  f_carry: { n: 'Plesiosaur', role: 'Carry', rc: 'fish', p: 380, f: 38, hp: 13, d: 5.4, r: 3, cr: 0.2, fx: 'scream', t: 'Its long neck strikes from 3 tiles away' },
   f_tank: { n: 'Dunkleosteus', role: 'Tank', rc: 'fish', p: 360, f: 36, hp: 66, d: 6, r: 1, arm: 1, t: 'An armoured fish with jaws like blades. Every hit on it deals 400 less' },
   f_jung: { n: 'Megalodon', role: 'Jungle', rc: 'fish', p: 140, f: 14, hp: 10, d: 5, r: 1, spd: 2, frenzy: 1, t: 'Runs twice the roll. Double damage to enemies below half life' },
 

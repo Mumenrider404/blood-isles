@@ -55,7 +55,7 @@ html:lang(th) body{font-family:Spectral,Thonburi,'Sarabun','Noto Sans Thai',Taho
 @media(max-width:820px){#clock{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));left:8px;width:150px}}
 #pls small.nw{color:#e8c27a;margin-top:1px}#pls small.nw u{color:#a99f8a}
 .mini.w i{display:block;font-style:normal;font-size:13px;opacity:.85}
-</style>
+#start .beta{display:inline-block;margin:2px 0 6px;padding:2px 10px;border:1px solid #e8b04a;border-radius:3px;color:#e8b04a;font-size:13px;letter-spacing:.06em;text-transform:uppercase}</style>
 <style id="forge">
 .bar{grid-template-columns:150px minmax(0,1fr) auto 150px;width:min(1180px,calc(100vw - 20px));bottom:8px;padding:12px 0;gap:16px;border:0;border-radius:4px;background:linear-gradient(#0000 0,#000a),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.045%20.08%22%20numOctaves%3D%225%22%20seed%3D%227%22%20stitchTiles%3D%22stitch%22/%3E%3CfeDiffuseLighting%20surfaceScale%3D%223.2%22%20lighting-color%3D%22%238d8794%22%3E%3CfeDistantLight%20azimuth%3D%22235%22%20elevation%3D%2238%22/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url%28%23n%29%22/%3E%3C/svg%3E"),#1c191b;background-blend-mode:multiply,normal;box-shadow:0 0 0 2px #000,0 0 0 4px #5d5244,0 0 0 6px #141110,inset 0 3px 0 #ffffff26,inset 0 0 34px #000d,0 14px 40px #000d}
 .bar>.orb{width:132px;height:132px;margin:-44px 0 -8px 6px;border:0;box-shadow:0 0 34px #a3150c90;overflow:visible;clip-path:none}
@@ -78,7 +78,7 @@ html:lang(th) body{font-family:Spectral,Thonburi,'Sarabun','Noto Sans Thai',Taho
 </style>
 </head><body>
 <canvas id="gl" aria-label="Battlefield inside the temple"></canvas><div class="vig"></div><div id="fx"></div>
-<div id="start"><div><h1>Blood Isles</h1><p>One temple. One pool of blood. Only one Lord survives.</p><div id="seats"><p>Waking the demons. One moment.</p></div><div id="opts"></div></div></div>
+<div id="start"><div><h1>Blood Isles</h1><p class="beta" title="Patch 4.0 is a beta test build: Lord Ascendancy paths are new and still being balanced">Patch 4.0 · Beta test</p><p>One temple. One pool of blood. Only one Lord survives.</p><div id="seats"><p>Waking the demons. One moment.</p></div><div id="opts"></div></div></div>
 <div id="race" hidden></div>
 <div id="hud" hidden><div class="pls" id="pls"></div><div class="top" id="top"></div><div class="hint" id="hint" hidden></div><div class="bar fr" id="bar"></div></div>
 <div class="ban" id="ban" hidden role="status"></div>

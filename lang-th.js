@@ -158,6 +158,7 @@ I18N.pack = {
     Sanctuary: 'แดนศักดิ์สิทธิ์', Reaped: 'ถูกเก็บวิญญาณ', 'Paths revealed': 'เปิดเผยสายลอร์ด', 'Capstones awaken': 'พลังขั้นสุดตื่นแล้ว',
     'Ascension (Humans, Demons and Fairies in this build). At the start of your first turn in round 8 your Lord chooses a path before rolling: a passive and a new version of the ultimate at once, and a capstone from round 16. One choice for the whole game. The others see it from round 9. If your time runs out, the recommended path is chosen.': 'เลือกสายลอร์ด (มนุษย์ ปีศาจ และแฟรี่ในเวอร์ชันนี้) ตอนเริ่มเทิร์นแรกของรอบ 8 ลอร์ดเลือกสายก่อนทอย: ได้ความสามารถติดตัวและอัลติเวอร์ชันใหม่ทันที และพลังขั้นสุดตั้งแต่รอบ 16 เลือกได้ครั้งเดียวทั้งเกม คนอื่นเห็นสายของคุณตั้งแต่รอบ 9 ถ้าหมดเวลา ระบบเลือกสายที่แนะนำให้',
     /* start screen and seats */
+    'Patch 4.0 · Beta test': 'Patch 4.0 · รุ่นทดสอบ (Beta)', 'Patch 4.0 is a beta test build: Lord Ascendancy paths are new and still being balanced': 'Patch 4.0 เป็นรุ่นทดสอบ: สายอาชีพลอร์ดยังใหม่และกำลังปรับสมดุล',
     'One temple. One pool of blood. Only one Lord survives.': 'วิหารเดียว บ่อเลือดเดียว ลอร์ดเพียงหนึ่งที่รอด',
     'Waking the demons. One moment.': 'กำลังปลุกปีศาจ รอสักครู่',
     'This browser cannot show 3D. Turn on hardware acceleration or try a recent Chrome': 'เบราว์เซอร์นี้แสดง 3D ไม่ได้ เปิดการเร่งฮาร์ดแวร์ หรือลองใช้ Chrome รุ่นใหม่',

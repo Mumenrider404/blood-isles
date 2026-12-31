@@ -7,14 +7,14 @@ const clear = keep => { G.U = G.U.filter(u => keep.includes(u)) };
 /* ---------- shared: pick timing, hidden reveal, roll lock, races without paths ---------- */
 newGame([{ n: 'H', rc: 'human' }, { n: 'D', rc: 'demon' }, { n: 'Y', rc: 'fairy' }, { n: 'M', rc: 'mage' }]);
 G.round = 7; G.turn = 0; tr('no pick in early game', !needAsc(0));
-G.round = 8; tr('pick at round 8', needAsc(0)); tr('mage skips the pick', !needAsc(3)); tr('roll locked until picked', !roll());
+G.round = 8; tr('pick at round 8', needAsc(0)); tr('mage picks too', needAsc(3)); tr('roll locked until picked', !roll());
 tr('cannot pick another race path', !ascend(0, 'd_reaper')); CLS.h_duelist.soon = 1; tr('cannot pick a locked path', !ascend(0, 'h_duelist')); delete CLS.h_duelist.soon;
 let L0 = lordOf(0); L0.hp = L0.mx / 2; const mx0 = L0.mx;
 tr('ascend ok', ascend(0, 'h_bastion')); eq('Bastion life mid = 40,000 x 1.4 x 1.15', L0.mx, Math.round(40000 * 1.4 * 1.15)); eq('life keeps its percentage', L0.hp, Math.round(L0.mx / 2));
 tr('pick only once', !ascend(0, 'h_bastion')); tr('roll after pick', roll()); G.roll = 0;
 tr('hidden from others in round 8', !clsSeen(0, 1)); tr('owner sees it', clsSeen(0, 0)); G.round = 9; tr('revealed in round 9', clsSeen(0, 1)); G.round = 8;
 G.turn = 1; G.P[1].bot = 1; tr('bot picks first', botStep() && CLS[G.P[1].cls]?.rc === 'demon'); G.P[1].cls = 'd_reaper'; /* the banner checks below expect Soul Harvest */
-G.turn = 3; G.P[3].bot = 1; const r3 = botStep(); tr('mage bot just rolls', r3 && !G.P[3].cls && G.roll > 0);
+G.turn = 3; G.P[3].bot = 1; const r3 = botStep(); tr('mage bot picks a mage path first', r3 && CLS[G.P[3].cls]?.rc === 'mage');
 G.asc = 0; tr('paths off: no pick', !needAsc(2)); G.asc = 1;
 /* reveal and capstone banners */
 G.P[2].cls = 'y_queen'; G.P[2].clsR = 8; EV = []; G.round = 9; seaPhase(); tr('reveal banner', EV.some(e => e.t === 'big' && e.s === 'Paths revealed' && /Bastion Marshal/.test(e.d)));

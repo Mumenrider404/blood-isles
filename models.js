@@ -1,4 +1,4 @@
-const PCOL = ['#c8262b', '#3f7fd6', '#d9a021', '#7d52c9'], PNAME = ['red', 'blue', 'gold', 'violet'];
+const PCOL = ['#c8262b', '#3f7fd6', '#d9a021', '#7d52c9', '#2f9e4f', '#e0559f'], PNAME = ['red', 'blue', 'gold', 'violet', 'green', 'pink']; /* seats 5 and 6 (six-seat hall): green and pink */
 const M = {};
 {
 const T = THREE, geo = { b: (x, y, z) => new T.BoxGeometry(x, y, z), c: (a, b, h, n = 7) => new T.CylinderGeometry(a, b, h, n), s: (r, d = 1) => new T.IcosahedronGeometry(r, d), k: (r, h, n = 6) => new T.ConeGeometry(r, h, n), t: (r, w, a = 6.3) => new T.TorusGeometry(r, w, 5, 14, a), h: (r, t = 1.571) => new T.SphereGeometry(r, 10, 5, 0, 6.283, 0, t) };
@@ -39,7 +39,7 @@ vM=aM;vO=position;${ground ? '' : 'transformed=posed(transformed,position,1.);'}
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bump(normal,' + (ground ? '(ff(vW*4.5)*(1.-smoothstep(.2,.9,length(fwidth(vW))*4.5))+ff(vW*13.)*.35*(1.-smoothstep(.15,.6,length(fwidth(vW))*13.)))*.075*(1.-vM.x*.75)' : '(ff(vO*48.)*.0045*(1.-smoothstep(.15,.6,length(fwidth(vO))*48.))+ff(vO*15.)*.008*(1.-smoothstep(.2,.8,length(fwidth(vO))*15.)))') + ');')
     .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', (ground ? '' : 'float rm=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=mix(vec3(.09,.13,.2),vec3(.3,.05,.02),smoothstep(-.4,.6,normal.x))*rm*.28;') + 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );')
 }; m.customProgramCacheKey = () => ground ? 'g' : 'u'; return m };
-M.team = [...PCOL, '#888888'].map(c => inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), c)); M.mat = M.team[4]; M.ground = inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .25 }), '#888', 1);
+M.team = [...PCOL, '#888888'].map(c => inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), c)); M.mat = M.team[PCOL.length]; /* the grey one, after the seat colours */ M.ground = inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .25 }), '#888', 1);
  M.lit = new T.MeshBasicMaterial({ vertexColors: true });
 const IRON = '#6d7178', DARK = '#2b2a30', BONE = '#d9ccb0', GOLD = '#c9983c', WOOD = '#5d3d25', FIRE = '#ffb03a', RED = '#ff3a22';
 const STONE = '#5a5560', ROCK = '#3b3640', MOSS = '#4c5a3a', HAY = '#c49a3e';

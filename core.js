@@ -1,6 +1,7 @@
 /* every life and damage figure below is written small and scaled by S. damage is kept between LOW and TOP_HIT */
 const S = 400, LOW = 100, TOP_HIT = 99999, CRIT = 2.5, fmt = n => Math.round(n).toLocaleString('en-US');
-const W = 30, H = 27, SX = W / 18, SZ = H / 15, SEA = 0, LAND = 1, WALL = 2, VOID = 3; /* SEA is blood, VOID is outside the chamber */
+let W = 30, H = 27, SX = W / 18, SZ = H / 15; /* the map size: the four-seat hall, or the six-seat hall (useMap) */
+const SEA = 0, LAND = 1, WALL = 2, VOID = 3; /* SEA is blood, VOID is outside the chamber */
 const RACE = {
   human: { n: 'Humans', one: 'Human', t: 'Knights of the old kingdom', pas: 'Supply Lines', pt: '10 more food every turn' },
   demon: { n: 'Demons', one: 'Demon', t: 'Shields, poison and raw power', pas: 'Blood Pact', pt: 'Every kill heals your Lord 1,200, more in mid and late game' },
@@ -1459,8 +1460,26 @@ const R = n => Math.floor(Math.random() * n);
 const K = (c, r) => r * W + c, C = k => [k % W, (k / W) | 0];
 const cube = k => { const [c, r] = C(k), q = c - ((r - (r & 1)) >> 1); return [q, r] };
 const dist = (a, b) => { const [q, r] = cube(a), [s, t] = cube(b), x = q - s, y = r - t; return Math.max(Math.abs(x), Math.abs(y), Math.abs(x + y)) };
-const NB = [...Array(W * H).keys()].map(k => { const [c, r] = C(k), o = r & 1 ? [[1, 0], [0, -1], [1, -1], [-1, 0], [0, 1], [1, 1]] : [[1, 0], [-1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; return o.map(([x, y]) => [c + x, r + y]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H).map(([x, y]) => K(x, y)) });
-const MID = K(W / 2 - 1, (H - 1) / 2), HOME = [K(6, 6), K(W - 7, 6), K(W - 7, H - 7), K(6, H - 7)], THIRD = K(W / 2 - 1, H - 4);
+const nbOf = () => [...Array(W * H).keys()].map(k => { const [c, r] = C(k), o = r & 1 ? [[1, 0], [0, -1], [1, -1], [-1, 0], [0, 1], [1, 1]] : [[1, 0], [-1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; return o.map(([x, y]) => [c + x, r + y]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H).map(([x, y]) => K(x, y)) });
+/* two halls. 2 to 4 seats: the old 30 x 27 hall. 5 or 6 seats: a hexagonal hall of radius 18 (37 x 37) with six homes
+   14 tiles from the middle, each a 60 degree turn of the last. useMap swaps every map global; the old hall's values are unchanged */
+const SIX = { W: 37, H: 37, R: 18, RH: 14 };
+let NB, MID, HOME, THIRD, BIG = false, FAR = 40, CORNERS = null;
+const axK = (q, r) => K(q + ((r - (r & 1)) >> 1), r); /* axial back to a tile */
+/* turn a tile n times 60 degrees around the middle (cube coordinates keep hex distance) */
+const rot = (k, n) => { const [q, r] = cube(k), [q0, r0] = cube(MID); let a = q - q0, b = r - r0; for (let i = 0; i < ((n % 6) + 6) % 6; i++) [a, b] = [-b, a + b]; return axK(q0 + a, r0 + b) };
+const flip = k => { const [q, r] = cube(k), [q0, r0] = cube(MID), a = q - q0, b = r - r0; return axK(q0 + a + b, r0 - b) }; /* mirror across the east-west line */
+/* six-seat hall: break ties between tiles the same distance from the middle the same way at every home (turn back to the first home and compare). 0 on the old hall */
+const tieAt = h => { const i = BIG ? HOME.indexOf(h) : -1; return i < 0 ? () => 0 : (a, b) => rot(a, -i) - rot(b, -i) };
+const rel = (a, b) => { const [q0, r0] = cube(MID); return axK(q0 + a, r0 + b) }; /* a tile from axial steps off the middle */
+function useMap(big) {
+  BIG = !!big; W = BIG ? SIX.W : 30; H = BIG ? SIX.H : 27; SX = W / 18; SZ = H / 15; NB = nbOf(); FAR = BIG ? 80 : 40;
+  MID = BIG ? K((W - 1) / 2, (H - 1) / 2) : K(W / 2 - 1, (H - 1) / 2); THIRD = K(W / 2 - 1, H - 4);
+  HOME = BIG ? [0, 1, 2, 3, 4, 5].map(i => rot(rel(SIX.RH, 0), i)) : [K(6, 6), K(W - 7, 6), K(W - 7, H - 7), K(6, H - 7)];
+  CORNERS = BIG ? [4, 5, 1, 2].map(i => rot(rel(SIX.R, 0), i)) : null; /* the four slanted points of the hexagon (not east and west), so Hell still raises four skulls */
+}
+useMap(false);
+const mapOf = g => useMap(g?.t?.length === SIX.W * SIX.H); /* a saved game brings its own hall */
 const inZone = k => dist(k, MID) <= ZONE_R, isCreep = u => u.o === -2;
 const at = k => G.U.find(u => u.pos === k), lordOf = i => G.U.find(u => u.o === i && u.k === 'lord') || G.U.find(u => u.o === i && u.load?.k === 'lord')?.load, mine = i => G.U.filter(u => u.o === i), unit = id => G.U.find(u => u.id === id);
 const rcOf = u => u.o >= 0 ? G.P[u.o]?.rc : null, swim = u => !isLev(u) && (KIND[u.k]?.fly || u.wing > 0 || rcOf(u) === 'fish');
@@ -1487,6 +1506,27 @@ function camps(t) {
   for (const k of L) { const m = mir(k); if (out.length >= 10) break; if ([...out].every(o => dist(o, k) >= 6 && dist(o, m) >= 6) && dist(k, m) >= 6) out.push(k, m) }
   return out.map((k, i) => ({ k, kind: i % 4 < 2 ? 'c_hound' : 'c_golem', back: 0 }));
 }
+/* the six-seat hall: a hexagon, every feature placed in a set of six (one per 60 degree turn) so each home sees the same ground */
+const orbit = k => [0, 1, 2, 3, 4, 5].map(i => rot(k, i));
+function chamber6() {
+  const t = [...Array(W * H).keys()].map(k => dist(k, MID) <= SIX.R ? LAND : VOID), put = (k, v) => { for (const x of [...orbit(k), ...orbit(flip(k))]) if (t[x] === LAND) t[x] = v };
+  /* pillars: a ring of six around the middle between the lanes, a pair flanking each lane, one between each two homes */
+  for (const [a, b] of [[3, 3], [8, 2], [6, 6]]) put(rel(a, b), WALL);
+  /* a small blood pool out in the wilds between each two homes */
+  put(rel(8, 8), SEA);
+  /* and three random sets of six more pillars, never shutting off any floor */
+  for (let n = 0, i = 0; n < 3 && i < 400; i++) { const k = R(W * H); if (t[k] !== LAND) continue; const o = orbit(k); if (o.some(x => t[x] !== LAND || dist(x, MID) <= ZONE_R + 1 || HOME.some(h => dist(x, h) < 4) || NB[x].some(m => t[m] !== LAND))) continue; for (const x of o) t[x] = WALL; if (joined(t)) n++; else for (const x of o) t[x] = LAND }
+  return t;
+}
+/* jungle camps on the six-seat hall: three sets of six, hounds, golems, hounds */
+function camps6(t) {
+  const L = t.map((x, k) => k).filter(k => t[k] === LAND && dist(k, MID) >= ZONE_R + 3 && HOME.every(h => dist(k, h) >= 5) && NB[k].every(m => t[m] === LAND)); let out = [];
+  for (let n = 0; n < 8 && out.length < 18; n++) { const got = []; /* a greedy pass can box itself in at 12: shuffle and try again, keep the best */
+    for (let i = L.length - 1; i > 0; i--) { const j = R(i + 1); [L[i], L[j]] = [L[j], L[i]] }
+    for (const k of L) { if (got.length >= 18) break; const o = orbit(k); if (new Set(o).size === 6 && o.every(x => NB[x].every(m => t[m] === LAND)) && o.every((x, i) => o.every((y, j) => i === j || dist(x, y) >= 6)) && o.every(x => got.every(y => dist(x, y) >= 6))) got.push(...o) }
+    if (got.length > out.length) out = got }
+  return out.map((k, i) => ({ k, kind: (i / 6 | 0) % 2 ? 'c_golem' : 'c_hound', back: 0 }));
+}
 function spawnCreeps() {
   for (const c of G.camps || []) { if (G.U.some(u => u.camp === c.k) || c.back > G.round) continue; let k = c.k; if (at(k) || G.chest.includes(k)) k = NB[c.k].find(x => G.t[x] === LAND && !at(x) && !G.chest.includes(x)); if (k === undefined) continue;
     const u = add(c.kind, -2, k); u.camp = c.k; ev('spawn', { u: u.id }) }
@@ -1501,17 +1541,18 @@ function creepPhase() {
 const zonePay = i => { const l = lordOf(i); return G.round < WAKE && l && G.U.includes(l) && inZone(l.pos) ? ZONE_PAY : 0 };
 const pickRace = () => { const L = Object.keys(RACE); return L[R(L.length)] };
 function newGame(seats) {
-  const t = chamber();
-  const spot = seats.length === 2 ? [0, 2] : [0, 1, 2, 3], off = R(4), homes = seats.length === 3 ? [HOME[0], HOME[1], THIRD] : HOME;
-  G = { v: 9, asc: 1, roll: 0, dice: [], t, U: [], camps: camps(t), zone: t.map((x, k) => k).filter(k => inZone(k) && t[k] === LAND), P: [], id: 1, turn: 0, round: 1, chest: [], doom: [], over: null, seed: R(1e6), log: [], hist: [] };
+  const big = seats.length > 4; useMap(big); /* 5 or 6 seats: the six-seat hall. 2 to 4 keep the old hall, untouched */
+  const t = big ? chamber6() : chamber();
+  const spot = seats.length === 2 ? [0, 2] : [0, 1, 2, 3], off = R(big ? 6 : 4), homes = seats.length === 3 ? [HOME[0], HOME[1], THIRD] : HOME;
+  G = { v: 9, asc: 1, roll: 0, dice: [], t, U: [], camps: big ? camps6(t) : camps(t), zone: t.map((x, k) => k).filter(k => inZone(k) && t[k] === LAND), P: [], id: 1, turn: 0, round: 1, chest: [], doom: [], over: null, seed: R(1e6), log: [], hist: [] };
   seats.forEach((s, i) => { G.P.push({ n: s.n, bot: s.bot ? 1 : 0, g: START, rc: s.rc || pickRace(), f: 100, e: 0, alive: 1, kills: 0, inv: { die: 0, bomb: 0, potion: 1, gate: 0, raid: 0, feather: 0, dawn: 0 } });
-    const h = seats.length === 3 ? homes[(i + off) % 3] : HOME[(spot[i] + off) % 4], near = () => [...NB[h]].filter(k => G.t[k] === LAND && !at(k)).sort((a, b) => dist(a, MID) - dist(b, MID));
-    G.P[i].home = h; const c = add('b_core', i, h); add('lord', i, near()[0]); add('b_barr', i, G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && dist(k, h) === 2).sort((a, b) => dist(a, MID) - dist(b, MID)).slice(-1)[0]); wallUp(c) });
+    const h = seats.length === 3 ? homes[(i + off) % 3] : big ? HOME[(i + off) % 6] : HOME[(spot[i] + off) % 4], near = () => [...NB[h]].filter(k => G.t[k] === LAND && !at(k)).sort((a, b) => dist(a, MID) - dist(b, MID) || tie(a, b)), tie = tieAt(h);
+    G.P[i].home = h; const c = add('b_core', i, h); add('lord', i, near()[0]); add('b_barr', i, G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && dist(k, h) === 2).sort((a, b) => dist(a, MID) - dist(b, MID) || tie(a, b)).slice(-1)[0]); wallUp(c) });
   for (const h of seats.length === 3 ? homes : HOME) { const f = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && dist(k, h) === 3 && !at(k)); if (f.length) G.chest.push(f[R(f.length)]) }
-  spawnCreeps(); EV = []; snap(); begin(true); return G;
+  if (big) G.map = 6; spawnCreeps(); EV = []; snap(); begin(true); return G;
 }
 /* raise a Nexus wall: every land tile 2 out, less the gate (the tiles nearest the middle) */
-function wallUp(c) { const rc = G.P[c.o].rc, k = 'b_wall_' + rc; if (!KIND[k]) return; const ring = G.t.map((x, i) => i).filter(i => G.t[i] === LAND && dist(i, c.pos) === 2 && !at(i)).sort((a, b) => dist(a, MID) - dist(b, MID));
+function wallUp(c) { const rc = G.P[c.o].rc, k = 'b_wall_' + rc; if (!KIND[k]) return; const tie = tieAt(c.pos), ring = G.t.map((x, i) => i).filter(i => G.t[i] === LAND && dist(i, c.pos) === 2 && !at(i)).sort((a, b) => dist(a, MID) - dist(b, MID) || tie(a, b));
   const gate = ring.slice(0, KIND[k].gap), parts = ring.slice(KIND[k].gap); for (const i of parts) { const w = add(k, c.o, i); w.wall = 1 } c.walls = parts.length }
 const walled = c => !!c && c.k === 'b_core' && c.walls > 0 && G.U.filter(u => u.o === c.o && u.wall).length >= c.walls;
 function add(k, o, pos) { const u = { id: G.id++, o, k, hp: KIND[k].hp, mx: KIND[k].hp, pos, mv: 0, at: 0 }; if (k === 'lord') u.rc = G.P[o].rc; if (!KIND[k].b && o >= 0) u.hp = u.mx = k === 'lord' ? lordMx(u) : Math.round(KIND[k].hp * tierU(u, 'hp')); /* creeps and the angel keep base life */ G.U.push(u); return u }
@@ -1530,7 +1571,7 @@ const netWorth = i => { const p = G.P[i]; let w = p.g; for (const u of mine(i)) 
   for (const [k, n] of Object.entries(p.inv || {})) if (GOODS[k]) w += n * GOODS[k].p / (GOODS[k].inv || 1); return w };
 const income = i => { const live = G.P.map((p, j) => j).filter(j => G.P[j].alive), n = live.length; if (n < 2 || !G.P[i].alive) return PAY;
   const w = netWorth(i), below = live.filter(j => netWorth(j) > w).length, same = live.filter(j => netWorth(j) === w).length;
-  const rank = below + (same - 1) / 2; return Math.round(PAY + STEP * (rank - (n - 1) / 2)) };
+  const rank = below + (same - 1) / 2; return Math.round(PAY + (n > 4 ? STEP * 3 / (n - 1) : STEP) * (rank - (n - 1) / 2)) }; /* 5 or 6 alive: the same 160 to 40 spread, in smaller steps */
 const foodIn = i => 20 + (G.P[i].rc === 'human' ? 10 : 0) + built(i, 'b_farm').length * 30, powerIn = i => (G.P[i].rc === 'mage' ? 10 : 0) + built(i, 'b_power').length * 15 + built(i, 'b_kiln').length * K_KILN; /* RACE: mech, Dynamo Foundry */
 /* what the warband does for itself as its turn opens */
 function auras(me) {
@@ -1780,7 +1821,7 @@ function ultSpots(u) {
 }
 /* Damnation stacks: the demon Lord grows, and drinks half the life of each kill */
 const feast = (u, v) => { if (!(u.dst >= 1) || !G.U.includes(u)) return; const h = Math.min(Math.round(v.mx * .5), u.mx - u.hp); if (h > 0) { u.hp += h; ev('heal', { u: u.id, d: h }) } };
-const corners = () => { const L = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k)), cs = [K(0, 0), K(W - 1, 0), K(0, H - 1), K(W - 1, H - 1)]; return cs.map(c => L.sort((a, b) => dist(a, c) - dist(b, c)).find(k => !at(k))).filter(k => k !== undefined) };
+const corners = () => { const L = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k)), cs = CORNERS || [K(0, 0), K(W - 1, 0), K(0, H - 1), K(W - 1, H - 1)]; return cs.map(c => L.sort((a, b) => dist(a, c) - dist(b, c)).find(k => !at(k))).filter(k => k !== undefined) };
 function hellRise(u) { G.hell = { o: u.o }; const pts = []; for (const k of corners()) { if (at(k)) continue; const s = add('b_skull', u.o, k); s.at = 99; pts.push(k); ev('spawn', { u: s.id }) } ev('fx', { k: 'hell', pts }); ev('big', { s: 'Hell rises', d: 'Four horned skulls stand at the corners of the isle. Demons within 10 tiles of one strike twice as hard and take half the damage, until the skulls are broken' }); say(`${G.P[u.o].n} raised Hell`) }
 function ult(u, k) {
   if (!ultSpots(u).includes(k)) return false; const id = SKIN[u.rc], me = u.o, U = ULT[id];
@@ -1929,7 +1970,7 @@ function seaPhase() {
     for (const r of G.U.filter(u => u.load?.k === 'lord')) { const k = nearFree(r); if (k !== undefined) { const u = r.load; delete r.load; u.pos = k; G.U.push(u); ev('spawn', { u: u.id }) } }
     for (const l of G.U.filter(u => u.k === 'b_core' || (u.k === 'lord' && !built(u.o, 'b_core').length)).map(u => [u, Math.random()]).sort((a, b) => a[0].hp - b[0].hp || a[1] - b[1]).map(x => x[0])) if (G.over === null && G.U.includes(l)) hurt(l, Math.round(l.mx * (l.k === 'lord' ? CURSE_LORD + CURSE_UP * ((l.cursed = (l.cursed || 0) + 1) - 1) : CURSE_CUT)) + armor(l), -1, 0, 0, 'Curse') } /* ties break at random, not by seat */
   spawnCreeps();
-  const free = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k)); for (let i = 0; i < 3 && free.length && G.chest.length < 10; i++) { const k = free.splice(R(free.length), 1)[0]; G.chest.push(k); ev('tile', { k }) }
+  const free = G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && !G.chest.includes(k)); for (let i = 0; i < (BIG ? 4 : 3) && free.length && G.chest.length < (BIG ? 15 : 10); i++) { const k = free.splice(R(free.length), 1)[0]; G.chest.push(k); ev('tile', { k }) }
 }
 /* when the phase turns, every Lord and warrior grows: max life rescales and current life keeps its percentage */
 function phaseTurn() { const ph = phaseOf(G.round); if (ph === phaseOf(G.round - 1)) return;
@@ -2013,7 +2054,7 @@ function botStep() {
     const score = k => {
       let s = 0; const dg = danger(k);
       if (dg) { if (dg >= u.hp) s -= 60; else if (tank) s += 2; else s -= (covered(k) ? 1 : 4) + 10 * dg / u.hp }
-      if (low) { s -= dist(k, core.pos) * 4; if (dist(k, core.pos) === 1) s += 20 } const dn = Math.min(...FD.map(([f, D]) => (D.get(k) ?? 40) - (f.k === 'b_core' ? 1.5 : 0)));
+      if (low) { s -= dist(k, core.pos) * 4; if (dist(k, core.pos) === 1) s += 20 } const dn = Math.min(...FD.map(([f, D]) => (D.get(k) ?? FAR) - (f.k === 'b_core' ? 1.5 : 0)));
       if (!u.at && !peace() && foes.some(f => dist(k, f.pos) <= rng)) s += low ? 2 : lord ? 6 : 12; if (!low) s -= hold ? Math.max(0, dn - ZONE_R + 1) * 1.2 : lord && !raid.length && !push ? Math.abs(dn - 2) * .7 : dn; if (rng > 1 && dn < 2) s -= 2;
       if (KIND[u.k].heal || KIND[u.k].ward || KIND[u.k].might || KIND[u.k].sight || uc?.role === 'Support') s += .6 * Math.min(3, army(me).filter(a => a !== u && dist(a.pos, k) <= 2).length);
       if (G.chest.includes(k)) s += 5; if (hold && inZone(k)) s += 4; if (lev && awake() && !isFly(u) && dist(k, lev.pos) <= 2 + BOSS_WALK) s -= lord ? 7 : 1; return s + Math.random() * .5
@@ -2022,4 +2063,4 @@ function botStep() {
   }
   return false;
 }
-if (typeof module !== 'undefined') module.exports = { primeAt, natSix, crossTiles, crossHits, walled, hurt, sand, fill, CLS, clsHook, ascend, needAsc, clsOf, botPickCls, lordMx, HITS, diceLeft, buy, why, autoFight, roll, ULT, RACE, get G() { return G }, clr() { EV = [] }, newGame, endTurn, botStep, KIND, GOODS, HOME, pickUp, setDown, canRide, add, attack, ult, ultSpots, move, lordOf, get EV() { return EV }, RACE, SKIN, swings, ultLeft, reroll, bombSpots, bomb, MID, W, H, isCreep, inZone, zonePay, netWorth, income };
+if (typeof module !== 'undefined') module.exports = { primeAt, natSix, crossTiles, crossHits, walled, hurt, sand, fill, CLS, clsHook, ascend, needAsc, clsOf, botPickCls, lordMx, HITS, diceLeft, buy, why, autoFight, roll, ULT, RACE, get G() { return G }, clr() { EV = [] }, newGame, endTurn, botStep, KIND, GOODS, get HOME() { return HOME }, get MID() { return MID }, useMap, mapOf, pickUp, setDown, canRide, add, attack, ult, ultSpots, move, lordOf, get EV() { return EV }, RACE, SKIN, swings, ultLeft, reroll, bombSpots, bomb, MID, W, H, isCreep, inZone, zonePay, netWorth, income };

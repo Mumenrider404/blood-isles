@@ -197,8 +197,41 @@ Object.assign(BODY, {
     ...span(3, x => ['c', [.02, .03, .14, 6], '#d8ccb0', [x + .12, .15, .2]]), ...span(3, x => ['s', [.07, 1], '#8a2a4a', [x + .12, .24, .2], [0, 0, 0], [1, .5, 1]]), ['b', [1.8, .04, .02], c, [0, .1, .27]]],
     [...span(5, (x, i) => ['s', [.025, 0], i % 2 ? '#ff9be8' : '#c04cff', [x, .7 + (i % 3) * .12, .2]])]],
 });
-/* Patch 4.0 merge: the newer races borrow a wall look (team colour comes from c) */
-Object.assign(BODY, { b_wall_wyrm: BODY.b_wall_demon, b_wall_mech: BODY.b_wall_human, b_wall_elf: BODY.b_wall_fairy, b_wall_reaper: BODY.b_wall_demon, b_wall_puppet: BODY.b_wall_mage, b_wall_ghost: BODY.b_wall_dino });
+/* Patch 4.0: Nexus walls for the newer races, each with its own look (team colour comes from c) */
+Object.assign(BODY, {
+  /* Ashwyrms, Basalt Wall: stacked cooled-lava blocks, gold rivets, molten seams */
+  b_wall_wyrm: c => [[['b', [1.85, .12, .5], '#17120f', [0, .06, 0]], ...span(5, (x, i) => ['b', [.34, .42 + (i % 2) * .12, .36], i % 2 ? '#26201c' : '#1d1815', [x, .33 + (i % 2) * .06, 0], [0, (i % 3 - 1) * .08, 0]]),
+    ...span(4, (x, i) => ['b', [.42, .3, .32], '#2a221d', [x, .78 + (i % 2) * .05, 0], [0, 0, (i % 2 ? .06 : -.06)]]), ...span(5, x => ['k', [.09, .22, 5], '#1d1815', [x, 1.05, 0]]),
+    ...span(8, (x, i) => ['s', [.03, 1], GOLD, [x, .3 + (i % 2) * .35, .19]]), ['b', [1.8, .05, .02], c, [0, .16, .19]]],
+    [...span(4, (x, i) => ['b', [.02, .5, .01], '#ff6a1a', [x + .22, .45, .185], [0, 0, (i % 2 ? .3 : -.3)]]), ['b', [1.7, .02, .01], '#ff8a2a', [0, .6, .185]], ...span(5, x => ['s', [.025, 0], '#ffb03a', [x, 1.16, 0]])]],
+  /* Kilnforged, Riveted Bulwark: boiler plates, rivet rows, a pipe run and glowing furnace vents */
+  b_wall_mech: c => [[['b', [1.85, .12, .5], '#24201d', [0, .06, 0]], ...span(3, (x, i) => ['b', [.58, .82, .3], i % 2 ? '#4a4038' : '#3e3630', [x, .5, 0]]),
+    ...span(3, x => ['b', [.6, .06, .34], '#6a4a2a', [x, .93, 0]]), ...span(12, (x, i) => ['s', [.022, 1], '#8a7a6a', [x, i % 2 ? .25 : .78, .16]]),
+    ['c', [.05, .05, 1.8, 8], '#7a5a3a', [0, .66, .2], [0, 0, 1.57]], ...[-.6, .6].map(x => ['c', [.07, .07, .16, 8], '#5a4a3a', [x, .66, .2], [0, 0, 1.57]]),
+    ...[-.9, .9].map(x => ['c', [.06, .08, .5, 8], '#3a3430', [x, 1.15, 0]]), ['b', [1.8, .05, .02], c, [0, .15, .17]]],
+    [...span(3, x => ['b', [.22, .07, .01], '#ff7a2a', [x, .42, .155]]), ...[-.9, .9].map(x => ['s', [.04, 0], '#ffa040', [x, 1.42, 0]])]],
+  /* Eclipse Elves, Blackwood Wall: dark timber posts bound by roots, a dimmed sun disc on the front */
+  b_wall_elf: c => [[['s', [.3, 1], '#14121a', [0, .1, 0], [0, 0, 0], [3.1, .4, .9]], ...span(7, (x, i) => ['c', [.07, .09, 1 + (i % 3) * .18, 7], i % 2 ? '#1e1a24' : '#16131c', [x, .55 + (i % 3) * .09, 0]]),
+    ...span(7, (x, i) => ['k', [.08, .22, 7], '#16131c', [x, 1.15 + (i % 3) * .18, 0]]), ...[.35, .75].map(y => ['t', [.95, .025, 3.14], '#2a2418', [0, y, -.85], [0, 0, 0], [1, .4, 1]]),
+    ...span(4, (x, i) => ['c', [.02, .035, .5, 5], '#2a2418', [x + .1, .3, .12], [.3, 0, (i % 2 ? .5 : -.5)]]), ['t', [.2, .03], '#3a3448', [0, .7, .13]], ['s', [.16, 1], '#0a0810', [0, .7, .12], [0, 0, 0], [1, 1, .3]], ['b', [1.8, .04, .02], c, [0, .12, .2]]],
+    [['t', [.18, .012], '#c8a8ff', [0, .7, .15]], ...span(3, x => ['s', [.025, 0], '#9a7aff', [x, 1.0, .1]])]],
+  /* Ashen Reapers, Ossuary Wall: grave-iron frame packed with stacked skulls and long bones */
+  b_wall_reaper: c => [[['b', [1.85, .12, .5], '#1a1a1c', [0, .06, 0]], ['b', [1.78, .7, .26], '#2a2a2e', [0, .45, 0]],
+    ...span(6, (x, i) => ['s', [.11, 1], BONE, [x, .32, .12], [0, 0, 0], [1, .9, .8]]), ...span(5, x => ['s', [.11, 1], '#c8c0a8', [x, .58, .12], [0, 0, 0], [1, .9, .8]]),
+    ...span(4, x => ['c', [.03, .03, .4, 6], BONE, [x, .78, .13], [0, 0, 1.57]]), ...[-.9, -.3, .3, .9].map(x => ['c', [.035, .035, 1.1, 6], '#3a3a40', [x, .6, .16]]),
+    ...[-.9, -.3, .3, .9].map(x => ['k', [.05, .16, 4], '#3a3a40', [x, 1.22, .16]]), ['b', [1.8, .04, .05], '#3a3a40', [0, .9, .16]], ['b', [1.8, .05, .02], c, [0, .15, .17]]],
+    span(6, x => ['s', [.018, 0], '#9aff9a', [x, .33, .21]])],
+  /* Threadbound, Stage Fence: painted theatre flats on struts, crimson cord swags and brass pegs */
+  b_wall_puppet: c => [[['b', [1.85, .12, .5], '#2a1a14', [0, .06, 0]], ...span(3, (x, i) => ['b', [.56, .9 - (i % 2) * .12, .06], i % 2 ? '#c8b088' : '#a88a60', [x, .55 - (i % 2) * .06, .05]]),
+    ...span(3, (x, i) => ['b', [.5, .2, .065], i % 2 ? '#5a2a3a' : '#2a3a5a', [x, .35, .055]]), ...span(3, (x, i) => ['k', [.12, .2, 3], i % 2 ? '#a88a60' : '#c8b088', [x, 1.05 - (i % 2) * .12, .05]]),
+    ...[-.88, -.3, .3, .88].map(x => ['b', [.05, .8, .05], WOOD, [x, .5, -.08], [.25, 0, 0]]), ...[-.6, 0, .6].map(x => ['t', [.28, .018, 3.14], '#a01a2a', [x, .9, .12], [3.14, 0, 0], [1, .5, 1]]),
+    ...[-.88, -.3, .3, .88].map(x => ['s', [.035, 1], GOLD, [x, .9, .12]]), ['b', [1.8, .05, .02], c, [0, .15, .12]]], []],
+  /* Night Phantoms, Spirit Fence: lashed bamboo stakes, three-colour cloth tied to the posts, small lanterns */
+  b_wall_ghost: c => [[['b', [1.85, .08, .5], '#22261c', [0, .04, 0]], ...span(11, (x, i) => ['c', [.035, .04, .85 + (i % 3) * .15, 6], i % 2 ? '#8a8a4a' : '#9a9a5a', [x, .45 + (i % 3) * .07, 0]]),
+    ...[.3, .7].map(y => ['b', [1.8, .03, .03], '#6a6a3a', [0, y, .05]]), ...[-.6, 0, .6].flatMap(x => ['#c8a8d8', '#e8d870', '#d86a7a'].map((col, j) => ['b', [.05, .3, .015], col, [x + (j - 1) * .055, .62, .06], [0, 0, (j - 1) * .12]])),
+    ...[-.85, .85].map(x => ['c', [.06, .06, .12, 8], '#2a1a14', [x, 1.02, .08]]), ['b', [1.8, .04, .02], c, [0, .1, .07]]],
+    [...[-.85, .85].map(x => ['s', [.045, 0], '#ffc870', [x, 1.02, .08]]), ...span(3, x => ['s', [.02, 0], '#b8e8ff', [x + .3, .9, .1]])]],
+});
 
 /* demon Lord: a horned devil. tall ridged horns, a snarling face with burning eyes and pointed ears, a hugely muscled red body cracked with fire, goat legs on hooves, a black loincloth, a trident in the right hand and a long tail coiled at its feet. c is the owner's colour, as a sash and a stone in the belt */
 const DR = '#5a1009', DR2 = '#74180d', DR3 = '#2c0605', DH = '#221a1c', DH2 = '#45373a', DCL = '#141012', DLC = '#18120f', DFI = '#ff6a10', DK = '#191416', DK2 = '#2a2226', DHN = '#d8b48a';

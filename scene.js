@@ -16,18 +16,18 @@ V3.init = () => {
   R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFSoftShadowMap; scene = new T.Scene(); scene.environment = V3.envMap = M.env(R3); V3.calmMotion = reduce; scene.background = new T.Color('#070405'); scene.fog = new T.FogExp2('#070405', .012);
   cam = new T.PerspectiveCamera(32, 1, 1, 260); V3.hemi = new T.HemisphereLight('#7f9cc4', '#2a0c08', .3); scene.add(V3.hemi);
   moon = new T.DirectionalLight('#9db8ea', 1.2); moon.position.set(-14, 24, -9); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -17 * SX, right: 17 * SX, top: 14 * SZ, bottom: -14 * SZ, near: 2, far: 90 }); moon.shadow.bias = -.0012; moon.shadow.normalBias = .03; scene.add(moon);
-  for (let i = 0; i < 4; i++) { const l = new T.PointLight('#ff7a2a', 6, 10, 1.7); scene.add(l); lamps.push(l) }
-  const core = new T.PointLight('#ff2408', 16, 19, 1.3); core.position.set(-.43, 2.6, 0); scene.add(core); V3.core = core; scene.add(M.hall());
+  for (let i = 0; i < 4; i++) { const l = new T.PointLight('#ff7a2a', 6, 10, 1.7); scene.add(l); lamps.push(l) } /* two more are added the first time the six-seat hall is shown (V3.terrain) */
+  const core = new T.PointLight('#ff2408', 16, 19, 1.3); core.position.set(-.43, 2.6, 0); scene.add(core); V3.core = core; V3.hall = M.hall(); V3.hallKey = W + 'x' + H; scene.add(V3.hall);
   V3.sel = new T.PointLight('#ffc98a', 2.6, 6, 1.5); scene.add(V3.sel); ultL = new T.PointLight('#ffffff', 0, 24, 1.4); scene.add(ultL); /* ultfx.js drives it; made here so it never recompiles shaders mid-game */
   water = new T.Mesh(new T.PlaneGeometry(130, 130).rotateX(-Math.PI / 2), new T.ShaderMaterial({
-    uniforms: { fd: { value: .0145 }, t: { value: 0 }, shore: { value: null }, red: { value: 0 }, sea: { value: 0 }, pur: { value: 0 }, pre: { value: 0 }, cp: { value: new T.Vector3() }, lt: { value: 1 }, sk: { value: new T.Vector3() }, fc: { value: new T.Vector3(.004, .0012, .0014) } }, /* lt, sk, fc: time-of-day light, sky sheen and fog colour (world.js) */
+    uniforms: { sxz: { value: new T.Vector2(40 * SX, 30 * SZ) }, fd: { value: .0145 }, t: { value: 0 }, shore: { value: null }, red: { value: 0 }, sea: { value: 0 }, pur: { value: 0 }, pre: { value: 0 }, cp: { value: new T.Vector3() }, lt: { value: 1 }, sk: { value: new T.Vector3() }, fc: { value: new T.Vector3(.004, .0012, .0014) } }, /* lt, sk, fc: time-of-day light, sky sheen and fog colour (world.js) */
     vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-    fragmentShader: `varying vec3 w;uniform float t,red,fd,sea,lt,pur,pre;uniform sampler2D shore;uniform vec3 cp,sk,fc;
+    fragmentShader: `varying vec3 w;uniform float t,red,fd,sea,lt,pur,pre;uniform sampler2D shore;uniform vec3 cp,sk,fc;uniform vec2 sxz;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float f(vec2 p){return n(p)*.55+n(p*2.1+t*.2)*.3+n(p*4.3-t*.3)*.15;}
 void main(){vec2 p=w.xz*.55;float a=f(p+vec2(t*.13,t*.08)),b=f(p*1.4-vec2(t*.1,-t*.06)+a);float e=.06;vec3 N=normalize(vec3(f(p+vec2(e,0)+t*.1)-f(p-vec2(e,0)+t*.1),.34,f(p+vec2(0,e)+t*.1)-f(p-vec2(0,e)+t*.1)));
 vec3 v=normalize(cp-w),l=normalize(vec3(-.5,.62,-.6));float s=pow(max(dot(reflect(-l,N),v),0.),150.);vec3 deep=mix(vec3(.034,.0012,.0016),vec3(.06,.002,.002),red),hi=mix(vec3(.2,.004,.004),vec3(.36,.01,.006),red);
-deep=mix(deep,vec3(.01,.07,.13),sea);hi=mix(hi,vec3(.06,.34,.5),sea);deep=mix(deep,vec3(.045,.004,.07),pur);hi=mix(hi,vec3(.26,.03,.4),pur);deep=mix(deep,vec3(.012,.04,.022),pre);hi=mix(hi,vec3(.1,.26,.12),pre);vec3 c=mix(deep,hi,smoothstep(.35,.8,b));float sh=texture2D(shore,vec2(w.x/${(40 * SX).toFixed(2)}+.5,.5-w.z/${(30 * SZ).toFixed(2)})).r;c+=mix(vec3(.1,.006,.004),vec3(.02,.09,.12),sea)*sh*.7;c+=mix(vec3(.3,.03,.02),vec3(.25,.45,.5),sea)*smoothstep(.62,.72,sh+b*.32)*.16*(1.-smoothstep(.85,1.,sh));c+=mix(vec3(1.,.5,.42),vec3(.7,.9,1.),sea)*s*.9;c=c*lt+sk*(.3+.7*pow(1.-max(dot(v,N),0.),3.));
+deep=mix(deep,vec3(.01,.07,.13),sea);hi=mix(hi,vec3(.06,.34,.5),sea);deep=mix(deep,vec3(.045,.004,.07),pur);hi=mix(hi,vec3(.26,.03,.4),pur);deep=mix(deep,vec3(.012,.04,.022),pre);hi=mix(hi,vec3(.1,.26,.12),pre);vec3 c=mix(deep,hi,smoothstep(.35,.8,b));float sh=texture2D(shore,vec2(w.x/sxz.x+.5,.5-w.z/sxz.y)).r;c+=mix(vec3(.1,.006,.004),vec3(.02,.09,.12),sea)*sh*.7;c+=mix(vec3(.3,.03,.02),vec3(.25,.45,.5),sea)*smoothstep(.62,.72,sh+b*.32)*.16*(1.-smoothstep(.85,1.,sh));c+=mix(vec3(1.,.5,.42),vec3(.7,.9,1.),sea)*s*.9;c=c*lt+sk*(.3+.7*pow(1.-max(dot(v,N),0.),3.));
 float d=length(cp-w);c=mix(fc,c,exp(-pow(d*fd,2.)));gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}` }));
   water.position.y = -.12; scene.add(water);
   hl = new T.Group(); doomG = new T.Group(); chests = new T.Group(); scene.add(hl, doomG, chests);
@@ -41,15 +41,22 @@ function thumbs() {
   const s = new T.Scene(), c = new T.PerspectiveCamera(24, 1, .1, 60); s.environment = scene.environment; s.add(new T.HemisphereLight('#7f96b8', '#2a120a', .5)); for (const [col, i, p] of [['#ffd2a0', 2.9, [2.5, 4, 4]], ['#ff3010', 4.5, [4, 1.5, -3]], ['#6f9cff', 2.6, [-4, 3, -2]]]) { const l = new T.DirectionalLight(col, i); l.position.set(...p); s.add(l) }
   R3.setPixelRatio(1); R3.setSize(340, 340, false); R3.setClearColor(0, 0);
   const one = (key, g, ry, bust) => { g.rotation.y = ry; s.add(g); const bx = new T.Box3().setFromObject(g), m = bx.getCenter(new T.Vector3()), z = bx.getSize(new T.Vector3()); let r = Math.max(z.y, z.x * .92) * .54; if (bust) { m.set(0, bust[0], .05); r = bust[1] } const D = r / Math.tan(.2094); c.position.set(m.x, m.y + D * (bust ? .02 : .16), m.z + D); c.lookAt(m); R3.render(s, c); V3.img[key] = cv.toDataURL('image/png'); s.remove(g) };
-  for (const rc in SKIN) { for (let i = 0; i < 4; i++) one(SKIN[rc] + i, M.make(SKIN[rc], i), .35, { human: [1.7, .46], demon: [1.8, .52], beast: [1.82, .56], mage: [1.82, .58], wyrm: [2.02, .78], ghost: [1.52, .5] }[rc] || [1.8, .52]); one('race_' + rc, M.make(SKIN[rc], { human: 1, demon: 0, beast: 2, mage: 3 }[rc] ?? 0), .4) } for (const k in KIND) if (k !== 'lord') one(k, M.make(k, 0), .42);
+  for (const rc in SKIN) { for (let i = 0; i < PCOL.length; i++) one(SKIN[rc] + i, M.make(SKIN[rc], i), .35, { human: [1.7, .46], demon: [1.8, .52], beast: [1.82, .56], mage: [1.82, .58], wyrm: [2.02, .78], ghost: [1.52, .5] }[rc] || [1.8, .52]); one('race_' + rc, M.make(SKIN[rc], { human: 1, demon: 0, beast: 2, mage: 3 }[rc] ?? 0), .4) } for (const k in KIND) if (k !== 'lord') one(k, M.make(k, 0), .42);
   mkDie(); die.visible = true; { const w = new T.Group(); w.add(die.children[0].clone()); w.children[0].rotation.set(.45, 0, 0); one('die', w, -.6) } die.visible = false;
   for (const k in GOODS) { if (k === 'die') continue; const w = new T.Group(); w.add(M.make(k)); one(k, w, .5) }
 }
+/* the hall walls, shadow box, shore map and rain follow the map size: the four-seat hall or the six-seat hall (core.js useMap). Each hall is built once and kept */
+const halls = {};
+const mapSize = () => { const key = W + 'x' + H; while (lamps.length < HOME.length) { const l = new T.PointLight('#ff7a2a', 6, 10, 1.7); scene.add(l); lamps.push(l) } if (key === V3.hallKey) return;
+  halls[V3.hallKey] = V3.hall; scene.remove(V3.hall); V3.hall = halls[key] ??= M.hall(); V3.hallKey = key; scene.add(V3.hall);
+  Object.assign(moon.shadow.camera, { left: -17 * SX, right: 17 * SX, top: 14 * SZ, bottom: -14 * SZ }); moon.shadow.camera.updateProjectionMatrix(); water.material.uniforms.sxz.value.set(40 * SX, 30 * SZ);
+  if (rainM) { rainM.geometry.dispose(); rainM.geometry = rainGeo() } };
 V3.terrain = () => {
   if (terrain) { scene.remove(terrain); terrain.traverse(o => o.geometry?.dispose()) } const c2 = document.createElement('canvas'); c2.width = 400; c2.height = 300; const q = c2.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, 400, 300); q.filter = 'blur(7px)'; q.fillStyle = '#fff';
+  mapSize();
   G.t.forEach((t, k) => { if (t !== LAND && t !== WALL) return; const [x, z] = X(k); q.beginPath(); q.arc(200 + x * 10 / SX, 150 + z * 10 / SZ, 12 / SX, 0, 7); q.fill() });
   terrain = M.temple(yOf); scene.add(terrain); const tx = new T.CanvasTexture(c2); water.material.uniforms.shore.value?.dispose(); water.material.uniforms.shore.value = tx;
-  HOME.forEach((h, i) => { const [x, z] = X(h); lamps[i].position.set(x, 2.2, z - .5); lamps[i].on = G.t[h] === LAND });
+  lamps.forEach((l, i) => { const h = HOME[i]; if (h === undefined) { l.on = false; return } const [x, z] = X(h); l.position.set(x, 2.2, z - .5); l.on = G.t[h] === LAND });
   chests.clear(); for (const k of G.chest) { const c = M.make('chest'), [x, z] = X(k); c.position.set(x, yOf(k), z); c.rotation.y = rnd(k) * 2 - 1; chests.add(c) }
   doomG.clear(); for (const k of G.doom) tile(doomG, k, '#ff2414', .34); if (G.round < WAKE) for (const k of G.zone || []) tile(doomG, k, '#ffc23a', .16);
 };
@@ -374,7 +381,7 @@ const ray = new T.Raycaster(), pt = new T.Vector2(), pl = new T.Plane(new T.Vect
 V3.pick = (x, y) => {
   pt.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(pt, cam); const H = ray.intersectObjects([...VU.values()].map(v => v.root), true)[0];
   if (H) { let o = H.object; while (o.parent && o.parent !== scene) o = o.parent; for (const v of VU.values()) if (v.root === o) return v.u.pos } if (!ray.ray.intersectPlane(pl, pv)) return null;
-  let b = null, d = 1.05; for (let k = 0; k < W * H1; k++) { const [a, c] = X(k), e = Math.hypot(a - pv.x, c - pv.z); if (e < d) { d = e; b = k } } return b;
-}; const H1 = H;
+  let b = null, d = 1.05; for (let k = 0; k < W * H; k++) { const [a, c] = X(k), e = Math.hypot(a - pv.x, c - pv.z); if (e < d) { d = e; b = k } } return b;
+};
 V3.screen = (k, h = .1) => { const [x, z] = X(k); pv.set(x, yOf(k) + h, z).project(cam); return [(pv.x + 1) / 2 * innerWidth, (1 - pv.y) / 2 * innerHeight] };
 }

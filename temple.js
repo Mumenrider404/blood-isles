@@ -1,7 +1,11 @@
 /* the Blood Temple: floor inlay, wall relief and scenery, all drawn in code */
 {
-const T = THREE, CX = -.433, FW = 34 * SX, FH = 25 * SZ, PX = 76 / Math.max(SX, SZ), S3 = Math.sqrt(3), GOLD = '#7d5a24', ST = '#1f2126', SD = '#15151a', FIRE = '#ff9a34';
+const T = THREE, CX = -.433, S3 = Math.sqrt(3), GOLD = '#7d5a24', ST = '#1f2126', SD = '#15151a', FIRE = '#ff9a34';
 let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+/* floor size follows the map (core.js useMap): M.temple sets FW, FH, PX again when the map size changes */
+let FW = 34 * SX, FH = 25 * SZ, PX = 76 / Math.max(SX, SZ), FKEY = W + 'x' + H; const SD0 = {};
+/* draw from the same point of the seeded stream each time a map's floor or hall is made again, so the four-seat hall always looks the same */
+const seeded = (key, f) => { if (SD0[key] === undefined) SD0[key] = sd; else sd = SD0[key]; return f() };
 /* three canvases drawn together: colour, roughness and metal, height */
 const trio = (w, h) => { const L = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d') }); L[0].fillStyle = '#17191d'; L[1].fillStyle = 'rgb(0,150,0)'; L[2].fillStyle = '#808080'; L.forEach(q => q.fillRect(0, 0, w, h)); return L };
 const all = (L, f) => L.forEach(f), GT = ['#8a5f22', '#74501c', '#a0752e', '#5f431b'];
@@ -40,7 +44,8 @@ const flame = (g, x, y, z, s = 1) => { for (const [sc, o, c, dy, tx] of [[2.6, .
 /* a waist-high guardian pillar with a fire bowl */
 const pillar = (P, x, y, z) => { P.push(['c', [.8, .92, .22, 6], SD, [x, y + .1, z]], ['c', [.66, .72, .16, 6], GOLD, [x, y + .27, z]], ['c', [.46, .56, 1.5, 8], ST, [x, y + 1.05, z]], ['c', [.6, .56, .12, 8], GOLD, [x, y + .62, z]], ['c', [.55, .5, .1, 8], GOLD, [x, y + 1.5, z]], ['c', [.72, .48, .3, 8], SD, [x, y + 1.88, z]], ['c', [.76, .74, .08, 8], GOLD, [x, y + 2.05, z]], ['s', [.42, 1], '#0c0504', [x, y + 1.99, z], [0, 0, 0], [1.4, .25, 1.4]]); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .39; P.push(['b', [.13, .62, .06], i % 2 ? GOLD : SD, [x + Math.sin(a) * .49, y + 1.05, z + Math.cos(a) * .49], [0, a, 0]]) } };
 M.temple = yOf => {
-  FM ??= floorMat(); const g = new T.Group(), P = [], pos = [], uv = [], nr = [], isF = k => G.t[k] === LAND || G.t[k] === WALL; for (const f of flames.filter(f => f.dyn)) flames.splice(flames.indexOf(f), 1); const n0 = flames.length;
+  const key = W + 'x' + H; if (key !== FKEY) { FKEY = key; FW = 34 * SX; FH = 25 * SZ; PX = 76 / Math.max(SX, SZ); if (FM) { for (const t of ['map', 'roughnessMap', 'bumpMap']) FM[t]?.dispose(); FM.dispose(); FM = null } }
+  FM ??= seeded('floor' + key, floorMat); const g = new T.Group(), P = [], pos = [], uv = [], nr = [], isF = k => G.t[k] === LAND || G.t[k] === WALL; for (const f of flames.filter(f => f.dyn)) flames.splice(flames.indexOf(f), 1); const n0 = flames.length;
   for (let k = 0; k < W * H; k++) {
     if (!isF(k)) continue; const [x, z] = V3.X(k), y = yOf(k), v = i => [x + Math.sin(i * Math.PI / 3) * 1.001, z + Math.cos(i * Math.PI / 3) * 1.001];
     for (let i = 0; i < 6; i++) for (const [a, b] of [[x, z], v(i), v(i + 1)]) { pos.push(a, y, b); nr.push(0, 1, 0); uv.push((a - CX) / FW + .5, .5 - b / FH) }
@@ -54,11 +59,11 @@ M.temple = yOf => {
   const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(nr, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); const f = new T.Mesh(q, FM); f.receiveShadow = true; const m = new T.Mesh(M.bake(P), M.ground); m.castShadow = m.receiveShadow = true; g.add(f, m); return g;
 };
 /* walls, doors, columns and chains around the pool of blood */
-M.hall = () => {
+M.hall = () => seeded('hall' + W + 'x' + H, () => {
   WM = wallMat(); const g = new T.Group(), P = [], Y = -.3, wall = (x, z, len, ry, hgt = 9) => { const b = new T.PlaneGeometry(len, hgt), a = b.attributes.uv; for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * len / 6.75); const m = new T.Mesh(b, WM); m.position.set(x, Y + hgt / 2, z); m.rotation.y = ry; m.receiveShadow = true; g.add(m) };
   const col = (x, z, s = 1) => { const p = (a, b, c = [0, 0, 0], q = [0, 0, 0]) => P.push([a[0], a[1], b, [x + c[0] * s, Y + c[1] * s, z + c[2] * s], q]); p(['b', [2 * s, .9 * s, 2 * s]], SD, [0, .45, 0]); p(['b', [2.1 * s, .12, 2.1 * s]], GOLD, [0, .92, 0]); p(['b', [1.5 * s, .5 * s, 1.5 * s]], ST, [0, 1.2, 0]); p(['c', [.56 * s, .66 * s, 6 * s, 10]], ST, [0, 4.4, 0]); for (const y of [1.6, 2.1, 4.3, 4.7, 6.9]) p(['c', [.72 * s, .72 * s, .16 * s, 10]], GOLD, [0, y, 0]); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; p(['b', [.2 * s, 1.7 * s, .08 * s]], i % 2 ? GOLD : SD, [Math.sin(a) * .66, 3.2, Math.cos(a) * .66], [0, a, 0]) } p(['b', [1.5 * s, .5 * s, 1.5 * s]], SD, [0, 7.4, 0]); p(['b', [1.9 * s, .5 * s, 1.9 * s]], GOLD, [0, 7.8, 0]) };
   const sun = (x, y, z, s) => { P.push(['c', [s, s, .18, 24], GOLD, [x, y, z], [1.57, 0, 0]], ['c', [s * .62, s * .62, .26, 24], SD, [x, y, z], [1.57, 0, 0]], ['s', [s * .3, 1], GOLD, [x, y, z + .1]]); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; P.push(['k', [s * .13, s * (i % 2 ? .4 : .62), 4], GOLD, [x + Math.sin(a) * s * 1.2, y + Math.cos(a) * s * 1.2, z], [0, 0, -a], [1, 1, .5]]) } };
-  const N = -12.6 * SZ, LX = 40 * SX, LZ = 26 * SZ; wall(CX, N, LX, 0); wall(CX - 18.5 * SX, 0, LZ, 1.57); wall(CX + 18.5 * SX, 0, LZ, -1.57);
+  const N = -12.6 * SZ - (BIG ? 2 : 0), LX = 40 * SX, LZ = 26 * SZ + (BIG ? 4 : 0); /* the six-seat hall reaches nearer the back wall: step it back */ wall(CX, N, LX, 0); wall(CX - 18.5 * SX, 0, LZ, 1.57); wall(CX + 18.5 * SX, 0, LZ, -1.57);
   P.push(['b', [LX, .7, 1.6], SD, [CX, 0, N + .7]], ['b', [LX, .1, 1.7], GOLD, [CX, .36, N + .72]]); for (const d of [-1, 1]) P.push(['b', [1.6, .7, LZ], SD, [CX + d * 17.8 * SX, 0, 0]], ['b', [1.7, .1, LZ], GOLD, [CX + d * 17.8 * SX, .36, 0]]);
   for (const x of [-15, -9.6, -4.4, 4.4, 9.6, 15]) col(CX + x * SX, N + 1.5); for (const d of [-1, 1]) for (const z of [-7, 0, 7]) col(CX + d * 17 * SX, z * SZ);
   for (const x of [-12.3 * SX, 12.3 * SX, 0]) { const w = x ? 2.6 : 4.4, h = x ? 4.6 : 6; P.push(['b', [w, h, .3], '#030304', [CX + x, .4 + h / 2, N + .12]]); for (const d of [-1, 1]) P.push(['b', [.5, h, .8], ST, [CX + x + d * (w / 2 + .1), .4 + h / 2, N + .4]], ['b', [.14, h, .86], GOLD, [CX + x + d * (w / 2 - .12), .4 + h / 2, N + .42]]); P.push(['b', [w + 1.4, .8, 1], ST, [CX + x, .7 + h, N + .5]], ['b', [w + 1.6, .14, 1.1], GOLD, [CX + x, .32 + h, N + .5]]); for (let i = 0; i < 4; i++) P.push(['b', [w + .8 - i * .2, .24, .5], i % 2 ? ST : SD, [CX + x, .1 + i * .22, N + 2.5 - i * .45]]) }
@@ -66,5 +71,5 @@ M.hall = () => {
   for (let i = 0; i < 26 * SX; i++) { const x = CX + (rn() - .5) * 34 * SX, l = 1.5 + rn() * 3.4; P.push(['c', [.03, .05, l, 4], '#221a18', [x, 8.7 - l / 2, N + .5 + rn() * 1.2], [(rn() - .5) * .2, 0, (rn() - .5) * .35]]) }
   for (const [x, z] of [[-9.6 * SX, N + 3], [9.6 * SX, N + 3], [-4.4 * SX, N + 3], [4.4 * SX, N + 3], [-15.6 * SX, -3.5 * SZ], [15.6 * SX, -3.5 * SZ], [-15.6 * SX, 3.5 * SZ], [15.6 * SX, 3.5 * SZ]]) { P.push(['c', [.16, .28, 1.3, 6], SD, [CX + x, .4, z]], ['c', [.5, .2, .34, 8], GOLD, [CX + x, 1.2, z]]); flame(g, CX + x, 1.55, z, 1.3) }
   const m = new T.Mesh(M.bake(P), M.ground); m.receiveShadow = true; g.add(m); return g;
-};
+});
 }

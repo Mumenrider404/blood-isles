@@ -69,12 +69,15 @@ function mk(u) {
   const key = keyOf(u), box = new T.Box3().setFromObject(g), h0 = Math.max(.2, box.max.y), h = SIZE[key] || h0 * 1.25;
   if (isLev(u) && !awake()) g.traverse(o => { if (o.isMesh) o.material = stone(); if (o.isSprite) o.visible = false }); 
   if (u.o >= 0) { const w = isB(u) ? (u.k === 'b_core' ? .86 : .72) : Math.min(.7, Math.max(.36, .24 + h * .14)), b = new T.Mesh(BG, BM[u.o] ??= new T.MeshBasicMaterial({ map: rune(), color: new T.Color(PCOL[u.o]).convertSRGBToLinear().multiplyScalar(.75), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); b.scale.setScalar(w * 1.55); b.position.y = .03; b.renderOrder = 1; root.add(b); if (isB(u)) g.rotation.y = 0 } g.scale.setScalar(h / h0);
+  const sk = skinOf(u); if (sk) try { const S = new T.Group(); S.name = 'ascSkin'; V3.ascSkin[sk].build(S, u, h0, g); g.add(S) } catch (err) { console.error(err) } /* a Lord's path look (ascskin-*.js) */
   if (u.load) { const r = M.make(u.load.k === 'lord' ? SKIN[u.load.rc] : u.load.k, u.o), bb = new T.Box3().setFromObject(r), k = .9 / Math.max(.2, bb.max.y) * h0 / h; r.scale.setScalar(k); r.position.set(0, h0 * .42, -h0 * .2); g.add(r) }
   const e = document.createElement('div'); e.className = 'tag' + (u.k === 'lord' || u.k === 'b_core' ? ' ld' : KIND[u.k]?.tower ? ' tw' : isLev(u) ? ' lv' : ''); e.style.setProperty('--c', isCreep(u) ? '#c8b07a' : u.o < 0 ? '#5fc9b4' : PCOL[u.o]); e.innerHTML = '<b></b><i><s></s><u hidden></u></i>'; e.firstChild.textContent = u.k === 'lord' ? G.P[u.o].n : isLev(u) ? 'Seraphine' : isCreep(u) ? KIND[u.k].n : u.k === 'b_core' ? 'Nexus' : ''; fxs.append(e);
   let rdy = null; if (u.o >= 0 && !isB(u)) { rdy = new T.Mesh(RDY, RDYM); rdy.position.y = .07; rdy.renderOrder = 3; rdy.visible = false; root.add(rdy) }
   scene.add(root); const v = { id: u.id, u, root, g, e, rdy, tall: h, hp: u.hp, gear: gearOf(u), ph: Math.random() * 6 }; VU.set(u.id, v); return v;
 }
-const gearOf = u => [u.load?.id, isLev(u) && awake(), u.x2].join();
+/* the path look shows on a Lord once the viewer may know the path (own seat at once, others from the reveal round) */
+const skinOf = u => { if (u.k !== 'lord' || !V3.ascSkin) return null; const p = G.P[u.o]?.cls; if (!p || !V3.ascSkin[p]) return null; const w = typeof viewer === 'function' ? viewer() : u.o; return clsSeen(u.o, w) ? p : null };
+const gearOf = u => [u.load?.id, isLev(u) && awake(), u.x2, skinOf(u)].join();
 const place = (v, k) => { const [x, z] = X(k), fl = v.u.o >= 0 && isFly(v.u); v.root.position.set(x, yOf(k) + (v.u.wing > 0 ? .75 : fl && G.t[k] === SEA ? .5 : 0), z) };
 const tagHp = v => { const p = Math.max(0, v.hp / v.u.mx * 100), sh = v.u.fort?.sh || 0; v.e.querySelector('s').style.width = p + '%'; const w = v.e.querySelector('u'); if (w) { w.style.left = p + '%'; w.style.width = Math.min(100 - p, sh / v.u.mx * 100) + '%'; w.hidden = !sh } /* Last Stand shield: a white block after the life */ v.e.classList.toggle('x2', !!v.u.x2) };
 const drop = id => { const v = VU.get(id); if (v) { scene.remove(v.root); M.free(v.g); v.e.remove(); VU.delete(id) } };

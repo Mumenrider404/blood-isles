@@ -41,7 +41,7 @@ let EM = null; const em = () => EM ??= {
   z_apex: glyph(q => { for (const d of [-46, 0, 46]) { q.beginPath(); q.moveTo(d - 50, -90); q.quadraticCurveTo(d + 30, -10, d + 40, 92); q.lineWidth = 14 - Math.abs(d) / 12; q.stroke() } }),
   z_nest: glyph(q => { q.beginPath(); q.ellipse(0, -14, 52, 70, 0, 0, 7); q.stroke(); pathT(q, [[-50, -10], [-22, -26], [0, -4], [22, -28], [50, -12]]); q.lineWidth = 6; for (let i = 0; i < 3; i++) { q.beginPath(); q.arc(0, 30, 82 + i * 12, .25 * Math.PI, .75 * Math.PI); q.stroke() } }),
   f_tide: glyph(q => { q.beginPath(); q.moveTo(-110, 60); q.bezierCurveTo(-60, 60, -40, -90, 30, -80); q.bezierCurveTo(90, -70, 90, 0, 40, -6); q.bezierCurveTo(10, -10, 10, -40, 34, -42); q.stroke(); pathT(q, [[-110, 60], [110, 60]]); q.lineWidth = 6; pathT(q, [[-90, 86], [90, 86]]) }),
-  f_abyss: glyph(q => { q.beginPath(); q.ellipse(0, -30, 80, 30, 0, 0, 7); q.stroke(); circ(q, 0, -30, 14, 1); for (let i = 0; i < 6; i++) { const x = -70 + i * 28; pathT(q, [[x - 10, 30], [x, 80 - (i % 2) * 14], [x + 10, 30]]) } }),
+  f_abyss: glyph(q => { q.beginPath(); q.arc(0, 40, 100, 1.15 * Math.PI, 1.85 * Math.PI); q.stroke(); q.beginPath(); q.arc(0, -40, 100, .15 * Math.PI, .85 * Math.PI); q.stroke(); for (let i = 0; i < 5; i++) { const a = (1.25 + i * .125) * Math.PI, b = (.25 + i * .125) * Math.PI; for (const [cy, an, d] of [[40, a, -1], [-40, b, 1]]) { const x = Math.cos(an) * 100, y = cy + Math.sin(an) * 100; q.beginPath(); q.moveTo(x - 9, y); q.lineTo(x, y - d * 26); q.lineTo(x + 9, y); q.fill() } } q.beginPath(); q.ellipse(0, 0, 16, 7, 0, 0, 7); q.fill() }),
   f_oracle: glyph(q => { q.beginPath(); q.moveTo(-100, 0); q.quadraticCurveTo(0, -80, 100, 0); q.quadraticCurveTo(0, 80, -100, 0); q.stroke(); circ(q, 0, 0, 24); circ(q, 0, 0, 9, 1); q.lineWidth = 5; circ(q, 0, 0, 112); pathT(q, [[0, -112], [-10, -94], [0, -84], [10, -94]], true) }),
   y_briar: glyph(q => { circ(q, 0, 0, 76); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a); pathT(q, [[c * 76 - s * 10, s * 76 + c * 10], [c * 108, s * 108], [c * 76 + s * 10, s * 76 - c * 10]]) } q.lineWidth = 6; for (let i = 0; i < 5; i++) { q.beginPath(); q.arc(0, 0, 30, i / 5 * TAU, i / 5 * TAU + 1.6); q.stroke() } circ(q, 0, 0, 8, 1) }),
   y_moon: glyph(q => { q.beginPath(); q.arc(0, 0, 90, .35 * Math.PI, 1.65 * Math.PI); q.arc(34, 0, 72, 1.55 * Math.PI, .45 * Math.PI, true); q.closePath(); q.stroke(); q.lineWidth = 7; pathT(q, [[-20, 110], [70, -110]]); pathT(q, [[2, 54], [32, 66]]) }),
@@ -97,7 +97,8 @@ let MS = null; const ms0 = () => MS ??= {
   cap: new T.SphereGeometry(.2, 14, 6, 0, TAU, 0, P2).scale(1, .7, 1).translate(0, .32, 0),
   stone: keep(new T.MeshStandardMaterial({ color: lin('#2e2722'), roughness: 1, metalness: 0, flatShading: true, emissive: lin('#4a1000'), emissiveIntensity: .35 })),
   bark: keep(new T.MeshStandardMaterial({ color: lin('#3a5a24'), roughness: .8, emissive: lin('#1a3a10'), emissiveIntensity: .7 })),
-  dark: keep(new T.MeshBasicMaterial({ color: '#07051a', transparent: true, opacity: .92, depthWrite: false, side: T.DoubleSide, fog: false })),
+  dark: keep(new T.MeshBasicMaterial({ color: '#07051a', transparent: true, opacity: .78, depthWrite: false, side: T.DoubleSide, fog: false })),
+  spike: keep(new T.MeshStandardMaterial({ color: lin('#4f8a2e'), roughness: .6, flatShading: true, emissive: lin('#7adf3a'), emissiveIntensity: .45 })),
   shell: keep(new T.MeshStandardMaterial({ color: lin('#fff2d6'), roughness: .5, emissive: lin('#ffb040'), emissiveIntensity: .9 })),
 };
 let TX3 = null; const tx3 = () => TX3 ??= {
@@ -131,8 +132,8 @@ V3.ascFx = Object.assign(V3.ascFx || {}, {
       await crown(e, v, P, p, { big: .8 }); B.back() }),
     /* Devour: Quake: the race ult, plus stone spires that erupt under every building in reach and feed the Lord */
     ult: guard(async (e, v) => { const [x, y, z] = xyz(e.from), F = forts(e, e.from, 2);
-      later(900, () => { cracks(x, y, z, ZT.c2, 6, 3.6, 2000); spires(x, y, z, 7, 3.4, 1600, .8); sfx('crumble', { at: e.from, r: .45, g: 1.4 }) });
-      F.forEach((b, i) => later(1000 + i * 90, () => { const [a, h, c] = xyz(b.pos); spires(a, h, c, 1, 0, 1500, 1.5); K.pillar(a, h, c, ZT.c, 9, 600); K.shock(a, h, c, ZT.c2, 2.4, 600); K.debris(a, h, c, 10, '#6a5a40', 5); sfx('boom', { at: b.pos, r: .55, g: 1 });
+      later(900, () => { cracks(x, y, z, ZT.c2, 6, 3.6, 2000); spires(x, y, z, 9, 3.4, 1700, 1.15); sfx('crumble', { at: e.from, r: .45, g: 1.4 }) });
+      F.forEach((b, i) => later(1000 + i * 90, () => { const [a, h, c] = xyz(b.pos); spires(a, h, c, 3, .5, 1600, 1.6); cracks(a, h, c, ZT.c2, 4, 1.6, 1500); K.pillar(a, h, c, ZT.c, 9, 600); K.shock(a, h, c, ZT.c2, 2.4, 600); K.debris(a, h, c, 10, '#6a5a40', 5); sfx('boom', { at: b.pos, r: .55, g: 1 });
         later(500, () => comet([a, h + 1.6, c], [x, y + 1.4, z], '#8fe07c', 420, 1.4, .7)) }));
       await base('zlord', e, v) }),
   },
@@ -209,8 +210,8 @@ const coral = (x, y, z, n, r, ms, c = '#ff8a6a') => swarm(ms0().coral, c, n, ms,
 const fins = (x, y, z, r, n, ms, c, sp = 3) => { const g = new T.Group(), L = []; for (let i = 0; i < n; i++) { const f = new T.Group(), m = new T.Mesh(ms0().fin, ms0().dark), rim = new T.Mesh(ms0().fin, add(c, .7)); rim.scale.setScalar(1.12); rim.position.z = -.01; f.add(rim, m); f.a = i / n * TAU; g.add(f); L.push(f) }
   return run(g, ms, t => { const k = out3(seg(t, 0, .25)) * (1 - seg(t, .85, 1)); L.forEach(f => { const a = f.a + t * sp; f.position.set(x + Math.cos(a) * r, y - .9 + k * .95, z + Math.sin(a) * r); f.rotation.set(0, -a, 0) }) }) };
 /* a dark pool with a slow swirl */
-const pool = (x, y, z, c, s, ms) => { const g = new T.Group(), d = new T.Mesh(ms0().hole, ms0().dark), w = new T.Mesh(K.DISC, add(c, .6, tx().swirl)); d.renderOrder = 3; w.renderOrder = 4; d.position.y = .09; w.position.y = .1; g.add(d, w); g.position.set(x, y, z);
-  return run(g, ms, t => { const k = out3(Math.min(1, t * 4)) * (1 - ease3(seg(t, .8, 1))); d.scale.setScalar(s * k + .001); w.scale.setScalar(s * 1.1 * k + .001); w.rotation.y = -t * 4; d.material.opacity = .92 }) };
+const pool = (x, y, z, c, s, ms) => { const g = new T.Group(), d = new T.Mesh(ms0().hole, ms0().dark), w = new T.Mesh(K.DISC, add(c, .45, tx().swirl)); d.renderOrder = 3; w.renderOrder = 4; d.position.y = .09; w.position.y = .1; g.add(d, w); g.position.set(x, y, z);
+  return run(g, ms, t => { const k = out3(Math.min(1, t * 4)) * (1 - ease3(seg(t, .8, 1))); d.scale.setScalar(s * k + .001); w.scale.setScalar(s * 1.15 * k + .001); w.rotation.y = -t * 4 }) };
 /* shark jaws closing from below */
 const jaws = (x, y, z, c, s = 1, ms = 700) => { const g = new T.Group(), H = [-1, 1].map(sd => { const h = new T.Group(); for (let i = 0; i < 8; i++) { const a = (i / 7 - .5) * 2.2, f = new T.Mesh(ms0().fang, add(i % 2 ? '#ffffff' : c, .95)); f.position.set(Math.sin(a) * .9, 0, Math.cos(a) * .9 * sd - sd * .9); f.scale.setScalar(1 - Math.abs(i / 7 - .5) * .6); h.add(f) } h.sd = sd; h.position.z = sd * .9; g.add(h); return h }); g.position.set(x, y, z); g.scale.setScalar(s);
   return run(g, ms, t => { const open = seg(t, 0, .4), shut = ease3(seg(t, .4, .55)), k = 1 - seg(t, .8, 1); g.position.y = y - .6 + .7 * out3(open); H.forEach(h => { h.rotation.x = h.sd * (1.3 * (1 - shut) + .1); h.children.forEach(f => f.material.opacity = .95 * k) }) }) };
@@ -222,7 +223,7 @@ Object.assign(V3.ascFx, {
       sfx('splashbig', { at: e.at, r: .6, g: 1.2 }); column(x, y, z, '#4ab8e8', 1.8, tall + 1.4, 1500, { geo: CONE, spin: -6, o: .5 }); column(x, y, z, '#2b76a8', 2.4, tall * .7, 1500, { spin: 5, o: .35 });
       coral(x, y, z, 18, 1.15, 2200); motes(x, y, z, '#bff8ff', { n: 40, r: 2.2, h: 3, ms: 1500 }); await hold(900);
       sfx('splashbig', { at: e.at, r: .5, g: 1.4 }); sfx('boom', { at: e.at, r: .6, g: .9 }); K.quake(.6, 500); await K.tw(160, t => B.set(1 + .1 * t, 1 + .06 * t));
-      K.wall(x, y, z, '#4ab8e8', 3, 1.6, 700); K.shock(x, y, z, P.c, 4.6, 800); ring(x, y + .4, z, '#eefbff', 4.4, 800, P2); for (let i = 0; i < (R ? 2 : 6); i++) { const a = i / 6 * TAU; K.burst(x + Math.cos(a) * 2, y + .5, z + Math.sin(a) * 2, '#bfe8ff', 8, 1.2) }
+      K.wall(x, y, z, '#4ab8e8', 3, 1.6, 700); K.shock(x, y, z, P.c, 4.6, 800); ring(x, y + .4, z, P.c, 4.4, 800, P2); for (let i = 0; i < (R ? 2 : 6); i++) { const a = i / 6 * TAU; K.burst(x + Math.cos(a) * 2, y + .5, z + Math.sin(a) * 2, '#bfe8ff', 8, 1.2) }
       await crown(e, v, P, p); B.back() }),
     /* Drowned Walls: water spreads from the Lord and climbs every enemy building nearby */
     top: guard(async (e, v) => { const P = FT, p = await rise(e, v, P, { d: 18, ms: 1700 }), [x, y, z] = p, F = forts(e, e.at, 6).slice(0, 4);
@@ -238,7 +239,7 @@ Object.assign(V3.ascFx, {
   f_abyss: {
     /* the floor turns to black water, fins circle, glowing eyes open and a jaw snaps shut round the Lord */
     pick: guard(async (e, v) => { const P = FA, p = await rise(e, v, P, { d: 15, g: .7 }), [x, y, z] = p, tall = v?.tall || 2.4, B = body(v);
-      sfx('splash', { at: e.at, r: .5, g: 1 }); pool(x, y, z, P.c, 2.6, 2400); fins(x, y, z, 2, 3, 2000, P.c, 3.2); later(300, () => sfx('arcane', { at: e.at, r: .4, g: 1 }));
+      sfx('splash', { at: e.at, r: .5, g: 1 }); pool(x, y, z, P.c, 1.9, 2400); fins(x, y, z, 1.9, 3, 2000, P.c, 3.2); later(300, () => sfx('arcane', { at: e.at, r: .4, g: 1 }));
       motes(x + 4, y, z - 1, P.c2, { n: 30, r: 1, h: 2, ms: 1500, size: .22 }); await hold(900);
       const eyes = new T.Group(); for (const sd of [-1, 1]) { const s = spr(halo(), P.c, 1); s.position.set(sd * .24, tall * .7, .45); s.scale.setScalar(.01); eyes.add(s) } if (v) { v.root.add(eyes); LIVE.add(eyes) }
       await K.tw(240, t => { eyes.children.forEach(s => s.scale.setScalar(.8 * out3(t))); B.set(1 + .06 * t, 1 - .06 * t) });
@@ -246,13 +247,13 @@ Object.assign(V3.ascFx, {
       await hold(500); B.back(); await crown(e, v, P, p); free(eyes) }),
     /* Feeding Frenzy: drops of blood spiral in from the dark, the fins race */
     top: guard(async (e, v) => { const P = FA, p = await rise(e, v, P, { d: 15, ms: 1700, g: .7 }), [x, y, z] = p, tall = v?.tall || 2.4;
-      pool(x, y, z, P.c, 2.2, 1700); fins(x, y, z, 1.8, 4, 1600, P.c2, 6); sfx('splash', { at: e.at, r: .6 });
+      pool(x, y, z, P.c, 1.7, 1700); fins(x, y, z, 1.7, 4, 1600, P.c2, 6); sfx('splash', { at: e.at, r: .6 });
       for (let i = 0; i < (R ? 2 : 9); i++) { const a = i / 9 * TAU; later(i * 40, () => comet([x + Math.cos(a) * 4, y + .3, z + Math.sin(a) * 4], [x, y + tall * .6, z], P.c2, 420, .8, .55)) }
       await hold(800); sfx('drink', { at: e.at, r: .6, g: 1 }); K.rays(x, y + 1, z, P.c2, 7, 600); await crown(e, v, P, p, { big: .8 }) }),
     /* Rain: Marked Tide: the mark first (a blood reticle and circling fins on the target), the race ult, then jaws from below */
     ult: guard(async (e, v) => { const tg = e.to ?? e.from, [p, ty, q] = xyz(tg);
       const ret = new T.Mesh(K.DISC, add(FA.c2, .95, tx().reticle)); ret.renderOrder = 5; LIVE.add(ret); sfx('arcane', { at: tg, r: .45, g: 1.1 });
-      pool(p, ty, q, FA.c, 1.8, 2400); fins(p, ty, q, 1.5, 2, 2300, FA.c, 5);
+      pool(p, ty, q, FA.c, 1.4, 2400); fins(p, ty, q, 1.5, 2, 2300, FA.c, 5);
       run(ret, 1500, (t, m) => { m.position.set(p, ty + .14, q); m.rotation.y = t * 4; m.scale.setScalar(2.6 - 1.4 * out3(Math.min(1, t * 2.5))); m.material.opacity = .95 * Math.min(1, t * 6, (1 - t) * 3) }).then(() => LIVE.delete(ret));
       later(2050, () => { jaws(p, ty, q, FA.c2, 1.4, 700); later(330, () => { sfx('fleshbig', { at: tg, r: .55, g: 1.4 }); K.burst(p, ty + .8, q, FA.c2, 22, 1.4); K.shock(p, ty, q, FA.c2, 1.8, 500); K.quake(.4, 300) }) });
       await base('flord', e, v) }),
@@ -295,9 +296,9 @@ const vine = (x, y, z, a, r, h, ms, c = '#2a6a20') => { const pts = []; for (let
   const th = []; for (let i = 1; i < 7; i++) { const p = cv.getPoint(i / 7), m = new T.Mesh(ms0().thorn, add('#cfff9a', .9)); m.position.copy(p); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); m.scale.setScalar(.01); m.k = i / 7; g.add(m); th.push(m) }
   const rose = spr(halo(), YB.c2, 0); rose.position.copy(cv.getPoint(1)); g.add(rose);
   return run(g, ms, t => { const k = out3(Math.min(1, t * 2.6)), f = 1 - ease3(seg(t, .82, 1)); tube.geometry.setDrawRange(0, Math.floor(nT * k / 3) * 3); glow.geometry.setDrawRange(0, Math.floor(nG * k / 3) * 3); glow.material.opacity = .5 * f; th.forEach(m => m.scale.setScalar(k > m.k ? f * 1.2 : .01)); rose.scale.setScalar(.9 * seg(t, .35, .5) * f); rose.material.opacity = seg(t, .35, .5) * f; g.scale.setScalar(1) }) };
-const thorns = (x, y, z, n, r, ms, c = '#cfff9a', sz = 1) => swarm(ms0().thorn, c, n, ms, (s, t, d) => { const k = out3(seg(t, s.r * .2, s.r * .2 + .2)) * (1 - ease3(seg(t, .8, 1))), a = s.a, rr = r * (.85 + s.h * .3); d.position.set(x + Math.cos(a) * rr, y - .1, z + Math.sin(a) * rr); d.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); d.scale.set(sz * 2, sz * 2.6 * k + .01, sz * 2) });
+const thorns = (x, y, z, n, r, ms, c = '#cfff9a', sz = 1) => swarm(ms0().thorn, c, n, ms, (s, t, d) => { const k = out3(seg(t, s.r * .2, s.r * .2 + .2)) * (1 - ease3(seg(t, .8, 1))), a = s.a, rr = r * (.85 + s.h * .3); d.position.set(x + Math.cos(a) * rr, y - .1, z + Math.sin(a) * rr); d.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); d.scale.set(sz * 2, sz * 2.6 * k + .01, sz * 2) }, { mat: ms0().spike });
 /* a glowing mushroom ring */
-const shrooms = (x, y, z, n, r, ms, c, r1 = r) => { const g = new T.Group(), L = []; const cm = add(c, .75), sm = add('#fff4e0', .5); for (let i = 0; i < n; i++) { const m = new T.Group(), a = i / n * TAU; m.add(new T.Mesh(ms0().stem, sm), new T.Mesh(ms0().cap, cm)); const h = spr(halo(), c, .28); h.position.y = .35; h.scale.setScalar(.8); m.add(h); m.a = a; m.s = .8 + Math.random() * .5; g.add(m); L.push(m) }
+const shrooms = (x, y, z, n, r, ms, c, r1 = r) => { const g = new T.Group(), L = []; const cm = new T.MeshBasicMaterial({ color: lin(c).multiplyScalar(1.3), toneMapped: false, fog: false }), sm = new T.MeshBasicMaterial({ color: lin('#f4ead8'), fog: false }); for (let i = 0; i < n; i++) { const m = new T.Group(), a = i / n * TAU; m.add(new T.Mesh(ms0().stem, sm), new T.Mesh(ms0().cap, cm)); const h = spr(halo(), c, .35); h.position.y = .3; h.scale.setScalar(1.1); m.add(h); m.a = a; m.s = .8 + Math.random() * .5; g.add(m); L.push(m) }
   return run(g, ms, t => { const f = 1 - ease3(seg(t, .8, 1)); L.forEach((m, i) => { const k = out3(seg(t, i / n * .3, i / n * .3 + .25)), rr = r + (r1 - r) * K.sEase(t); m.position.set(x + Math.cos(m.a) * rr, y, z + Math.sin(m.a) * rr); m.scale.setScalar(m.s * k * f * 1.4 + .001) }) }) };
 /* a gold crown that materialises over a head */
 const crownMesh = (x, y, z, c, ms) => { const g = new T.Group(), b = new T.Mesh(U.TOR, add(c, .95)); b.rotation.x = P2; b.scale.setScalar(.38); g.add(b); for (let i = 0; i < 5; i++) { const m = new T.Mesh(ms0().thorn, add(i % 2 ? '#ffffff' : c, .95)), a = i / 5 * TAU; m.position.set(Math.cos(a) * .38, 0, Math.sin(a) * .38); m.scale.set(1.4, .8, 1.4); g.add(m) }
@@ -320,17 +321,17 @@ Object.assign(V3.ascFx, {
       await hold(500); await crown(e, v, P, p); B.back() }),
     /* Thornwall: a ring of thorns erupts two tiles out, and a green pulse heals inward */
     top: guard(async (e, v) => { const P = YB, p = await rise(e, v, P, { d: 17, ms: 1700 }), [x, y, z] = p;
-      sfx('crumble', { at: e.at, r: .7, g: 1.1 }); K.quake(.5, 400); thorns(x, y, z, 36, 3.5, 1500, '#cfff9a', 1.6); K.wall(x, y, z, P.c, 3.6, 1.2, 600);
+      sfx('crumble', { at: e.at, r: .7, g: 1.1 }); K.quake(.5, 400); thorns(x, y, z, 30, 3.4, 1500, '#cfff9a', 1.05); K.wall(x, y, z, P.c, 3.6, 1.2, 600);
       later(400, () => { K.shock(x, y, z, P.c, 3.4, 700); pals(e, e.at, 2).forEach(u => heal(u, P.c)) }); await hold(700); await crown(e, v, P, p, { big: .8 }) }),
     /* Fae Flight: Briar Fortress: she does not fly. Roots dig out to every side, a thorn cage grows round her and bites the foes beside her */
     ult: guard(async (e, v) => { const P = YB, [x, y, z] = xyz(e.from), tall = v?.tall || 2.4, B = body(v), adj = G.U.filter(u => u.o >= 0 && u.o !== owner(e) && dist(u.pos, e.from) === 1);
-      if (v) v.act = 1; K.dim(P.dim, .66, 320); gradeTo(.82, 500); if (!bot()) await look(e.from, 15, 300); floorEm('y_briar', x, y, z, P.c, 2600, 3); sigil(x, y, z, P.c2, 2000, 3.4); sfx('ultrise', { g: 1.2 }); K.pillar(x, y, z, P.c, 10, 700); lightAt(P.c, x, y + 3, z); lightTo(10, 400);
+      if (v) v.act = 1; K.dim(P.dim, .66, 320); gradeTo(.82, 500); if (!bot()) await look(e.from, 15, 300); floorEm('y_briar', x, y, z, P.c, 2600, 3); sigil(x, y, z, P.c2, 2000, 3.4); sfx('ultrise', { g: 1.2 }); K.pillar(x, y, z, P.c, 10, 700); lightAt(P.c, x, y + 3, z); lightTo(6, 400);
       sfx('crumble', { at: e.from, r: .6, g: 1.2 }); await K.tw(320, t => B.set(1 + .08 * K.sEase(t), 1 - .1 * K.sEase(t)));
       /* roots: cracks of green light run to the six neighbours */
       cracks(x, y, z, P.c, 6, 2.2, 2200, 0); K.quake(.8, 700); sfx('boom', { at: e.from, r: .7, g: 1 });
       for (let i = 0; i < (R ? 4 : 8); i++) later(i * 50, () => vine(x, y, z, i / 8 * TAU, .9, tall * 1.05, 2000));
       /* the cage: a translucent bark dome studded with thorns */
-      const dome = new T.Mesh(K.DOME, add(P.c, 0)), N = R ? 16 : 40, cage = new T.InstancedMesh(ms0().thorn, add('#cfff9a', .9), N); cage.frustumCulled = false; const g = new T.Group(); g.add(dome, cage); g.position.set(x, y, z); LIVE.add(g);
+      const dome = new T.Mesh(K.DOME, add(P.c, 0)), N = R ? 16 : 40, cage = new T.InstancedMesh(ms0().thorn, ms0().spike, N); cage.frustumCulled = false; const g = new T.Group(); g.add(dome, cage); g.position.set(x, y, z); LIVE.add(g);
       const D = Array.from({ length: N }, (_, i) => { const ph = Math.acos(1 - (i + .5) / N), th = i * 2.4; return [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)] }), up = new T.Vector3(0, 1, 0), nv = new T.Vector3(), rd = tall * .75;
       later(380, () => { sfx('arcane', { at: e.from, r: .9, g: 1.2 }); K.flash(P.c, .4, 400); flashKick(1.6); K.shock(x, y, z, P.c, 3, 600) });
       await run(g, 1500, t => { const k = out3(seg(t, .2, .55)); dome.scale.set(rd * k + .01, rd * 1.1 * k + .01, rd * k + .01); dome.material.opacity = .34 * k * (1 - seg(t, .85, 1)); D.forEach(([a, b, c], i) => { nv.set(a, b, c); dm.position.set(a * rd * k, b * rd * 1.1 * k, c * rd * k); dm.quaternion.setFromUnitVectors(up, nv); dm.scale.setScalar(Math.max(.01, k * 1.5 * (1 - seg(t, .85, 1)))); dm.updateMatrix(); cage.setMatrixAt(i, dm.matrix) }); cage.instanceMatrix.needsUpdate = true;

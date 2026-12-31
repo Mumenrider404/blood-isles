@@ -700,7 +700,7 @@ function monsoon(u, hits) { const me = u.o, t = tierOf('flord', 'ult'), top = to
 /* === ASC: fairy === */
 Object.assign(CLS, {
   y_briar: { rc: 'fairy', n: 'Briar Warden', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, ult: 'root',
-    t1: 'Lord life +15%. Your Lord regrows 2,520 life at the start of your turn (3,240 in late game)', un: 'Briar Fortress', ut: 'Instead of flying, your Lord takes root for 3 turns: she cannot walk, takes 50% less damage, from towers and the Nexus too, and still tanks towers. Enemies beside her take 2,900 at the start of your turn (3,800 in late game)',
+    t1: 'Lord life +15%. Your Lord regrows 2,520 life at the start of your turn (3,240 in late game)', un: 'Briar Fortress', ut: 'Instead of flying, your Lord takes root for 3 turns: she cannot walk, takes 50% less damage, from towers and the Nexus too, and still tanks towers. Enemies beside her take 2,300 at the start of your turn (3,300 in mid game, 4,300 in late game)',
     cn: 'Thornwall', t2: 'While your Lord is rooted, allies within 2 tiles heal 1,500 each turn and enemy towers within 3 tiles hit your units 30% softer', good: 'Strong vs towers and melee divers', bad: 'Weak vs Damnation, kiting and Sky Raid',
     hint: 'Fae Flight: Briar Fortress. Tap your Lord to take root',
     score: me => -.5 * siegeDefs(me), /* halves botPickCls's 1.2 x enemy towers, which otherwise wins every pick */
@@ -728,7 +728,7 @@ Object.assign(CLS, {
       march: (l, foes) => { if (!(l.wing > 0) || l.hp < l.mx * .35) return; const t = foes.filter(f => !isB(f) && !isLev(f) && dist(f.pos, l.pos) <= 8); return t.length ? t : undefined }, /* airborne: go for the kill */
     } },
   y_queen: { rc: 'fairy', n: 'Glade Queen', tag: 'Support', role: 'Support', dodge: .35, ult: 'sanct',
-    t1: 'Warriors within 2 tiles of your Lord dodge 35% of hits. Allies beside your Lord heal 1,200 each turn', un: 'Sanctuary', ut: 'Cast on any ally within 3 tiles, your Lord too: untouchable for 2 turns, a Lord for 3. Allies within 2 tiles of it heal 3,000. An untouchable warrior cannot tank towers',
+    t1: 'Warriors within 2 tiles of your Lord dodge 35% of hits. Allies beside your Lord heal 1,200 each turn', un: 'Sanctuary', ut: 'Cast on any ally within 3 tiles, your Lord too: untouchable for 2 turns, a Lord for 3. Allies within 2 tiles of it heal 3,450 (4,950 in mid game, 6,450 in late game). An untouchable warrior cannot tank towers',
     cn: 'Fairy Ring', t2: 'Sanctuary also makes the allies beside its target untouchable for 1 turn', good: 'Strong vs assassins and Damnation', bad: 'Weak vs siege: towers fall no matter who lives',
     hint: 'Sanctuary. Tap an ally within 3 tiles to make it untouchable',
     on: {

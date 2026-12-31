@@ -335,6 +335,8 @@ I18N.pack = {
     },
   },
   text: {
+    Skills: 'สกิล', 'Read the full skills of this unit (I)': 'อ่านสกิลทั้งหมดของยูนิตนี้ (I)', 'Race passive': 'พาสซีฟเผ่า', About: 'รายละเอียด', Life: 'พลังชีวิต',
+    Support: 'ซัพพอร์ต', Mid: 'มิด', Carry: 'แครี่', Tank: 'แทงก์', Jungle: 'ป่า',
     /* RACE: reaper */ 'The Ashen Tribunal': 'ศาลเถ้าธุลี', "Death's Verdict. Tap a red tile within 4. Every enemy within 2 of it is judged": 'กังสดาลพิพากษา แตะช่องสีแดงใน 4 ช่อง ศัตรูทุกตัวใน 2 ช่องรอบนั้นถูกพิพากษา',
     'The enemy that entered range first. True damage. Cannot hit flying units. Last Stand below 40% life': 'ยิงศัตรูที่เข้าระยะก่อน ดาเมจจริง ยิงยูนิตที่บินอยู่ไม่ได้ ยืนหยัดครั้งสุดท้ายเมื่อเลือดต่ำกว่า 40%',
     Withered: 'แผลมรณะ', Risen: 'ลุกจากหลุม', Silenced: 'เงียบงัน', "Headsman's Claim": 'ทวงศีรษะ', 'Death Knell': 'ระฆังมรณะ',

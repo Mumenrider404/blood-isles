@@ -162,9 +162,18 @@ def move_lord(p, tag):
     return check(f'{tag} click Lord then empty tile walks the Lord', moved, f'{st["pos"]} -> {p.js("lordOf(G.turn).pos")}, wanted {to}')
 
 
+def press(p, sel, cond, tries=4, each=3):
+    """Click a button until cond is true. The game ignores input while it animates
+    (a Lord still walking, a banner), and a player just clicks again."""
+    for _ in range(tries):
+        p.button(sel)
+        if p.wait(cond, each):
+            return True
+    return False
+
+
 def shop(p, tag):
-    p.button('[data-a=shop]')
-    opened = p.wait("document.querySelector('#shop').open", 4)
+    opened = press(p, '[data-a=shop]', "document.querySelector('#shop').open")
     p.button('#shop [data-a=close]')
     closed = p.wait("!document.querySelector('#shop').open", 4)
     return check(f'{tag} Shop opens and closes', opened and closed)
@@ -186,8 +195,7 @@ def settings(p, tag):
 
 def end_turn(p, tag):
     t0 = p.js('G.turn')
-    p.button('[data-a=end]')
-    ok = p.wait(f'G.turn !== {t0} || G.over !== null', 15)
+    ok = press(p, '[data-a=end]', f'G.turn !== {t0} || G.over !== null', tries=3, each=8)
     return check(f'{tag} End Turn passes the turn', ok)
 
 
@@ -277,9 +285,13 @@ def fight(p, url, seats):
     p.shot(f'{seats}p_box')
     p.key('Escape', 'Escape', 27); time.sleep(.3)
     # attack: click the Lord, then the enemy beside it
-    lx, ly = p.screen(info['lord'], .8); p.click(lx, ly); time.sleep(.3)
-    fx, fy = p.screen(info['foePos'], .8); p.click(fx, fy)
-    hit = p.wait(f"(() => {{ const v = G.U.find(u => u.id === {info['foe']}); return !v || v.hp < {info['hp']} }})()", 8)
+    hit = False
+    for _ in range(3):  # the game ignores taps while it still animates; a player taps again
+        lx, ly = p.screen(info['lord'], .8); p.click(lx, ly); time.sleep(.3)
+        fx, fy = p.screen(info['foePos'], .8); p.click(fx, fy)
+        hit = p.wait(f"(() => {{ const v = G.U.find(u => u.id === {info['foe']}); return !v || v.hp < {info['hp']} }})()", 5)
+        if hit:
+            break
     hp = p.js(f"(G.U.find(u => u.id === {info['foe']}) || {{hp: 0}}).hp")
     check(f'{tag} click Lord then enemy attacks it', hit, f'enemy hp {info["hp"]} -> {hp}')
     p.wait(READY, 8)

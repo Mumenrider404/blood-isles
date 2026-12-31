@@ -192,7 +192,7 @@ Object.assign(CLS, {
       ultHit: (l, v, id) => id === 'hlord' && !isB(v) ? { add: (DUEL_PCT - .15) * Math.max(0, v.hp) * (l.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(l) } : undefined, /* 18% of life left instead of 15%; structures keep the plain blow */
       ultAfter: (l, v, from, id) => { if (id === 'hlord' && !isB(v) && !G.U.includes(v) && G.U.includes(l)) l.mv = Math.min(l.mv, Math.max(0, speed(l) - DUEL_STEP)) }, /* a kill frees 3 tiles of walk (ult() spent it all) */
       bot: (l, S1) => { const me = l.o, R1 = kfRays(l), t = tierOf('hlord', 'ult'), val = L => G.U.filter(v => foe(l, v) && L.includes(v.pos)).reduce((s, v) => { const d = (15 * S + DUEL_PCT * Math.max(0, v.hp)) * t * (isB(v) ? UNTANKED : 1), k = d >= v.hp && !isB(v);
-          return s + Math.min(d, v.hp) * (v.k === 'lord' ? 2 : 1) + (k ? (v.k === 'lord' ? 1e6 : (KIND[v.k].p || 50) * 20) : 0) }, 0);
+          return s + Math.min(d, v.hp) * (v.k === 'lord' ? 2 : 1) + (k ? (v.k === 'lord' ? 1e6 : (KIND[v.k]?.p || 50) * 20) : 0) }, 0);
         return S1.sort((a, b) => val(R1.find(L => L.includes(b))) - val(R1.find(L => L.includes(a))))[0] },
       march: (l, foes) => { const w = foes.filter(f => f.k === 'lord' && G.U.includes(f) && f.hp < f.mx * .5 && dist(f.pos, l.pos) <= 9); return l.hp > l.mx * .6 && w.length ? w : undefined }, /* Regicide: hunt a wounded Lord nearby */
     } },

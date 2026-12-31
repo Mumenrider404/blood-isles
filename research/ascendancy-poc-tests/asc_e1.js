@@ -113,7 +113,7 @@ BL.hp = BL.mx - 10000; h = BL.hp; auras(0); e1eq('Heartwood regrows 2,000 x 1.26
 e1ready(BL); EV = []; ult(BL, BL.pos); e1eq('Briar Fortress roots 3 turns', BL.root, 3); e1tr('does not fly', !(BL.wing > 0)); e1tr('ult event has the path', EV.some(e => e.t === 'ult' && e.path === 'y_briar'));
 let bw = add('h_tank', 1, e1spot(BL.pos, 1)); SRC = bw; h = BL.hp; hurt(BL, 10000, 1); SRC = null; e1eq('rooted: blow halved, then armor: 5,000 - 800', h - BL.hp, 4200);
 let btw = add('b_tw_h', 1, e1spot(BL.pos, 2)); h = BL.hp; shot(btw, BL); e1eq('rooted: tower shot 1,800 x 1.5 x 0.5, still true', h - BL.hp, 1350); e1tr('rooted Lord tanks the tower', tanks(BL, btw, 0));
-BL.hp = BL.mx - 20000; h = bw.hp; auras(0); e1eq('thorns: adjacent enemy takes 2,000 x 1.45 - 400', h - bw.hp, 2900 - 400); e1eq('root ticks to 2', BL.root, 2); G.roll = 6; e1eq('rooted: no walk', left(BL), 0);
+BL.hp = BL.mx - 20000; h = bw.hp; auras(0); e1eq('thorns: adjacent enemy takes 2,000 x 1.65 - 400 (fairy ult tier)', h - bw.hp, 3300 - 400); e1eq('root ticks to 2', BL.root, 2); G.roll = 6; e1eq('rooted: no walk', left(BL), 0);
 auras(0); e1eq('root 1', BL.root, 1); auras(0); e1eq('root ends on the 3rd turn start', BL.root, 0); BL.mv = 0; G.roll = 6; e1tr('free to walk again', left(BL) > 0);
 SRC = bw; h = BL.hp; hurt(BL, 10000, 1); SRC = null; e1eq('unrooted: full blow', h - BL.hp, 9200);
 e1ready(BL); ult(BL, BL.pos); BL.pos = e1spot(BL.pos, 4); auras(0); e1eq('moved (Blood Gate) while rooted: root ends', BL.root, 0);

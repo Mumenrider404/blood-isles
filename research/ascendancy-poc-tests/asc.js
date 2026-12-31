@@ -80,7 +80,7 @@ fix(.3); h = n1.hp; hurt(n1, 4000, 1); eq('0.3 roll dodged near the Queen', h - 
 n1.hp = n1.mx - 5000; n3.hp = n3.mx - 5000; h = n1.hp; const h3 = n3.hp; auras(0); eq('ally beside Queen heals 1,200', n1.hp - h, 1200); eq('ally at 3 not healed', n3.hp - h3, 0);
 G.roll = 6; G.ults = 0; Y0.at = 0; tr('Sanctuary targets allies within 3', ultSpots(Y0).includes(n3.pos) && ultSpots(Y0).includes(Y0.pos) && !ultSpots(Y0).includes(far.pos));
 n1.hp = n1.mx - 8000; Y0.hp = Y0.mx - 9000; const yh = Y0.hp, nh = n1.hp; ult(Y0, n1.pos);
-eq('warrior untouchable 2 turns', n1.wing, 2); eq('ally within 2 heals 3,000 x 1.45', n1.hp - nh, 4350); eq('Lord heal capped at 4,000', Y0.hp - yh, 4000);
+eq('warrior untouchable 2 turns', n1.wing, 2); eq('ally within 2 heals 3,000 x 1.65 (fairy ult tier)', n1.hp - nh, 4950); eq('Lord heal capped at 4,000', Y0.hp - yh, 4000);
 tr('Fairy Ring off before 16', !(Y0.wing > 0));
 const tw2 = add('b_tw_h', 1, land().find(k => dist(k, n1.pos) === 2)); tr('untouchable warrior cannot tank', !tanks(n1, tw2, 0)); n1.wing = 0; tr('normal warrior tanks', tanks(n1, tw2, 0)); clear([Y0, H1, n1, n3, far]);
 G.round = 9; G.roll = 6; G.ults = 0; Y0.at = 0; Y0.hr = null; Y0.hp = Y0.mx - 9000; ult(Y0, Y0.pos); eq('Lord under Sanctuary 3 turns', Y0.wing, 3); eq('next round the cap resets', Y0.mx - 9000 + 4000, Y0.hp);

@@ -124,7 +124,7 @@ const TIER = { /* Patch 3.2 tuning: recommended by Gemini (gemini-4-neon-xhigh) 
   k: {
     mlord: { hp: [0.9, 1.26, 1.62], ult: [0.85, 1.15, 1.6] }, /* Star Gate trimmed early (bots won 36.8% as Mages); late raised to 1.6 after live play. Lord life 90% of the default */
     alord: { hp: [0.9, 1.26, 1.62], ult: [1, 1.5, 1.875] },   /* Brood Fall pods 1,200 / 1,800 / 2,250 (base 3*S); was tuned on Orbital Ray 1,600 / 2,400 / 3,000 (base 4*S). Lord life 90% of the default */
-    ylord: { hp: [0.9, 1.26, 1.62] },                         /* Fairy Lord life 90% of the default */
+    ylord: { hp: [0.9, 1.26, 1.62], ult: [1.15, 1.65, 2.15] }, /* Fairy Lord life 90% of the default; Fae Flight ult +15% (Fairies were the weakest race in bot games) */
     dlord: { hp: [1.1, 1.5, 1.9], d: [1.1, 1.5, 1.9] }, /* Demons 13.5%: tougher Lord (Damnation is % based, ult tier unused) */
     zlord: { hp: [1.1, 1.5, 1.9], ult: [1.1, 1.6, 2.1] }, /* Dinosaurs 16.4%: tougher Lord, harder roar */
   },

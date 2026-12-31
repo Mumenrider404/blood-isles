@@ -78,8 +78,8 @@ const emb = id => EMB[id] ??= canvas(256, 256, q => { q.translate(128, 128); q.s
   q.lineWidth = 5; q.beginPath(); q.arc(0, 0, 120, 0, 7); q.stroke(); q.lineWidth = 2; q.beginPath(); q.arc(0, 0, 106, 0, 7); q.stroke(); for (let i = 0; i < 24; i++) { q.save(); q.rotate(i / 24 * 6.283); q.beginPath(); q.moveTo(0, -106); q.lineTo(0, i % 2 ? -112 : -118); q.stroke(); q.restore() }
   q.lineWidth = 6; DRAW[id](q) });
 /* the emblem above the Lord's head: swells in on a halo ring, holds, then sinks into the Lord */
-const crown = (x, y, z, id, c, ms = 1300, s = 1.7) => { const g = new T.Group(), e = sprite(emb(id), c, 1), h = sprite(halo(), c, .7), r = new T.Mesh(TOR, add(c, .9)); r.rotation.x = P2; g.add(h, e, r);
-  return run(g, ms, (t, g) => { const k = out3(Math.min(1, t * 3)), sink = ease3(seg(t, .7, 1)); g.position.set(x, y + .4 * (1 - k) - sink * 1.6, z); e.scale.setScalar(s * k * (1 - sink * .8)); h.scale.setScalar(s * 2 * k * (1 - sink)); r.scale.setScalar(.9 * k * (1 - sink * .5)); r.rotation.z = t * 4; e.material.opacity = 1 - sink; h.material.opacity = .7 * (1 - sink); r.material.opacity = .9 * (1 - sink) }) };
+const crown = (x, y, z, id, c, ms = 1300, s = 1.7) => { const g = new T.Group(), e = sprite(emb(id), c, 1), h = sprite(halo(), c, .4), r = new T.Mesh(TOR, add(c, .9)); r.rotation.x = P2; g.add(h, e, r);
+  return run(g, ms, (t, g) => { const k = out3(Math.min(1, t * 3)), sink = ease3(seg(t, .7, 1)); g.position.set(x, y + .4 * (1 - k) - sink * 1.6, z); e.scale.setScalar(s * k * (1 - sink * .8)); h.scale.setScalar(s * 2 * k * (1 - sink)); r.scale.setScalar(.9 * k * (1 - sink * .5)); r.rotation.z = t * 4; e.material.opacity = 1 - sink; h.material.opacity = .4 * (1 - sink); r.material.opacity = .9 * (1 - sink) }) };
 
 /* ---------- the two shared shows: ascension (pick) and awakening (capstone) ---------- */
 /* P = { id, c, c2, dim, r (sfx pitch), rise(ctx) -> promise ~1 s, cap(ctx) -> promise ~0.8 s, aura (tiles) } */
@@ -89,13 +89,13 @@ const ascend = async (e, P) => {
   try {
     await stage(e, v, { at, d: 13, dimC: P.dim, dimA: .68, grade: .78 });
     if (v) M.pose(v.g, { r: 2.2, l: 2.2, lean: -.2, glow: 2.4 }); sfx('ultrise', { g: 1.1 }); sfx('arcane', { at, r: P.r || .7, g: 1.1 });
-    lightAt(c, x, y + 2.5, z); lightTo(8, 400);
+    lightAt(c, x, y + 2.5, z); lightTo(8 * (P.soft || 1), 400);
     sigil(x, y, z, c, 2700, 3.3, emb(P.id)); sigil(x, y + .01, z, c2, 1600, 2.1); K.pillar(x, y, z, c, 9, 1300);
     motes(x, y, z, c2, { n: 60, h: tall + 1.4, ms: 1300 });
     await P.rise({ ...C, c, c2 });
     /* the crowning */
-    flashKick(1.45); K.flash(c, .32, 420); K.quake(.45, 420); sfx('ulthit', { at, g: .9 }); sfx('gong', { at, r: P.gong || .8, g: .7 }); lightTo(10, 60);
-    column(x, y, z, c, .8, 9, 900, { spin: 5, o: .5 }); K.shock(x, y, z, c, 3.4, 700); later(90, () => K.shock(x, y, z, c2, 2.2, 600)); K.rays(x, y + tall * .5, z, c, 7, 800);
+    const so = P.soft || 1; flashKick(1 + .45 * so); K.flash(c, .32 * so, 420); K.quake(.45, 420); sfx('ulthit', { at, g: .9 }); sfx('gong', { at, r: P.gong || .8, g: .7 }); lightTo(10 * so, 60);
+    column(x, y, z, c, .8, 9, 900, { spin: 5, o: .5 * so }); K.shock(x, y, z, c, 3.4, 700); later(90, () => K.shock(x, y, z, c2, 2.2, 600)); K.rays(x, y + tall * .5, z, c, 7 * (.4 + .6 * so), 800);
     crown(x, y + tall + 1, z, P.id, c, fast() ? 900 : 1300); embers(x, y, z, c2, 60, 1.6, 1300, 3.2);
     if (v) M.pose(v.g, { r: .6, l: .6, lean: .1, glow: 2 });
     await V3.wait(fast() ? 600 : 1000); finish(600);
@@ -126,8 +126,8 @@ const ram = (x, y, z, yaw, c, c2, back = 1.2, reach = 6, ms = 1100) => { const g
     if (!hit && slam >= 1) { hit = 1; const px = x + ux * (d), pz = z + uz * d; K.debris(px, y, pz, 8, '#6a4a2a', 5); K.shock(px, y, pz, c, 2.6, 520) } }) };
 V3.ascFx = Object.assign(V3.ascFx || {}, { abort });
 const PATHS = {};
-PATHS.h_bastion = { id: 'h_bastion', c: '#ff9f1c', c2: '#ffd9a0', dim: '#1a0c00', r: .6, gong: .55, aura: 2,
-  rise: async ({ x, y, z, c }) => { const g = hold(new T.Group()), mt = std('#8a5a2a', '#c86d1f', .25, .95, .32), ed = add(c, .22), S = []; g.position.set(x, y, z);
+PATHS.h_bastion = { id: 'h_bastion', c: '#ff9f1c', c2: '#ffd9a0', dim: '#1a0c00', r: .6, gong: .55, aura: 2, soft: .6,
+  rise: async ({ x, y, z, c }) => { const g = hold(new T.Group()), mt = std('#5a3a1c', '#c86d1f', .08, .95, .45), ed = add(c, .14), S = []; g.position.set(x, y, z);
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + Math.PI / 6, p = new T.Group(), m = new T.Mesh(SLAB, mt), e = new T.Mesh(SLAB, ed); e.scale.set(1.05, 1.03, 1.3); p.add(m, e); p.position.set(Math.cos(a) * 1.55, -1.9, Math.sin(a) * 1.55); p.rotation.y = Math.atan2(Math.cos(a), Math.sin(a)); g.add(p); S.push(p) }
     const hit = new Set(); sfx('crumble', { g: .8, r: .7 });
     await K.tw(760, t => S.forEach((p, i) => { const k = out3(seg(t, i * .09, i * .09 + .4)); p.position.y = -1.9 + 1.9 * k; if (k >= 1 && !hit.has(i)) { hit.add(i); const wx = x + p.position.x, wz = z + p.position.z; K.debris(wx, y, wz, 3, '#5a4a3a', 3); K.puff(wx, y + .2, wz, '#6a5a4a', .8, 600, 1); sfx('steel', { g: .35, r: .6 + i * .05 }); if (i % 2) K.quake(.2, 160) } }));
@@ -195,7 +195,7 @@ const hexRipple = (at, o, c, r, ms, { lift = .5, op = .85 } = {}) => { const [x0
 let ROADT = null; const roadT = () => ROADT ??= canvas(64, 256, (q, w, h) => { const g = q.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.2, 'rgba(255,255,255,.5)'); g.addColorStop(.5, 'rgba(255,255,255,.25)'); g.addColorStop(.8, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.strokeStyle = '#fff'; q.lineWidth = 5; for (let i = 0; i < 4; i++) { const y0 = 20 + i * 64; q.beginPath(); q.moveTo(14, y0 + 22); q.lineTo(32, y0); q.lineTo(50, y0 + 22); q.stroke() } });
 const SWORD = (() => { const s = new T.Shape(); s.moveTo(-.26, 0); s.lineTo(-.2, 3); s.lineTo(0, 3.6); s.lineTo(.2, 3); s.lineTo(.26, 0); s.closePath(); return { blade: new T.ShapeGeometry(s), guard: new T.BoxGeometry(.9, .16, .16) } })();
 const holySword = (c) => { const g = new T.Group(), b = new T.Mesh(SWORD.blade, add(c, .75)), gd = new T.Mesh(SWORD.guard, add(c, .75)), gl = sprite(halo(), c, .45); b.rotation.z = Math.PI; b.position.y = 0; gd.position.y = -.05; gl.scale.set(1.2, 4, 1); gl.position.y = -1.7; g.add(gl, b, gd); return g };
-PATHS.h_oath = { id: 'h_oath', c: '#5eead4', c2: '#e8dcb0', dim: '#00141a', r: .9, gong: .7, aura: 2,
+PATHS.h_oath = { id: 'h_oath', c: '#5eead4', c2: '#e8dcb0', dim: '#00141a', r: .9, gong: .7, aura: 2, soft: .45,
   rise: async ({ x, y, z, at, c, c2, tall }) => { hexRipple(at, 0, c, 2, 1300, { op: .38 }); motes(x, y, z, c2, { n: 50, r0: 3, r1: 1.2, h: 3.5, ms: 1400, turns: .6 }); column(x, y, z, c2, .3, 16, 1100, { spin: 1.5, o: .35 }); sfx('arcane', { r: 1.2, g: .8 });
     const g = hold(new T.Group()), S = []; for (let i = 0; i < 6; i++) { const s = holySword(i % 2 ? c : c2); s.a = i / 6 * 6.283; s.scale.setScalar(.45); g.add(s); S.push(s) } g.position.set(x, y, z);
     await K.tw(520, t => S.forEach(s => { const a = s.a + t * 2.4; s.position.set(Math.cos(a) * 1.5, tall + 1.2 + Math.sin(t * 5 + s.a) * .1, Math.sin(a) * 1.5); s.rotation.y = -a }));
@@ -446,7 +446,7 @@ PATHS.m_rift = { id: 'm_rift', c: '#d946ef', c2: '#7c4dff', dim: '#0c0220', r: .
 const STAR4 = (() => { const s = new T.Shape(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, r = i % 2 ? .18 : 1; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r) } s.closePath(); return new T.ShapeGeometry(s) })();
 const starFlare = (x, y, z, c, s, ms) => { const g = new T.Group(), a = new T.Mesh(STAR4, add('#ffffff', 1)), b = new T.Mesh(STAR4, add(c, .7)); b.scale.setScalar(1.5); g.add(b, a);
   return run(g, ms, (t, g) => { g.position.set(x, y, z); g.quaternion.copy(K.cam.quaternion); const k = Math.sin(Math.min(1, t * 1.2) * Math.PI); g.scale.setScalar(s * (.2 + k)); g.rotateZ(t * 2); a.material.opacity = b.material.opacity = Math.min(1, (1 - t) * 4) }) };
-PATHS.m_blink = { id: 'm_blink', c: '#7dd3fc', c2: '#a8b8ff', dim: '#02000a', r: 1.3, gong: 1.3, aura: 1,
+PATHS.m_blink = { id: 'm_blink', c: '#7dd3fc', c2: '#a8b8ff', dim: '#02000a', r: 1.3, gong: 1.3, aura: 1, soft: .45,
   rise: async ({ v, x, y, z, c, tall }) => { const ball = new T.Mesh(SPH, solid('#08060f', 0)), rim = sprite(K.RINGT, c, 0); ball.renderOrder = 5; rim.renderOrder = 6; const g = hold(new T.Group()); g.add(ball, rim); g.position.set(x, y + tall * .5, z); sfx('arcane', { r: 1.6, g: 1 });
     await K.tw(380, t => { const k = out3(t); ball.scale.setScalar(tall * .7 * k); rim.scale.setScalar(tall * 1.55 * k); ball.material.opacity = .96 * k; rim.material.opacity = .9 * k });
     if (v) v.g.visible = false; starFlare(x, y + tall * .5, z, c, 1.7, 520); flashKick(1.3); sfx('swingbig', { r: 1.6, g: 1 });
@@ -489,7 +489,7 @@ const dial = (x, y, z, c, c2, r, ms, { tick = 3, whip = 2, o = .9 } = {}) => { c
 const ghosts = (v, x, y, z, c, ms) => { if (!v) return Promise.resolve(); const mt = add(c, .4), G0 = []; try { for (let i = 0; i < (R ? 1 : 3); i++) { const g = v.g.clone(); g.traverse(o => { if (o.isMesh) o.material = mt; else if (o.isSprite || o.isPoints) o.visible = false }); const w = new T.Group(); w.add(g); w.d = i; G0.push(w); K.scene.add(w); LIVE.add(w) } } catch (err) { console.error(err) }
   const yaw = v.g.rotation.y, bx = -Math.sin(yaw), bz = -Math.cos(yaw);
   return K.tw(ms, t => G0.forEach(w => { const k = cl(t * 1.6 - w.d * .2), dd = (w.d + 1) * 1.1 * (1 - ease3(k)); w.position.set(x + bx * dd, y + .02, z + bz * dd); w.visible = k < 1; mt.opacity = .4 * Math.min(1, (1 - t) * 3) })).then(() => { G0.forEach(w => { K.scene.remove(w); LIVE.delete(w) }); mt.dispose() }) };
-PATHS.m_chrono = { id: 'm_chrono', c: '#f4c430', c2: '#2ec4b6', dim: '#081210', r: .8, gong: .65, aura: 3,
+PATHS.m_chrono = { id: 'm_chrono', c: '#f4c430', c2: '#2ec4b6', dim: '#081210', r: .8, gong: .65, aura: 3, soft: .6,
   rise: async ({ x, y, z, c, c2, tall }) => { dial(x, y, z, c, c2, 3, 1700, { o: .6 }); sfx('arcane', { r: .7, g: 1 });
     const n = R ? 14 : 70, geo = tmp(new T.BufferGeometry()), P = new Float32Array(n * 3), S = Array.from({ length: n }, () => [x + (Math.random() - .5) * 5, y + Math.random() * 3.6, z + (Math.random() - .5) * 4, .3 + Math.random() * .7]); geo.setAttribute('position', new T.BufferAttribute(P, 3));
     const pts = new T.Points(geo, new T.PointsMaterial({ map: halo(), color: lin(c2).multiplyScalar(2), size: .3, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); pts.frustumCulled = false;

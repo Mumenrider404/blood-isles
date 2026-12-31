@@ -222,7 +222,7 @@ I18N.pack = {
   text: {
     /* Lord Ascendancy */
     Ascension: 'เลือกสายลอร์ด', 'Mid game begins': 'เข้าสู่กลางเกม', 'Now, mid game': 'ได้ทันที กลางเกม', Ultimate: 'อัลติ', 'Not in this build yet': 'ยังไม่มีในเวอร์ชันนี้', Recommended: 'แนะนำ',
-    'Look at the map': 'ดูแผนที่ก่อน', 'Choose your path': 'เลือกสายก่อน', 'Choose your path before you roll': 'เลือกสายก่อนทอย', Path: 'สาย', Capstone: 'พลังขั้นสุด', active: 'ใช้งานอยู่',
+    'Look at the map': 'ดูแผนที่ก่อน', 'Choose your path': 'เลือกสายก่อน', 'Choose your path before you roll': 'เลือกสายก่อนทอย', Path: 'สาย', Capstone: 'พลังขั้นสุด', active: 'ใช้งานอยู่', 'No path yet': 'ยังไม่เลือกสาย', 'Path hidden': 'ซ่อนสายอยู่',
     Sanctuary: 'แดนศักดิ์สิทธิ์', Reaped: 'ถูกเก็บวิญญาณ', Rooted: 'หยั่งราก', Uprooted: 'หลุดจากราก', Moonstrike: 'จันทราประหาร', Sundered: 'ถูกทลาย', Thorns: 'หนาม', 'Paths revealed': 'เปิดเผยสายลอร์ด', 'Capstones awaken': 'พลังขั้นสุดตื่นแล้ว',
     /* asc-e2: Alien and Mage paths */ 'Time Ward': 'ผนึกกาลเวลา',
     /* ghost race */ 'The Haunted Grove': 'ป่าช้าอาถรรพ์', 'Skull Vessel. Tap a tile within 4. Enemies within 2 of it are struck and driven out': 'ปลดผนึกกะโหลก แตะช่องใน 4 ช่อง ศัตรูใน 2 ช่องรอบจุดนั้นโดนฟาดและถูกไล่ออก',

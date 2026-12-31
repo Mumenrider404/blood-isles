@@ -1758,9 +1758,9 @@ function pickUp(r, v) { if (!canRide(r, v)) return false; G.U.splice(G.U.indexOf
 const dropSpots = r => r?.load && r.o === G.turn && !!G.roll ? NB[r.pos].filter(k => G.t[k] === LAND && !at(k)) : [];
 function setDown(r, k) { if (!dropSpots(r).includes(k)) return false; const u = r.load; delete r.load; u.pos = k; u.mv = 99; G.U.push(u); ev('spawn', { u: u.id }); tripwire(u, [r.pos, k]); return true }
 /* AUTO: every warrior of `me` walks toward the nearest enemy and strikes the closest one in reach, as many times as it may */
-function autoFight(me) { if (G.over !== null || !G.roll || peace()) return 0; let n = 0;
+function autoFight(me, only) { if (G.over !== null || !G.roll || peace()) return 0; let n = 0; /* only: a list of units to fight with (the player's chosen ones); all of them by default */
   const near = (u, L) => L.sort((a, b) => dist(u.pos, a.pos) - dist(u.pos, b.pos) || a.hp - b.hp)[0];
-  for (const u of [...mine(me)].sort((a, b) => (a.k === 'lord') - (b.k === 'lord'))) { if (isB(u) || !G.U.includes(u) || G.over !== null) continue;
+  for (const u of [...(only || mine(me))].sort((a, b) => (a.k === 'lord') - (b.k === 'lord'))) { if (u.o !== me || isB(u) || !G.U.includes(u) || G.over !== null) continue;
     if (!targets(u).length && left(u)) { const f = near(u, G.U.filter(v => foe(u, v) && !(isLev(v) && !awake()))); if (f) { const r = Math.max(1, ...weapons(u).map(w => w.r)), gap = k => Math.max(0, dist(k, f.pos) - r), go = canGo(u).sort((a, b) => gap(a) - gap(b) || dist(u.pos, a) - dist(u.pos, b))[0]; if (go !== undefined && gap(go) < gap(u.pos)) move(u, go) } }
     let t, guard = 0; while (guard++ < 6 && G.U.includes(u) && G.over === null && (t = targets(u)).length) { const v = near(u, t); const at0 = u.at || 0; attack(u, v); if ((u.at || 0) === at0) break; n++ } }
   return n }

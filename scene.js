@@ -379,8 +379,8 @@ V3.kit = { get scene() { return scene }, get cam() { return cam }, get R3() { re
 V3.frame = loop; V3.R = () => R3; V3.S = () => scene; V3.boss = () => [...VU.values()].find(v => isLev(v.u)); V3.floorY = k => yOf(k); V3.tileXZ = k => X(k);
 const ray = new T.Raycaster(), pt = new T.Vector2(), pl = new T.Plane(new T.Vector3(0, 1, 0), -.35);
 V3.pick = (x, y) => {
-  pt.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(pt, cam); const H = ray.intersectObjects([...VU.values()].map(v => v.root), true)[0];
-  if (H) { let o = H.object; while (o.parent && o.parent !== scene) o = o.parent; for (const v of VU.values()) if (v.root === o) return v.u.pos } if (!ray.ray.intersectPlane(pl, pv)) return null;
+  pt.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(pt, cam); const hit = ray.intersectObjects([...VU.values()].map(v => v.root), true)[0]; /* not H: that is the map height */
+  if (hit) { let o = hit.object; while (o.parent && o.parent !== scene) o = o.parent; for (const v of VU.values()) if (v.root === o) return v.u.pos } if (!ray.ray.intersectPlane(pl, pv)) return null;
   let b = null, d = 1.05; for (let k = 0; k < W * H; k++) { const [a, c] = X(k), e = Math.hypot(a - pv.x, c - pv.z); if (e < d) { d = e; b = k } } return b;
 };
 V3.screen = (k, h = .1) => { const [x, z] = X(k); pv.set(x, yOf(k) + h, z).project(cam); return [(pv.x + 1) / 2 * innerWidth, (1 - pv.y) / 2 * innerHeight] };

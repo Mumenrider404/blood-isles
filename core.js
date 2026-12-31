@@ -9,6 +9,7 @@ const RACE = {
   dino: { n: 'Dinosaurs', one: 'Dinosaur', t: 'Ancient beasts with hides like stone', pas: 'Thick Hide', pt: 'Every warrior takes 200 less damage from each hit' },
   fish: { n: 'Leviathans', one: 'Leviathan', t: 'Beasts of the ancient seas, from the age of dinosaurs', pas: 'Riptide', pt: 'Every unit walks 1 more tile and swims through blood' },
   fairy: { n: 'Fairies', one: 'Fairy', t: 'Quick wings and old forest magic', pas: 'Fae Grace', pt: 'Every warrior dodges 25% of hits' },
+  ghost: { n: 'Night Phantoms', one: 'Phantom', t: 'An old shaman and the restless spirits he binds', pas: 'Skull-Vessel Binding', pt: 'Your warriors walk through enemies. When one is slain, its spirit strikes the killer for 1,200 (more in mid and late game, half on a structure) and lights a Skull Ember for your Lord', lr: 1 }, /* lr: the Lord reaches 1 tile further (2 tiles) */
 };
 /* role: sup, mid, carry, tank, jung */
 const KIND = {
@@ -76,6 +77,16 @@ const KIND = {
   c_hound: { n: 'Feral Hound', neu: 1, p: 120, hp: 14, d: 4, r: 1, t: 'A jungle beast. Worth 120 gold. Bites back at whoever stands beside it' },
   c_golem: { n: 'Moss Golem', neu: 1, p: 300, hp: 36, d: 8, r: 1, t: 'An old guardian of the wilds. Worth 300 gold. Hits hard if you stay beside it' },
   m_jung: { n: 'Wisp', role: 'Jungle', rc: 'mage', p: 80, f: 8, hp: 6, d: 0, r: 0, fly: 1, walk: 3, t: 'No attack. Always drifts 3 tiles. Bait and block with it' },
+  /* === RACE: ghost === (Night Phantoms, research/race-ghost.md) */
+  b_shrine: { n: 'Haunted Shrine', b: 1, sig: 1, rc: 'ghost', p: 500, f: 40, e: 60, max: 1, hp: 80, d: 0, shrine: 3, t: 'When one of your warriors dies, 25% of its price comes back as gold and a Phrai Spirit rises beside the shrine (up to 3 alive)' },
+  b_tw_g: { n: 'Takian Pillar', b: 1, tower: 1, rc: 'ghost', p: 250, max: 2, hp: 60, d: 4.5, r: 3, fx: 'scream', t: 'Hits 1,800 the moment an enemy walks within 3 tiles, then 1,800 every round. Grows stronger in mid and late game', t2: 'Nearest enemy. True damage. Cannot hit flying units. Last Stand below 40% life' },
+  g_sup: { n: 'Nang Tani', role: 'Support', rc: 'ghost', p: 200, f: 20, hp: 16, d: 3, r: 2, fx: 'arcane', mist: 2, t: 'Allies within 2 tiles heal 1,600 at the start of your turn (more in mid and late game) and take 35% less from attacks made from 4 or more tiles away' },
+  g_mid: { n: 'Phi Pop', role: 'Mid', rc: 'ghost', p: 290, f: 29, hp: 17, d: 8, r: 2, cr: 0.2, fx: 'scream', feast: 1, t: 'When it kills a warrior or a jungle beast it leaps onto that tile, heals 3,200 (more in mid and late game) and hits 30% harder on your next turn' },
+  g_carry: { n: 'Long-Arm Phrai', role: 'Carry', rc: 'ghost', p: 380, f: 38, hp: 12, d: 8, r: 5, cr: 0.2, fx: 'scream', grab: 1, t: 'Reaches 5 tiles and drags the warrior or Lord it hits 1 tile closer. Once a turn for each target, never structures' },
+  g_tank: { n: 'Towering Pret', role: 'Tank', rc: 'ghost', p: 360, f: 36, hp: 66, d: 6, r: 2, arm: .5, wail: 2, t: 'Tall as a palm tree. Strikes from 2 tiles. Enemies within 2 tiles deal 15% less damage (not on top of Throne of Night). Every hit on it deals 200 less' },
+  g_jung: { n: 'Krasue', role: 'Jungle', rc: 'ghost', p: 130, f: 13, hp: 8, d: 5, r: 1, fly: 1, spd: 2, leech: .5, t: 'A floating head of witch-light. Flies, runs twice the roll and drinks back 50% of the damage it deals to units' },
+  g_phrai: { n: 'Phrai Spirit', p: 0, hp: 6, d: 3, r: 1, fly: 1, spd: 2, t: 'A spirit called up by the Haunted Shrine. Flies and runs twice the roll. A summon: it cannot tank towers and is worth 50 gold' },
+  /* === END RACE: ghost === */
 };
 const GOODS = {
   die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
@@ -88,7 +99,7 @@ const GOODS = {
   dawn: { n: 'Second Dawn', cat: 'relics', p: 900, inv: 1, t: 'Your Lord gains one more ultimate this turn, whatever the roll. Late game only. One per game' },
 };
 for (const x of Object.values(KIND)) { x.hp *= S; x.d *= S; if (x.arm) x.arm *= S }
-const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' }, LORDS = Object.values(SKIN);
+const SKIN = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', ghost: 'glord' }, LORDS = Object.values(SKIN);
 /* ultimates belong to the Lords alone and wake only on a roll of 6 */
 const ULT = {
   hlord: { n: 'Kingsfall', t: 'Cleaves every tile of the line in front of you for 6,000 plus 15% of the life each enemy has left' },
@@ -98,6 +109,7 @@ const ULT = {
   zlord: { n: 'Devour', t: 'A world-shaking roar. Every enemy warrior within 2 tiles is eaten and its life heals your Lord. Enemy Lords within 2 take 6,000. Every enemy within 3 tiles is stunned' },
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and dodges 90% of hits (80% in mid game, 70% in late game). No stuns, and towers cannot aim at her' },
+  glord: { n: 'Skull Vessel', t: 'Tap any tile within 4. Spirits pour out over 2 tiles: every enemy there takes 5,200 (7,540 in mid game, 9,880 in late game), is marked and flees 2 tiles from the centre. One driven into blood is scalded; one that cannot flee takes 1,600 more (more in mid and late game) and walks 2 tiles less next turn. Your warriors there gain a 1,600 shield and the skull fills with 3 Embers' },
 };
 /* Patch 3.2 game phases. Early: rounds 1-7, Mid: 8-15, Late: 16+. Each stat is [early, mid, late] multipliers on the base numbers.
    lookup order: TIER.k[kind] > TIER.role[role] > TIER.all. hp scales Lords and warriors (life keeps its percentage when the phase turns),
@@ -117,13 +129,14 @@ const TIER = { /* Patch 3.2 tuning: recommended by Gemini (gemini-4-neon-xhigh) 
     ylord: { hp: [0.9, 1.26, 1.62] },                         /* Fairy Lord life 90% of the default */
     dlord: { hp: [1.1, 1.5, 1.9], d: [1.1, 1.5, 1.9] }, /* Demons 13.5%: tougher Lord (Damnation is % based, ult tier unused) */
     zlord: { hp: [1.1, 1.5, 1.9], ult: [1.1, 1.6, 2.1] }, /* Dinosaurs 16.4%: tougher Lord, harder roar */
+    glord: { hp: [0.95, 1.33, 1.71], d: [0.9, 1.26, 1.62] }, /* Night Phantoms: a mortal shaman, 38,000 life and 3,600 blows (2 tiles) early */
   },
 };
 const phaseOf = r => r >= PHASE_AT[1] ? 2 : r >= PHASE_AT[0] ? 1 : 0;
 /* k is a KIND key, or a Lord's skin (hlord, dlord ...) which falls back to TIER.k.lord */
 const tierOf = (k, stat, ph) => (TIER.k[k]?.[stat] || (k in ULT ? TIER.k.lord?.[stat] : 0) || TIER.role[KIND[k]?.role]?.[stat] || TIER.all[stat])[ph ?? phaseOf(G.round)];
 const tierU = (u, stat, ph) => tierOf(u.k === 'lord' ? ULTK[u.rc] : u.k, stat, ph);
-const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord' };
+const ULTK = { human: 'hlord', demon: 'dlord', beast: 'alord', mage: 'mlord', dino: 'zlord', fish: 'flord', fairy: 'ylord', ghost: 'glord' };
 /* Patch 3.2 structure defence: towers and the Nexus are DEF. Last Stand fires once a game below 40% life */
 const FORT_AT = .4, FORT_T = 3, FORT_SH = .2, FORT_CUT = .4, FORT_POW = 2, UNTANKED = .3;
 const WING_DODGE = [.9, .8, .7], RAID = 15, RAID_R = 2, GATE_CD = 3, FEATHER = .3, ZONE_R = 3, ZONE_PAY = 150, CREEP_BACK = 3, WAKE = 6, CURSE = 20, CURSE_CUT = .06, CURSE_LORD = .1, CURSE_UP = .05, CAP = 12, HIVE_CAP = 6, SHOT = 20, START = 1000, PAY = 100, HEAD = 500, BOUNTY = 1000, DICE_TURN = 3, DICE_GAME = 15, BOMB = 22.5, BOSS_WALK = 4;
@@ -608,6 +621,141 @@ function moonHit(l, v) { const e = EV[EV.length - 1], me = e && e.t === 'atk' &&
   else if (l.ecl === 2) { l.ecl = 0; if (me && !me.crit) { me.crit = 1; m *= CRIT } }
   return m }
 /* === /ASC: fairy === */
+
+/* === RACE: ghost === */
+/* Night Phantoms (research/new-races-proposal-gemini.md 2.4, built in research/race-ghost.md). Ajarn Khamnin, a mortal Thai shaman, binds
+   five folk spirits with a skull vessel. Race passive Skull-Vessel Binding: warriors walk through enemies (reach), a slain real warrior's
+   spirit strikes its killer (Skull Grudge) and lights a Skull Ember. The Lord's blows mark warriors and Lords for his spirits and burn the
+   Embers for bonus spirit damage. Shared hooks: reach (gPass), weapons (RACE.lr / CLS.lr), speed (gSlow), weak (gWail), attack (gHit,
+   gAfter), kill (gKill), begin (gTurn), ultSpots / ultGo (gSpots, gRing, gUlt), botStep (gBot) */
+const G_GRUDGE = 3, G_EMB_D = 1, G_MARK = .15, G_MARK2 = .25, G_REACH = 4, G_RING = 2, G_ULT = 13, G_KNOCK = 4, G_SH = 4, G_HEX = 17, G_WAX = .65, G_MAW = 15, G_MAW_ADD = 2 * S, G_MAW_CAP = 6 * S,
+  G_LANT = 9, G_THREAD = 5 * S, G_FEED = 7 * S, G_POT = 5 * S, G_POT_CAP = 15 * S, G_CRIT = .35, G_REFUND = .25;
+/* === ASC: ghost === */
+Object.assign(CLS, {
+  g_siege: { rc: 'ghost', n: 'Pillar-Hex Sorcerer', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, arm: 1 * S, ult: 'hex',
+    t1: 'Lord life +15%, armor +400. Skull Grudge strikes towers and the Nexus at full strength', un: 'Foundation Curse', ut: 'The spirits also gnaw every enemy tower and Nexus in the circle for 6,800 (9,860 in mid game, 12,920 in late game), full even with no tank (a Nexus takes half), and wax those towers: for 2 rounds they hit your units 35% softer',
+    cn: 'Grave-Soil Sabotage', t2: 'Your warriors within 3 tiles of your Lord hit structures 30% harder. When one of your warriors dies within 3 tiles of an enemy tower or Nexus, its spirit bursts on that structure for 2,000 (a Nexus takes half; at most 6,000 a round on each)', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and burst on the Lord',
+    hint: 'Skull Vessel: Foundation Curse. Tap a tile within 4. Towers and the Nexus in the circle are struck too',
+    score: me => -.7 * G.U.filter(u => u.o >= 0 && u.o !== me && DEF(u)).length, /* botPickCls gives Siege 1.2 a tower; keep the three roles comparable */
+    on: {
+      hitMul: (l, u, v) => topOn(l) && isB(v) && u !== l && !isB(u) && G.U.includes(l) && dist(u.pos, l.pos) <= 3 ? 1.3 : undefined, /* Grave-Soil Sabotage */
+      takeMul: (l, v) => SRC && DEF(SRC) && SRC.gwax?.o === l.o && G.round < SRC.gwax.r ? G_WAX : undefined, /* waxed towers; true damage stays true */
+      march: (l, foes) => { const D = foes.filter(DEF); return topOn(l) && D.length && army(l.o).length >= 4 && l.hp > l.mx * .65 ? D : undefined },
+    } },
+  g_assassin: { rc: 'ghost', n: 'Death-Whisper', tag: 'Carry · Assassin', role: 'Assassin', lr: 1, ult: 'maw',
+    t1: 'Your Lord reaches 3 tiles and lands a critical hit 35% of the time. The skull holds 4 Embers, and the spirit mark makes your warriors hit 25% harder instead of 15%', un: 'Maw of the Skull', ut: 'Instead of driving enemies out, the skull drags every enemy in the circle toward the centre, then strikes each for 6,000 (8,700 in mid game, 11,400 in late game) plus 800 for each enemy caught (at most 2,400) and marks them',
+    cn: 'Blood-Fed Vessel', t2: 'Skull Grudge strikes 50% harder. Whenever your side kills a marked enemy, your Lord heals 2,800 (path heal, at most 4,000 a round) and lights 2 Embers', good: 'Strong vs clumped armies and wounded Lords', bad: 'Weak vs towers and tanks that soak the mark',
+    hint: 'Skull Vessel: Maw of the Skull. Tap a tile within 4. Enemies within 2 of it are dragged to the centre',
+    score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6) ? 1.5 : 0,
+    on: {
+      hitMul: (l, u, v) => u === l ? gCrit(l) : undefined,
+      kill: (l, v) => { if (topOn(l) && gMarked(v, l.o) && G.U.includes(l)) { healCls(l, G_FEED); gEmber(l, 2) } },
+    } },
+  g_support: { rc: 'ghost', n: 'Spirit-Pot Master', tag: 'Support · Control', role: 'Support', ult: 'lantern',
+    t1: 'At the start of your turn your warriors within 2 tiles of your Lord gain a 2,000 shield. Up to 5 Phrai Spirits instead of 3', un: 'Lantern Procession', ut: 'Enemies are struck and driven out as usual, and incense heals every ally in the circle for 3,600 (5,220 in mid game, 6,840 in late game; your Lord under the path heal cap) and clears its poison and stun',
+    cn: 'Soul-Jar Binding', t2: 'Once a round, when an enemy warrior dies within 3 tiles of your Lord or while marked, its soul becomes a Phrai Spirit on your side', good: 'Strong in long fights and vs poke', bad: 'Weak vs burst and siege',
+    hint: 'Skull Vessel: Lantern Procession. Tap a tile within 4. Allies there are healed, enemies driven out',
+    score: me => army(me).length >= 6 ? 1.5 : 0,
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= 2) { u.sh = Math.max(u.sh || 0, G_THREAD); ev('ward', { u: u.id }) } }, /* warriors only: a shield on the Lord would soak the Curse */
+    } },
+});
+/* === /ASC: ghost === */
+const gPass = u => rcOf(u) === 'ghost' && u.k !== 'lord' && !isB(u); /* Incense Command: every ghost warrior and summon, never the Lord */
+const gTag = o => clsOf(lordOf(o))?.ult;
+/* the spirit mark lasts until the end of the marker's next turn */
+const gMarked = (v, o) => !!v.gmk && v.gmk.o === o && G.round * 100 + G.turn <= v.gmk.x;
+function gMark(v, o) { if (!v || isB(v) || isLev(v) || v.o < 0 || !G.U.includes(v)) return; v.gmk = { o, x: (G.round + 1) * 100 + o }; ev('stun', { u: v.id, s: 'Marked' }) }
+const gCap = l => clsOf(l)?.ult === 'maw' ? 4 : 3;
+function gEmber(l, n) { if (!l || (!G.U.includes(l) && !G.U.some(r => r.load === l))) return; const e = Math.min(gCap(l), (l.emb || 0) + n); if (e === (l.emb || 0)) return; l.emb = e; ev('stun', { u: l.id, s: `Ember ×${e}` }) }
+/* Shaken: 2 tiles less walk (at least 1) on the victim's next turn. u.shk 1 = pending, 2 = this turn */
+const gSlow = (u, n) => u.shk === 2 && G.roll ? Math.max(1, n - 2) : n;
+/* Palm-Hand Wail (Towering Pret): enemies within 2 deal 15% less. weak() gives Throne of Night first, so the two never stack */
+const gWail = u => G.U.some(s => KIND[s.k]?.wail && s.o >= 0 && s.o !== u.o && dist(s.pos, u.pos) <= KIND[s.k].wail) ? .85 : 1;
+/* basic attacks: the mark, Phi Pop's gorge (ghost attackers), Nang Tani's mist against blows from 4+ tiles (ghost defenders) */
+function gHit(u, v, n) { let m = 1;
+  if (gPass(u)) { if (gMarked(v, u.o)) m *= 1 + (gTag(u.o) === 'maw' ? G_MARK2 : G_MARK); if (u.gorge !== undefined && G.round === u.gorge + 1) m *= 1.3 }
+  if (n >= 4 && rcOf(v) === 'ghost' && !isB(v) && G.U.some(s => s !== v && s.o === v.o && KIND[s.k].mist && dist(s.pos, v.pos) <= KIND[s.k].mist)) m *= .65;
+  return m }
+/* after a ghost unit's blow: Krasue drinks, Phi Pop feasts, Long-Arm Phrai drags, the Lord marks and burns his Embers */
+function gAfter(u, v, n, dd) { const x = KIND[u.k], me = u.o;
+  if (x.leech && dd > 0 && !isB(v) && G.U.includes(u) && u.hp < u.mx) { const h = Math.min(Math.round(dd * x.leech), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
+  if (x.feast && !G.U.includes(v) && !isB(v) && v.k !== 'lord' && !isLev(v) && G.U.includes(u)) gFeast(u, v);
+  if (x.grab && G.U.includes(v) && G.U.includes(u) && G.over === null) gGrab(u, v);
+  if (u.k === 'lord' && v.o >= 0 && !isB(v) && G.U.includes(v) && G.over === null) { gMark(v, me); const e = u.emb || 0;
+    if (e > 0) { u.emb = 0; const d = e * G_EMB_D * S * TIER.all.d[phaseOf(G.round)]; ev('stun', { u: u.id, s: 'Embers burn' }); SRC = u; try { hurt(v, d + armor(v), me, 1, 0, 'Ember') } finally { SRC = null } } } }
+function gFeast(u, v) { const k = v.pos;
+  if (!at(k) && (G.t[k] === LAND || (G.t[k] === SEA && swim(u)))) { const from = u.pos; ev('move', { u: u.id, path: [from, k], leap: 1 }); u.pos = k; tripwire(u, [from, k]); if (!G.U.includes(u)) return }
+  const h = Math.min(Math.round(8 * S * tierU(u, 'hp')), u.mx - u.hp); if (h > 0) { u.hp += h; ev('heal', { u: u.id, d: h }) } u.gorge = G.round; ev('stun', { u: u.id, s: 'Feast' }) }
+function gGrab(u, v) { if (isB(v) || isLev(v) || v.o < 0 || v.wing > 0) return; const key = G.round * 100 + G.turn, d = dist(u.pos, v.pos); if (v.ggrab === key || d <= 1) return;
+  const to = NB[v.pos].filter(k => dist(k, u.pos) === d - 1 && !at(k) && (G.t[k] === LAND || (G.t[k] === SEA && swim(v))))[0]; if (to === undefined) return;
+  v.ggrab = key; const from = v.pos; ev('move', { u: v.id, path: [from, to], pull: 1 }); v.pos = to; if (v.load) v.load.pos = to; ev('stun', { u: v.id, s: 'Dragged' }); tripwire(v, [from, to]) }
+/* every unit death passes through here (end of kill): Skull Grudge, Embers, the Haunted Shrine, Grave-Soil Sabotage, Soul-Jar Binding */
+function gKill(v, by) {
+  if (isB(v) || v.k === 'lord' || v.o < 0) return;
+  if (rcOf(v) === 'ghost' && !v.wild && G.P[v.o].alive) { const me = v.o, l = lordOf(me);
+    if (by >= 0 && by !== me) { gGrudge(v, by); gEmber(l, 1) }
+    const sh = built(me, 'b_shrine')[0]; if (sh) { G.P[me].g += Math.round((KIND[v.k].p || 0) * G_REFUND); ev('fx', { k: 'g_soul', at: v.pos, to: sh.pos, p: me }); gPhrai(me, nearFree(sh)) }
+    if (l && clsOf(l)?.ult === 'hex' && topOn(l)) gPot(l, v) }
+  if (!v.wild && G.asc) G.P.forEach((p, i) => { if (i === v.o || !p.alive || p.cls !== 'g_support' || G.round < ASC_TOP) return; const l = lordOf(i); if (!l || !G.U.includes(l) || l.jar === G.round || !(gMarked(v, i) || dist(v.pos, l.pos) <= 3)) return;
+    l.jar = G.round; const k = !at(v.pos) && G.t[v.pos] === LAND ? v.pos : nearFree(v); if (gPhrai(i, k)) ev('fx', { k: 'g_soul', at: v.pos, to: k, p: i, jar: 1 }) }) }
+/* Skull Grudge: the killer takes 1,200 x phase (armor ignored); a tower or Nexus half of it, full for the Pillar-Hex Sorcerer, x1.5 with Blood-Fed Vessel */
+function gGrudge(v, by) { const k = SRC && SRC.k && SRC.o === by && !isLev(SRC) && G.U.includes(SRC) ? SRC : null; if (!k || G.over !== null) return;
+  const l = lordOf(v.o), c = clsOf(l)?.ult; let d = G_GRUDGE * S * TIER.all.d[phaseOf(G.round)] * (c === 'maw' && topOn(l) ? 1.5 : 1);
+  ev('fx', { k: 'g_grudge', at: v.pos, to: k.pos, u: k.id, p: v.o }); const sv = SRC; SRC = { pos: v.pos };
+  try { if (isB(k)) hurt(k, c === 'hex' ? d : d / 2, v.o, 1, 0, 'Grudge', 1); else hurt(k, d + armor(k), v.o, 1, 0, 'Grudge') } finally { SRC = sv } }
+const gPhraiCap = o => gTag(o) === 'lantern' ? 5 : KIND.b_shrine.shrine;
+function gPhrai(o, k) { if (k === undefined || at(k) || G.t[k] !== LAND || !G.P[o]?.alive || mine(o).filter(u => u.k === 'g_phrai').length >= gPhraiCap(o)) return null;
+  const s = add('g_phrai', o, k); s.wild = 1; s.mv = 99; s.at = 99; ev('spawn', { u: s.id }); say(`A Phrai Spirit rose for ${G.P[o].n}`); return s }
+function gPot(l, v) { const sv = SRC; SRC = { pos: v.pos };
+  try { for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== l.o && dist(b.pos, v.pos) <= 3)) { if (G.over !== null || !G.U.includes(b)) continue; b.gpot = b.gpot?.r === G.round ? b.gpot : { r: G.round, n: 0 }; const d = Math.min(G_POT, G_POT_CAP - b.gpot.n); if (d <= 0) continue;
+    b.gpot.n += d; ev('boom', { k: b.pos, from: v.pos, par: 1 }); hurt(b, d * (b.k === 'b_core' ? NEX_NOCUT : 1), l.o, 1, 0, 'Spirit Pot') } } finally { SRC = sv } }
+/* as a seat's turn opens: Shaken ticks for its units; Nang Tani's mist heals 1,600 x the receiver's life tier */
+function gTurn(me) {
+  for (const u of mine(me)) if (u.shk) { if (u.shk === 1) { u.shk = 2; ev('stun', { u: u.id, s: 'Shaken' }) } else delete u.shk }
+  if (G.P[me].rc !== 'ghost') return; const L = army(me);
+  for (const s of L) { const r = KIND[s.k].mist; if (!r) continue; for (const u of L) if (u !== s && dist(u.pos, s.pos) <= r && u.hp < u.mx) { const h = Math.min(Math.round(4 * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } } }
+/* Death-Whisper: the Lord's crit chance 20% -> 35% (upgrades the 'atk' event, like Riposte) */
+function gCrit(l) { const e = EV[EV.length - 1]; if (e && e.t === 'atk' && e.u === l.id && !e.crit && Math.random() < (G_CRIT - KIND.lord.cr) / (1 - KIND.lord.cr)) { e.crit = 1; return CRIT } return 1 }
+/* Skull Vessel: any floor tile within 4 (blood too); the ring is 2 tiles around it */
+const gSpots = u => G.t.map((x, k) => k).filter(k => (G.t[k] === LAND || G.t[k] === SEA) && dist(k, u.pos) <= G_REACH);
+const gRing = (u, k) => { const c = clsOf(u)?.ult; return G.U.filter(v => foe(u, v) && (!isB(v) || (c === 'hex' && DEF(v) && v.o >= 0)) && dist(v.pos, k) <= G_RING) };
+/* Terrified: flee 2 tiles straight out from the centre. Blood scalds (splash); a wall, the edge or another unit stops the flight: 1,600 x ult tier and Shaken */
+function gFlee(u, v, k, t, m) { if (isLev(v) || v.wing > 0 || isB(v)) return; const from = v.pos, path = [from]; let cur = from, stop = 0, sea = 0;
+  for (let i = 0; i < 2; i++) { const d0 = dist(cur, k), nx = NB[cur].filter(x => dist(x, k) > d0 && (G.t[x] === LAND || G.t[x] === SEA) && !at(x)).sort((a, b) => (G.t[a] === SEA) - (G.t[b] === SEA))[0];
+    if (nx === undefined) { stop = 1; break } path.push(cur = nx); if (G.t[cur] === SEA && !swim(v)) { sea = 1; break } }
+  ev('stun', { u: v.id, s: 'Terrified' });
+  if (cur !== from) { ev('move', { u: v.id, path, pull: 1 }); v.pos = cur; if (v.load) v.load.pos = cur; tripwire(v, path); if (!G.U.includes(v) || G.over !== null) return }
+  if (sea) splash(v);
+  else if (stop) { hurt(v, G_KNOCK * S * t * m, u.o, 1, 0, 'Shaken'); if (G.U.includes(v)) v.shk = 1 } }
+/* Maw of the Skull: drag up to 2 tiles toward the centre */
+function gDrag(v, k) { if (isLev(v) || v.wing > 0 || isB(v)) return; const from = v.pos, path = [from]; let cur = from;
+  for (let i = 0; i < 2 && dist(cur, k) > 0; i++) { const d0 = dist(cur, k), nx = NB[cur].filter(x => dist(x, k) < d0 && !at(x) && (G.t[x] === LAND || (G.t[x] === SEA && swim(v))))[0]; if (nx === undefined) break; path.push(cur = nx) }
+  if (cur === from) return; ev('move', { u: v.id, path, pull: 1 }); v.pos = cur; if (v.load) v.load.pos = cur; tripwire(v, path) }
+function gUlt(u, k, hits) { const me = u.o, c = clsOf(u)?.ult, t = tierOf('glord', 'ult'), m = (u.x2 ? 2 : 1) * weak(u), mobs = hits.filter(v => !isB(v));
+  if (c === 'maw') {
+    for (const v of mobs.slice().sort((a, b) => dist(a.pos, k) - dist(b.pos, k))) if (G.over === null && G.U.includes(v)) gDrag(v, k);
+    const plus = Math.min(G_MAW_CAP, G_MAW_ADD * mobs.length);
+    for (const v of mobs) { if (G.over !== null || !G.U.includes(v)) continue; hurt(v, G_MAW * S * t * m + plus, me, 1); gMark(v, me) }
+  } else {
+    for (const v of mobs) { if (G.over !== null || !G.U.includes(v)) continue; hurt(v, G_ULT * S * t * m, me, 1); gMark(v, me) }
+    if (c === 'hex') for (const b of hits.filter(DEF)) { if (G.over !== null || !G.U.includes(b)) continue; aWall(u, b, G_HEX * S * t * m); if (G.U.includes(b) && KIND[b.k].tower) { b.gwax = { o: me, r: G.round + 2 }; ev('stun', { u: b.id, s: 'Waxed' }) } }
+    for (const v of mobs.filter(v => G.U.includes(v)).sort((a, b) => dist(b.pos, k) - dist(a.pos, k))) if (G.over === null && G.U.includes(v)) gFlee(u, v, k, t, m)
+  }
+  if (G.over !== null) return;
+  for (const a of army(me)) { if (dist(a.pos, k) > G_RING) continue;
+    if (a !== u && gPass(a)) { a.sh = Math.max(a.sh || 0, Math.round(G_SH * S * t)); ev('ward', { u: a.id }) }
+    if (c === 'lantern') { const h = Math.round(G_LANT * S * t); if (a === u) healCls(a, h); else if (a.hp < a.mx) { const x = Math.min(h, a.mx - a.hp); a.hp += x; ev('heal', { u: a.id, d: x }) } if (a.psn || a.st) { delete a.psn; if (a.st) { a.st = 0 } ev('stun', { u: a.id, s: 'Cleansed' }) } } }
+  if (G.U.includes(u)) gEmber(u, 9) }
+/* the bot's tile: damage and kills in the ring (Lords count 1.5x), shields on its own spirits, the path's extras. An unused 6 is lost, so it always casts */
+function gBot(l, S1, foes) { const me = l.o, c = clsOf(l)?.ult, t = tierOf('glord', 'ult'), D = (c === 'maw' ? G_MAW : G_ULT) * S * t, mob = foes.filter(f => !isB(f) && G.U.includes(f)), mates = army(me);
+  const val = k => { const H = mob.filter(f => dist(f.pos, k) <= G_RING), plus = c === 'maw' ? Math.min(G_MAW_CAP, G_MAW_ADD * H.length) : 0; let s = 0;
+    for (const f of H) { if (f.wing > 0) { s += 50; continue } const d = D + plus - armor(f), kill = d >= f.hp; s += Math.min(d, f.hp) * (f.k === 'lord' ? 1.5 : 1) + (kill ? (f.k === 'lord' ? 1e6 : (KIND[f.k].p || 100) * 10) : 0) + 400 }
+    if (c === 'hex') s += foes.filter(b => DEF(b) && dist(b.pos, k) <= G_RING).reduce((a, b) => a + Math.min(G_HEX * S * t * (b.k === 'b_core' ? NEX_NOCUT : 1), b.hp) * 1.2, 0);
+    for (const a of mates) if (dist(a.pos, k) <= G_RING) { if (a !== l && gPass(a)) s += 300; if (c === 'lantern') s += Math.min(G_LANT * S * t, a.mx - a.hp) }
+    return s };
+  let best = S1.includes(l.pos) ? l.pos : S1[0], bv = -1; for (const k of S1) { const v = val(k); if (v > bv) { bv = v; best = k } } return best }
+/* === END RACE: ghost === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });
 const R = n => Math.floor(Math.random() * n);
@@ -733,6 +881,7 @@ function begin(first) {
   const p = cur(), me = G.turn; if (G.round > 1) { /* nobody is paid in round 1, so every seat starts equal */ p.zone = zonePay(me); p.inc = income(me) + p.zone; p.g += p.inc; if (p.zone) say(`${p.n} held the middle for ${p.zone} gold`); p.f += foodIn(me); p.e += powerIn(me) }
   if (G.rain && (G.rain.o === me || !G.P[G.rain.o]?.alive) && (--G.rain.t <= 0 || !G.P[G.rain.o]?.alive)) { G.rain = null; G.U.forEach(u => delete u.soak); ev('rain', { on: 0 }); say('The primordial rain stops') }
   G.roll = 0; G.dice = []; G.ults = 0; G.xult = 0; G.raidT = 0; mine(me).forEach(u => { if (u.wing > 0 && --u.wing === 0) { say(`${name(u)} lands again`); ev('land', { u: u.id }) } if (u.fort && --u.fort.t <= 0) { delete u.fort; say(`${name(u)}'s Last Stand fades`) } u.mv = u.st ? 99 : 0; u.at = u.st ? 99 : 0; u.st = 0; u.sh = 0; if (KIND[u.k]?.regen && u.hp < u.mx) { const h = Math.min(Math.round(KIND[u.k].regen * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } if (p.rc === 'beast' && !isB(u) && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + Math.round(2 * S * tierU(u, 'hp'))) }); ev('turn', { p: me });
+  gTurn(me); /* Night Phantoms: Shaken, Nang Tani's mist */
   auras(me); fountains(); raids(me); towers(me); shrines(me);
   for (const u of [...mine(me)]) if (u.soak && G.rain && G.over === null && G.U.includes(u)) { const n = u.soak.n, by = u.soak.by; hurt(u, 2 * S * n * tierOf('flord', 'ult') + armor(u), by) }
   for (const u of [...mine(me)]) if (u.psn && G.over === null && G.U.includes(u)) { const by = u.psn.by; if (--u.psn.n <= 0) delete u.psn; hurt(u, 2 * S + armor(u), by) }
@@ -751,11 +900,11 @@ const throwDie = () => { const n = 1 + R(6); G.dice = [...(G.dice || []), n]; G.
 const roll = () => { if (G.roll || G.over !== null || needAsc(G.turn)) return false; /* choose your path first */ G.dice = []; G.ults = 0; const n = throwDie(); say(`${cur().n} rolled ${n}`); return true };
 const moreWhy = () => { const p = cur(); return !G.roll ? 'Roll first' : swings() >= DICE_TURN ? `Already ${DICE_TURN} dice this turn` : (p.dice || 0) >= DICE_GAME ? `All ${DICE_GAME} extra dice of this game are used` : !p.inv.die ? 'No Cursed Die left' : '' };
 const reroll = () => { const p = cur(); if (moreWhy() || G.over !== null) return false; p.inv.die--; p.dice = (p.dice || 0) + 1; const n = throwDie(); say(`${p.n} threw another die and got ${n}. Total ${G.roll}`); return true };
-const speed = u => KIND[u.k].walk || G.roll * (KIND[u.k].spd || 1) + (rcOf(u) === 'fish' ? 1 : 0);
+const speed = u => KIND[u.k].walk || gSlow(u, G.roll * (KIND[u.k].spd || 1) + (rcOf(u) === 'fish' ? 1 : 0));
 const left = u => G.roll && !isB(u) ? Math.max(0, speed(u) - u.mv) : 0;
 /* the 15 floor tiles nearest to the throne */
 const darkTiles = p => new Set(G.t.map((x, k) => k).filter(k => k !== p && G.t[k] !== VOID).sort((a, b) => dist(a, p) - dist(b, p) || a - b).slice(0, 15));
-const weak = u => G.U.some(b => b.k === 'b_dark' && b.o !== u.o && darkTiles(b.pos).has(u.pos)) ? .7 : 1;
+const weak = u => G.U.some(b => b.k === 'b_dark' && b.o !== u.o && darkTiles(b.pos).has(u.pos)) ? .7 : gWail(u);
 /* five tiles in one of six directions, the one that catches the most enemies */
 const lines = p => [0, 1, 2, 3, 4, 5].map(d => { const L = []; let k = p; for (let i = 0; i < 5; i++) { const [c, r] = C(k), o = r & 1 ? [[1, 0], [1, -1], [0, -1], [-1, 0], [0, 1], [1, 1]] : [[1, 0], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]], x = c + o[d][0], y = r + o[d][1]; if (x < 0 || y < 0 || x >= W || y >= H || G.t[K(x, y)] === VOID) break; L.push(k = K(x, y)) } return L });
 const worth = (L, me) => G.U.filter(u => u.o !== me && L.includes(u.pos)).reduce((s, u) => s + (u.k === 'b_core' || u.k === 'lord' ? 3 : 1), 0);
@@ -774,7 +923,7 @@ function shoot(b, k) { if (!spireReady(b) || G.t[k] === VOID) return false; b.at
 const isFly = u => !isLev(u) && (KIND[u.k].fly || u.wing > 0);
 function reach(u) {
   const max = left(u), from = new Map([[u.pos, null]]); let edge = [u.pos];
-  for (let s = 0; s < max; s++) { const nx = []; for (const k of edge) for (const m of NB[k]) { if (from.has(m)) continue; const x = at(m); if (x && x.o !== u.o) continue; if (G.t[m] !== LAND && !(G.t[m] === SEA && swim(u))) continue; from.set(m, k); nx.push(m) } edge = nx }
+  for (let s = 0; s < max; s++) { const nx = []; for (const k of edge) for (const m of NB[k]) { if (from.has(m)) continue; const x = at(m); if (x && x.o !== u.o && !gPass(u)) continue; if (G.t[m] !== LAND && !(G.t[m] === SEA && swim(u))) continue; from.set(m, k); nx.push(m) } edge = nx }
   return from;
 }
 const canGo = u => { if (!left(u)) return []; const f = reach(u); return [...f.keys()].filter(k => k !== u.pos && !at(k)) };
@@ -789,7 +938,7 @@ function move(u, k) {
 const near = (u, key) => G.U.some(s => s !== u && s.o === u.o && !isLev(s) && KIND[s.k][key] && dist(s.pos, u.pos) <= KIND[s.k][key]);
 const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1);
 function weapons(u) {
-  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0), fx: KIND[u.k].fx }];
+  if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1), r: KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.k === 'lord' ? (RACE[u.rc]?.lr || 0) + (clsOf(u)?.lr || 0) : 0), fx: KIND[u.k].fx }]; /* lr: a race's or path's extra Lord reach */
 }
 const best = (u, d) => weapons(u).filter(w => w.r >= d).sort((a, b) => b.d - a.d)[0];
 const armor = u => isLev(u) ? 0 : (KIND[u.k].arm || 0) + (rcOf(u) === 'dino' && !isB(u) && u.k !== 'lord' ? 200 : 0) + (clsOf(u)?.arm || 0);
@@ -827,6 +976,7 @@ function kill(v, by) {
     G.raids = (G.raids || []).filter(r => r.o !== v.o);
     const L = G.P.filter(p => p.alive); if (L.length <= 1 && G.over === null) { G.over = L.length ? G.P.indexOf(L[0]) : v.o; snap(); ev('over', {}) }
   } else if (v.load) { const u = v.load; delete v.load; u.pos = v.pos; u.mv = 99; G.U.push(u); ev('spawn', { u: u.id }) }
+  gKill(v, by); /* Night Phantoms: Skull Grudge, Haunted Shrine, Soul-Jar */
 }
 /* the rider takes one ally up and sets it down again */
 const canRide = (r, v) => KIND[r.k]?.ride && !r.load && r.o === G.turn && !!G.roll && v.o === r.o && v !== r && !isB(v) && KIND[v.k].role !== 'Tank' && !v.load && dist(r.pos, v.pos) === 1;
@@ -844,12 +994,13 @@ function attack(u, v) {
   if (!targets(u).includes(v)) return false; const x = KIND[u.k], n = dist(u.pos, v.pos), w = best(u, n), crit = Math.random() < (x.cr || 0) ? 1 : 0; u.at = (u.at || 0) + 1; u.mv = 99;
   const around = x.splash ? G.U.filter(o => o !== v && foe(u, o) && dist(o.pos, v.pos) === 1) : [];
   ev('atk', { u: u.id, v: v.id, far: n > 1, fx: w.fx || null, big: !!x.splash, from: u.pos, to: v.pos, crit });
-  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * m;
-  SRC = u; hurt(v, dmg(1), u.o, 0, crit);
+  const dmg = m => w.d * weak(u) * (.85 + Math.random() * .3) * (crit ? CRIT : 1) * (x.frenzy && v.hp < v.mx / 2 ? 2 : 1) * (clsHook(u.o, 'hitMul', u, v) ?? 1) * gHit(u, v, n) * m;
+  SRC = u; const dd = hurt(v, dmg(1), u.o, 0, crit);
   for (const o of around) if (G.over === null && G.U.includes(o)) hurt(o, dmg(.6), u.o, 1);
   SRC = null;
   if (x.venom && G.U.includes(v) && !isB(v) && !isLev(v)) { v.psn = { n: 3, by: u.o }; ev('venom', { u: v.id }) }
   if (x.shock && G.U.includes(v) && !isB(v) && !isLev(v) && Math.random() < x.shock) { v.st = 1; ev('stun', { u: v.id, s: 'Stunned' }); say(`${name(v)} is stunned`) }
+  if (rcOf(u) === 'ghost') gAfter(u, v, n, dd); /* Night Phantoms */
   return true;
 }
 const ultReady = u => !!u && u.k === 'lord' && u.o === G.turn && ultLeft() > 0 && !peace() && G.U.includes(u);
@@ -872,6 +1023,7 @@ function ultSpots(u) {
   if (k === 'zlord') return G.U.filter(v => v.o >= 0 && v.o !== u.o && !isB(v) && dist(u.pos, v.pos) <= 2).map(v => v.pos);
   if (k === 'flord') return soakable(u).map(v => v.pos);
   if (k === 'ylord') return [u.pos];
+  if (k === 'glord') return gSpots(u);
   return G.U.filter(v => foe(u, v)).map(v => v.pos);
 }
 function ult(u, k) {
@@ -885,11 +1037,13 @@ function ultGo(u, k, id, me) {
   else if (id === 'alord') hits = G.U.filter(v => foe(u, v));
   else if (id === 'zlord') hits = prey(u);
   else if (id === 'flord') hits = soakable(u).filter(v => !dry(v));
+  else if (id === 'glord') hits = gRing(u, k);
   else hits = gang(u);
   const fall = id === 'mlord' ? G.U.filter(v => foe(u, v) && !isB(v) && dist(v.pos, k) <= 2).map(v => [v.id, v.pos]) : id === 'zlord' ? roarAt(u).map(v => [v.id, v.pos]) : null;
   const reach = line ? Math.max(0, ...hits.map(h => line.indexOf(h.pos) + 1)) : 0; /* Kingsfall: tiles of the line up to the last enemy */
   ev('ult', { u: u.id, k: id, from: u.pos, to: k, line, reach, hits: hits.map(x => [x.id, x.pos]), fall, path: c?.un ? G.P[me].cls : undefined }); /* path: the ult variant, for V3.ascFx[path].ult */
   if (clsHook(u, 'ultCast', k, hits, id)) return true; /* a path that replaces the ult's effect */
+  if (id === 'glord') { gUlt(u, k, hits); return true }
   if (id === 'ylord') { u.wing = 3; ev('ward', { u: u.id }); ev('stun', { u: u.id, s: 'Fae Flight' }); return true }
   if (id === 'zlord') { let gain = 0; for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; gain += Math.max(0, v.hp); hurt(v, TOP_HIT, me, 0, 'doom', 'Devoured') }
     for (const v of roarAt(u)) { if (G.over !== null || !G.U.includes(v)) continue; if (v.k === 'lord' && dist(u.pos, v.pos) <= 2) hurt(v, 15 * S * (u.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(u), me, 1); if (G.U.includes(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } }
@@ -1027,6 +1181,7 @@ function botStep() {
       if (p.rc === 'fairy') { if (!(l.wing > 0) && (l.hp < l.mx * .7 || foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4))) return ult(l, S1[0]) }
       else if (p.rc === 'fish' || p.rc === 'dino') return ult(l, S1[0]);
       else if (p.rc === 'demon') return ult(l, S1.sort((a, b) => { const A = at(a), B = at(b), w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return w(B) - w(A) })[0]);
+      else if (p.rc === 'ghost') return ult(l, gBot(l, S1, foes));
       else if (p.rc !== 'mage') { const R1 = kfRays(l), wr = L => worth(L, me); return ult(l, p.rc === 'human' ? S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] : S1[0]) }
       if (p.rc === 'mage') { const goal = foes.filter(f => f.k === 'b_core').sort((a, b) => a.hp - b.hp)[0], D = x => dist(x, goal.pos);
       const hot = foes.filter(f => !isB(f) && !isLev(f)), score = k => hot.filter(f => dist(f.pos, k) <= 2).length * 2 + hot.filter(f => f.k === 'lord' && dist(f.pos, k) <= 2).length * 3 - (dist(k, l.pos) > 0 ? 0 : 1), best = S1.filter(k => hot.some(f => dist(f.pos, k) <= 2) && !G.U.some(v => isLev(v) && awake() && dist(v.pos, k) <= 3)).sort((a, b) => score(b) - score(a))[0];

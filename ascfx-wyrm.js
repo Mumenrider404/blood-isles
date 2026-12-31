@@ -22,6 +22,9 @@ const LIVE = new Set(); let RUNS = 0;
 const abortW = () => { for (const o of [...LIVE]) { LIVE.delete(o); o.parent?.remove(o) } V3.ultX.abort(); K.release(); const n = RUNS; setTimeout(() => { if (n === RUNS) V3.ultX.abort() }, 750) };
 const guard = f => async (e, v0) => { RUNS++; const v = v0 || V3.VU.get(e.u), s = v && { p: v.root.position.clone(), s: v.root.scale.clone(), g: v.g.scale.clone(), r: v.g.rotation.clone() };
   try { return await f(e, v) } catch (err) { if (v && V3.VU.has(v.id)) { v.root.position.copy(s.p); v.root.scale.copy(s.s); v.g.scale.copy(s.g); v.g.rotation.copy(s.r); v.root.visible = true; v.g.visible = true; v.act = 0 } abortW(); throw err } };
+/* the Lord path look (ascskin-wyrm.js): hidden while the show builds up, materialized on the crowning flash, always back at the end */
+const beat = (e, v, k) => { try { V3.ascSkin?.[e.path]?.beat?.(e, v, k) } catch (err) { console.error(err) } };
+const shown = f => async (e, v) => { beat(e, v, 'pre'); try { return await f(e, v) } finally { beat(e, v, 'end') } };
 const body = v => { const s0 = v ? v.g.scale.clone() : null; return { set: (sx, sy) => v && v.g.scale.set(s0.x * sx, s0.y * sy, s0.z * sx), back: () => v && v.g.scale.copy(s0) } };
 
 /* ---------- textures (made once) ---------- */
@@ -48,7 +51,7 @@ const crest = (path, x, y, z, c, ms = 1300, s = 1.6) => { const g = new T.Group(
   return run(g, ms, t => { const k = out3(Math.min(1, t * 3)); g.position.set(x, y + 1.3 * k, z); m.scale.setScalar(s * (.4 + .6 * k)); h.scale.setScalar(s * 2.4 * k); const o = Math.min(1, (1 - t) * 3); m.material.opacity = o; h.material.opacity = .7 * o }) };
 const rise = async (e, v, P, { d = 15, ms = 2400, g = .82 } = {}) => { const at = e.at ?? e.from; if (v) v.act = 1; K.dim(P.dim, .62, 360); gradeTo(g, 500); if (!bot()) await look(at, d, 300); const [x, y, z] = xyz(at);
   floorEm(e.path, x, y, z, P.c, ms); sigil(x, y, z, P.c2, ms * .6, 3.6); K.pillar(x, y, z, P.c, 9, 700); sfx('ultrise', { g: 1.1 }); lightAt(P.c, x, y + 3, z); lightTo(8, 400); return [x, y, z] };
-const crown = async (e, v, P, [x, y, z], { big = 1 } = {}) => { const tall = v?.tall || 2.6; crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, 1.5 + .3 * big); K.shock(x, y, z, P.c, 2.6 * big, 600); K.rays(x, y + 1, z, P.c2, 4 + 2 * big, 600); flashKick(1.25 + .25 * big); K.flash(P.c, .25 * big, 360); sfx('ulthit', { at: e.at ?? e.from, g: .6, r: 1.2 });
+const crown = async (e, v, P, [x, y, z], { big = 1 } = {}) => { const tall = v?.tall || 2.6; beat(e, v, e.k === 'asc_top' ? 'top' : 'pick'); crest(e.path, x, y + tall, z, P.c, bot() ? 800 : 1300, 1.5 + .3 * big); K.shock(x, y, z, P.c, 2.6 * big, 600); K.rays(x, y + 1, z, P.c2, 4 + 2 * big, 600); flashKick(1.25 + .25 * big); K.flash(P.c, .25 * big, 360); sfx('ulthit', { at: e.at ?? e.from, g: .6, r: 1.2 });
   await hold(500); finish(500); K.release(); if (v) v.act = 0 };
 
 /* ---------- small pieces ---------- */
@@ -102,33 +105,33 @@ const pals = (e, at, r) => { const o = (G.U.find(u => u.id === e.u) || {}).o; re
 V3.ascFx = Object.assign(V3.ascFx || {}, {
   w_siege: {
     /* Worldburner: the floor cracks with lava around the Lord and a pillar of fire climbs her */
-    pick: guard(async (e, v) => { const P = W1, p = await rise(e, v, P, { d: 16 }), [x, y, z] = p, B = body(v);
+    pick: guard(shown(async (e, v) => { const P = W1, p = await rise(e, v, P, { d: 16 }), [x, y, z] = p, B = body(v);
       sfx('crumble', { at: e.at, r: .5, g: 1.1 }); K.quake(.4, 700); [e.at, ...(NB[e.at] || [])].forEach((k, i) => later(i * 60, () => scorch(k, P.c, 1800, 1.3)));
       column(x, y, z, P.c, .8, (v?.tall || 2.6) + 2, 1300, { spin: 4, o: .7 }); await K.tw(260, t => B.set(1 + .08 * t, 1 + .08 * t)); embers(x, y, z, P.c, 70, 1.8, 1400, 4); await hold(700);
-      await crown(e, v, P, p); B.back() }),
+      await crown(e, v, P, p); B.back() })),
     /* Caldera: the full hoard melts into a ring of lava under her */
-    top: guard(async (e, v) => { const P = W1, p = await rise(e, v, P, { d: 15, ms: 1700 }), [x, y, z] = p;
-      coins(x, y + 1, z, 18); await hold(300); ring(x, y + .1, z, GOLDC, 3, 700); scorch(e.at, P.c, 1500, 3.4); sfx('fire', { at: e.at, g: 1.2, r: .7 }); K.shock(x, y, z, P.c, 3.4, 700); await hold(400); await crown(e, v, P, p, { big: .8 }) }),
+    top: guard(shown(async (e, v) => { const P = W1, p = await rise(e, v, P, { d: 15, ms: 1700 }), [x, y, z] = p;
+      coins(x, y + 1, z, 18); await hold(300); ring(x, y + .1, z, GOLDC, 3, 700); scorch(e.at, P.c, 1500, 3.4); sfx('fire', { at: e.at, g: 1.2, r: .7 }); K.shock(x, y, z, P.c, 3.4, 700); await hold(400); await crown(e, v, P, p, { big: .8 }) })),
     /* Searing Advance: the breath, then towers in the zone glow white-hot and sag */
     ult: guard(async (e, v) => { const T2 = forts(e, e.to ?? e.from, 1); await breath(e, v, { c: W1.c, dim: W1.dim }); for (const b of T2) { const [a, h, c] = xyz(b.pos); K.pillar(a, h, c, '#fff2c0', 8, 700); K.burst(a, h + 1.2, c, W1.c, R ? 6 : 24, 1.6); sfx('crumble', { at: b.pos, g: .9 }) } if (T2.length) await hold(500) }),
   },
   w_assassin: {
     /* Red Talons: three red slashes rake the air around the Lord */
-    pick: guard(async (e, v) => { const P = W2, p = await rise(e, v, P, { d: 14, g: .74 }), [x, y, z] = p, tall = v?.tall || 2.6;
+    pick: guard(shown(async (e, v) => { const P = W2, p = await rise(e, v, P, { d: 14, g: .74 }), [x, y, z] = p, tall = v?.tall || 2.6;
       for (let i = 0; i < 3; i++) { K.slash(x, y + tall * .6, z, -.6 + i * .6, 2.4, true); sfx('swingbig', { at: e.at, r: .8 + i * .1, g: .9 }); await hold(170) }
-      for (let i = 0; i < (R ? 2 : 6); i++) later(i * 40, () => { const a = i / 6 * TAU; comet([x + Math.cos(a) * 3, y + 3, z + Math.sin(a) * 3], [x, y + tall * .5, z], i % 2 ? P.c : '#7a0806', 360, 1, .5) }); await hold(400); await crown(e, v, P, p) }),
+      for (let i = 0; i < (R ? 2 : 6); i++) later(i * 40, () => { const a = i / 6 * TAU; comet([x + Math.cos(a) * 3, y + 3, z + Math.sin(a) * 3], [x, y + tall * .5, z], i % 2 ? P.c : '#7a0806', 360, 1, .5) }); await hold(400); await crown(e, v, P, p) })),
     /* Blood Price: gold drips from the talons and the wounds close */
-    top: guard(async (e, v) => { const P = W2, p = await rise(e, v, P, { d: 14, ms: 1700, g: .72 }), [x, y, z] = p; coins(x, y + 1.6, z, 14); K.pillar(x, y, z, '#ff6a5a', 7, 800); embers(x, y, z, P.c, 40, 1.2, 1000, 3); await hold(500); await crown(e, v, P, p, { big: .8 }) }),
+    top: guard(shown(async (e, v) => { const P = W2, p = await rise(e, v, P, { d: 14, ms: 1700, g: .72 }), [x, y, z] = p; coins(x, y + 1.6, z, 14); K.pillar(x, y, z, '#ff6a5a', 7, 800); embers(x, y, z, P.c, 40, 1.2, 1000, 3); await hold(500); await crown(e, v, P, p, { big: .8 }) })),
     /* Divebomb: the same dive, narrower and redder, with a talon rake on the target */
     ult: guard(async (e, v) => { const tv = e.hits?.[0]; await breath(e, v, { c: W2.c, dim: W2.dim, dive: 1 }); if (tv) { const [a, h, b] = xyz(tv[1]); K.slash(a, h + 1, b, .7, 2.6, true); sfx('steel', { at: tv[1], g: .8 }) } }),
   },
   w_support: {
     /* Hoard Patriarch: gold rises from the floor into a crown over the Lord */
-    pick: guard(async (e, v) => { const P = W3, p = await rise(e, v, P, { d: 15 }), [x, y, z] = p, tall = v?.tall || 2.6;
-      await coins(x, y, z, 28, 1400); column(x, y, z, GOLDC, 1.2, tall + 1.5, 1200, { spin: 2.5, o: .5 }); ring(x, y + tall + .4, z, GOLDC, 1.2, 900); await hold(600); await crown(e, v, P, p) }),
+    pick: guard(shown(async (e, v) => { const P = W3, p = await rise(e, v, P, { d: 15 }), [x, y, z] = p, tall = v?.tall || 2.6;
+      await coins(x, y, z, 28, 1400); column(x, y, z, GOLDC, 1.2, tall + 1.5, 1200, { spin: 2.5, o: .5 }); ring(x, y + tall + .4, z, GOLDC, 1.2, 900); await hold(600); await crown(e, v, P, p) })),
     /* Golden Tribute: a gold ring spreads over the warriors near her */
-    top: guard(async (e, v) => { const P = W3, p = await rise(e, v, P, { d: 16, ms: 1700 }), [x, y, z] = p; K.shock(x, y, z, GOLDC, 3.6, 900); ring(x, y + .2, z, GOLDC, 3.4, 900);
-      for (const u of pals(e, e.at, 3)) { const [a, h, b] = xyz(u.pos); K.pillar(a, h, b, GOLDC, 5, 700); K.burst(a, h + 1, b, '#fff0b0', R ? 4 : 12, 1) } await hold(600); await crown(e, v, P, p, { big: .8 }) }),
+    top: guard(shown(async (e, v) => { const P = W3, p = await rise(e, v, P, { d: 16, ms: 1700 }), [x, y, z] = p; K.shock(x, y, z, GOLDC, 3.6, 900); ring(x, y + .2, z, GOLDC, 3.4, 900);
+      for (const u of pals(e, e.at, 3)) { const [a, h, b] = xyz(u.pos); K.pillar(a, h, b, GOLDC, 5, 700); K.burst(a, h + 1, b, '#fff0b0', R ? 4 : 12, 1) } await hold(600); await crown(e, v, P, p, { big: .8 }) })),
     /* Cinder Sanctuary: the breath turns gold at the edges, then heals the allies standing in it */
     ult: guard(async (e, v) => { await breath(e, v, { c: '#ff9a2a', dim: W3.dim }); for (const k of e.zone || []) { const u = G.U.find(w => w.pos === k && w.o === (G.U.find(l => l.id === e.u) || {}).o); if (u) { const [a, h, b] = xyz(k); K.pillar(a, h, b, GOLDC, 6, 700) } } }),
   },

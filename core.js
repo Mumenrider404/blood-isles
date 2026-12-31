@@ -533,22 +533,23 @@ function botStep() {
   for (const u of army(me).sort((a, b) => (a.k === 'lord') - (b.k === 'lord'))) {
     const cut = v => DEF(v) && dist(u.pos, v.pos) > KIND[v.k].r && !G.U.some(a => tanks(a, v, me)) ? 25 * S : 0;
     const T = targets(u).sort((a, b) => rank(a) + cut(a) - rank(b) - cut(b));
-    if (T.length) { attack(u, T[0]); return true }
+    const mend = !core.gone && (u.hp < u.mx * (u.k === 'lord' ? .5 : .4) || (u.mend && u.hp < u.mx * .8)) && dist(u.pos, core.pos) > 1 && !u.mv && canGo(u).length; /* hurt: walk home first, strike after if still in reach */
+    if (T.length && !mend) { attack(u, T[0]); return true }
     if (u.mv) continue; const go = canGo(u), rng = Math.max(1, ...weapons(u).map(w => w.r)), lord = u.k === 'lord', raid = foes.filter(f => !isB(f) && dist(f.pos, core.pos) <= 5);
     const goal = lord ? raid : foes.filter(f => f.k === 'b_core' || f.k === 'lord' || !isB(f));
     const all = lev && awake() && army(me).length > 4 && !lord ? [...goal, lev] : goal;
     const hold = lord && !raid.length && G.round < WAKE, farm = !lord && G.round < WAKE + 2 ? G.U.filter(isCreep) : [];
     const FD = (hold ? [{ pos: MID, k: 'zone' }] : all.length ? [...all, ...farm] : lord ? [core] : foes).map(f => [f, walk(f.pos, swim(u))]);
     /* towers and Nexus: what standing on k costs (a round shot, plus the tripwire if u walks in from outside) */
-    const low = !core.gone && u.hp < u.mx * (lord ? .45 : .35), tank = KIND[u.k].role === 'Tank' && u.hp > u.mx * .5, inR = (k, b) => dist(k, b.pos) <= KIND[b.k].r;
+    const low = !core.gone && (u.hp < u.mx * (lord ? .5 : .4) || (u.mend && u.hp < u.mx * .8)); if (low) u.mend = 1; else delete u.mend; /* hurt: go home to the fountain and stay until 80% life */ const tank = KIND[u.k].role === 'Tank' && u.hp > u.mx * .5, inR = (k, b) => dist(k, b.pos) <= KIND[b.k].r;
     const defs = G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== me && aim(b, u));
     const danger = k => defs.filter(b => inR(k, b)).reduce((s, b) => s + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * (inR(u.pos, b) ? 1 : 2), 0);
     const covered = k => defs.filter(b => inR(k, b)).every(b => G.U.some(a => a !== u && tanks(a, b, me)));
     const score = k => {
       let s = 0; const dg = danger(k);
       if (dg) { if (dg >= u.hp) s -= 60; else if (tank) s += 2; else s -= (covered(k) ? 1 : 4) + 10 * dg / u.hp }
-      if (low) { s -= dist(k, core.pos) * 1.5; if (dist(k, core.pos) === 1) s += 8 } const dn = Math.min(...FD.map(([f, D]) => (D.get(k) ?? 40) - (f.k === 'b_core' ? 1.5 : 0)));
-      if (!u.at && !peace() && foes.some(f => dist(k, f.pos) <= rng)) s += lord ? 6 : 12; s -= hold ? Math.max(0, dn - ZONE_R + 1) * 1.2 : lord && !raid.length ? Math.abs(dn - 2) * .7 : dn; if (rng > 1 && dn < 2) s -= 2;
+      if (low) { s -= dist(k, core.pos) * 4; if (dist(k, core.pos) === 1) s += 20 } const dn = Math.min(...FD.map(([f, D]) => (D.get(k) ?? 40) - (f.k === 'b_core' ? 1.5 : 0)));
+      if (!u.at && !peace() && foes.some(f => dist(k, f.pos) <= rng)) s += low ? 2 : lord ? 6 : 12; if (!low) s -= hold ? Math.max(0, dn - ZONE_R + 1) * 1.2 : lord && !raid.length ? Math.abs(dn - 2) * .7 : dn; if (rng > 1 && dn < 2) s -= 2;
       if (KIND[u.k].heal || KIND[u.k].ward || KIND[u.k].might || KIND[u.k].sight) s += .6 * Math.min(3, army(me).filter(a => a !== u && dist(a.pos, k) <= 2).length);
       if (G.chest.includes(k)) s += 5; if (hold && inZone(k)) s += 4; if (lev && awake() && !isFly(u) && dist(k, lev.pos) <= 2 + BOSS_WALK) s -= lord ? 7 : 1; return s + Math.random() * .5
     };

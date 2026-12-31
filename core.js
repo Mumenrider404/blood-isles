@@ -80,7 +80,7 @@ const KIND = {
 const GOODS = {
   die: { n: 'Cursed Die', cat: 'tools', p: 60, inv: 1, t: 'Throw one more die this turn. It adds to your roll: more walk, and every full 6 is one more ultimate. Units still attack once a turn. Up to 3 dice a turn and 15 a game' },
   bomb: { n: 'Powder Keg', cat: 'tools', p: 300, inv: 1, t: 'Throw 3 tiles. 9,000 damage in a blast. Four of them fell the toughest warrior. Hits your own side too, but never a Lord or Seraphine' },
-  potion: { n: 'Blood Potion', cat: 'tools', p: 150, inv: 1, t: 'Your Lord heals 6,000' },
+  potion: { n: 'Blood Potion', cat: 'tools', p: 120, inv: 1, t: 'Your Lord heals 6,000 (8,400 in mid game, 10,800 in late game)' },
   /* relics: dear, game-changing tools (Patch 3.2) */
   gate: { n: 'Blood Gate Scroll', cat: 'relics', p: 600, inv: 1, t: 'Your Lord steps through a blood gate to any free tile beside one of your buildings. Ends her walk for the turn, she can still attack. Once every 3 rounds' },
   raid: { n: 'Sky Raid', cat: 'relics', p: 500, inv: 1, t: 'Mark any tile on the map except a tower or Nexus. At the start of your next turn bombs fall on every enemy within 2 tiles: 6,000, stronger in mid and late game. Lords take half. Structures take nothing. Everyone sees the mark coming' },
@@ -434,7 +434,8 @@ function buy(k, pos) {
   else { p.inv[k] = (p.inv[k] || 0) + x.inv; if (k === 'feather' || k === 'dawn') (p.once || (p.once = {}))[k] = 1 }
   say(`${p.n} ${x.b ? 'built' : 'bought'} ${x.n}`); return true;
 }
-function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(15 * S, l.mx - l.hp); l.hp += h; ev('fx', { k: 'potion', at: l.pos, u: l.id }); ev('heal', { u: l.id, d: h }); return true }
+const potHeal = () => Math.round(15 * S * TIER.all.hp[phaseOf(G.round)]); /* grows with the phase like Lord life: 6,000 / 8,400 / 10,800 */
+function drink() { const p = cur(), l = lordOf(G.turn); if (!p.inv.potion || l.hp >= l.mx) return false; p.inv.potion--; const h = Math.min(potHeal(), l.mx - l.hp); l.hp += h; ev('fx', { k: 'potion', at: l.pos, u: l.id }); ev('heal', { u: l.id, d: h }); return true }
 const bombSpots = () => { const l = lordOf(G.turn); return cur().inv.bomb && G.U.includes(l) && (l.at || 0) < HITS && !peace() && G.roll ? G.t.map((x, k) => k).filter(k => k !== l.pos && G.t[k] !== VOID && dist(k, l.pos) <= 3) : [] };
 /* relics */
 const gateSpots = () => { const p = cur(), l = lordOf(G.turn); if (!p.inv.gate || !l || !G.U.includes(l) || !G.roll || (p.gateR || 0) > G.round) return []; const S2 = new Set(); for (const b of mine(G.turn).filter(isB)) for (const k of NB[b.pos]) if (G.t[k] === LAND && !at(k)) S2.add(k); return [...S2] };
@@ -491,7 +492,7 @@ const walk = (from, fly) => { const D = new Map([[from, 0]]); let q = [from]; fo
 function botStep() {
   const me = G.turn, p = cur(), l = lordOf(me), core = built(me, 'b_core')[0] || { pos: p.home ?? l?.pos, gone: 1 }; if (!l || !G.U.includes(l)) return false;
   if (!G.roll) return roll(); if (G.round > 1 && !moreWhy() && !army(me).some(u => u.mv && u.mv < 90) && (G.roll < 4 || G.roll % 6 >= 3)) return reroll();
-  if (l.hp <= l.mx - 17 * S && drink()) return true;
+  if (l.hp <= l.mx - potHeal() - 2 * S && drink()) return true;
   if (p.inv.gate && !core.gone && l.hp < l.mx * .45 && dist(l.pos, core.pos) > 5) { const k = gateSpots().filter(k => dist(k, core.pos) === 1)[0]; if (k !== undefined && gate(k)) return true } /* run home to the fountain */
   if (p.inv.raid && raidSpots().length) { const val = k => G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u) && dist(u.pos, k) <= RAID_R).reduce((v, u) => v + (u.k === 'lord' ? 900 : (KIND[u.k]?.p || 100) + 150), 0), C2 = G.U.filter(u => u.o >= 0 && u.o !== me && !isB(u)).map(u => u.pos).filter(k => raidSpots().includes(k)), bk = C2.sort((a, b) => val(b) - val(a))[0]; if (bk !== undefined && val(bk) >= 1100 && raid(bk)) return true }
   if (p.inv.dawn && G.roll && ultLeft() <= 0 && ultSpots(l).length && dawn()) return true;

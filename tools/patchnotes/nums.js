@@ -57,7 +57,7 @@ for (const p of PH) {
 }
 /* potion: heal on an almost-dead Lord */
 let potionHeal = null;
-{ setup('human', 0); const l = lordOf(0); l.hp = 1; G.P[0].inv.potion = 1; EV = []; drink(); const e = EV.find(e => e.t === 'heal'); potionHeal = e ? e.d : null }
+let potionHeals = []; for (const r of [3, 10, 17]) { setup('human', 0); G.round = r; const l = lordOf(0); l.hp = 1; G.P[0].inv.potion = 1; EV = []; drink(); const e = EV.find(e => e.t === 'heal'); potionHeals.push(e ? e.d : null) } potionHeal = potionHeals[0];
 
 /* ---------- constants and tables ---------- */
 const towers = Object.fromEntries(Object.keys(KIND).filter(k => KIND[k].tower).map(k => [k, { hp: KIND[k].hp, d: KIND[k].d, r: KIND[k].r, rc: KIND[k].rc, n: KIND[k].n }]));
@@ -71,7 +71,7 @@ const out = {
   TIER: V32 ? TIER : null,
   lord: { hp: KIND.lord.hp, d: KIND.lord.d, arm: KIND.lord.arm },
   nexus: { hp: KIND.b_core.hp, d: KIND.b_core.d, r: KIND.b_core.r || null },
-  towers, potion: { p: GOODS.potion.p, heal: potionHeal },
+  towers, potion: { p: GOODS.potion.p, heal: potionHeal, heals: potionHeals },
   /* per phase (index 0 early, 1 mid, 2 late) */
   towerD: PH.map(p => rnd(KIND.b_tw_h.d * tf('b_tw_h', 'tw', p))),
   nexusD: PH.map(p => rnd(KIND.b_core.d * tf('b_core', 'tw', p))),

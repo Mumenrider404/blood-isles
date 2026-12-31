@@ -34,7 +34,7 @@ const lit = {
   dinoArmor: grab(armor, /rcOf\(u\) === 'dino'[^?]*\? (\d+) :/, 'dino armor'),
   wingDodge: typeof WING_DODGE !== 'undefined' ? WING_DODGE : null,
   fairyDodge: grab(hurt, /rcOf\(v\) === 'fairy'[^;]*Math\.random\(\) < ([\d.]+)\)/, 'fairy dodge'),
-  potionHeal: grab(drink, /Math\.min\(([\d.]+ \* S), l\.mx - l\.hp\)/, 'potion'),
+  potionHeal: grab(potHeal, /Math\.round\(([\d.]+ \* S) \* TIER\.all\.hp/, 'potion'),
   wellLord: grab(shrines, /x\.well\) \{[^}]*Math\.min\(([\d.]+ \* S), l\.mx/, 'well lord'),
   wellUnit: grab(shrines, /dist\(u\.pos, b\.pos\) <= x\.well && u\.hp < u\.mx\) \{ const h = Math\.min\(([\d.]+ \* S)/, 'well unit'),
   reefWave: grab(shrines, /hurt\(u, ([\d.]+ \* S), me, 1\)/, 'reef'),

@@ -109,17 +109,19 @@ const crown = async (e, v, p, [x, y, z], big = 1) => { const tall = v?.tall || 2
 const lordBar = async (x, y, z, tall, c, ms = 1100) => { const g = live(mkBar(1.4)), th = [0, 1, 2, 3].map(() => live(new T.Mesh(THREAD, threadM(c, .9)))), top = y + tall + 1.4;
   await K.tw(ms, t => { const k = out3(Math.min(1, t * 2.5)), f = seg(t, .75, 1); g.position.set(x, top + (1 - k) * 2, z); g.rotation.y = t * 2; const E = barEnds(g, 1.4); th.forEach((m, i) => { aim3(m, E[i], [x + (i - 1.5) * .18, y + tall * .7, z + .1], k); m.material.opacity = .9 * (1 - f) }); g.traverse(q => { if (q.material) q.material.opacity = 1 - f }) });
   th.forEach(free); free(g); mat().wood.opacity = mat().brass.opacity = 1 };
-const pick = key => guard(async (e, v) => { const p = P[key], at = xyz(e.at ?? e.from), tall = v?.tall || 2.4, b0 = body(v); const pos = await rise(e, v, p);
+/* the path look (ascskin-puppet.js): hidden at the start of a show, built and materialized on its flash */
+const beat = (e, v, k) => { try { V3.ascSkin?.[e.path]?.beat?.(e, v, k) } catch (err) { console.error(err) } };
+const pick = key => guard(async (e, v) => { beat(e, v, 'pre'); try { const p = P[key], at = xyz(e.at ?? e.from), tall = v?.tall || 2.4, b0 = body(v); const pos = await rise(e, v, p);
   embers(at[0], at[1], at[2], p.c, 70, 1.4, 1600, 3); const lb = lordBar(at[0], at[1], at[2], tall, p.c, bot() ? 900 : 1500);
   await K.tw(700, t => b0.set(1 - .05 * Math.sin(t * Math.PI), 1 + .08 * Math.sin(t * Math.PI))); b0.back();
   if (key === 'p_marshal') { for (let i = 0; i < 3; i++) later(i * 160, () => { K.shock(at[0], at[1], at[2], p.c2, 1.6 + i * .7, 420); sfx('steel', { at: e.at, r: .5 + i * .1, g: .6 }) }); K.debris(at[0], at[1], at[2], 8, '#5a4a3a', 4) }
   if (key === 'p_razor') { for (let i = 0; i < 2; i++) later(i * 200, () => { K.slash(at[0], at[1] + 1.2, at[2], i * 1.2, 1, true); sfx('swing', { at: e.at, r: 1.2, g: .7 }) }) }
   if (key === 'p_loom') { for (let i = 0; i < 12; i++) later(i * 40, () => { const a = i / 12 * TAU; K.burst(at[0] + Math.cos(a) * 1.3, at[1] + .4, at[2] + Math.sin(a) * 1.3, p.c2, R ? 1 : 3, .4) }); sfx('coin', { at: e.at, r: .9, g: .8 }) }
-  await lb; await crown(e, v, p, pos, 1) });
-const top = key => guard(async (e, v) => { const p = P[key], at = xyz(e.at ?? e.from), tall = v?.tall || 2.4; if (v) v.act = 1; K.dim(p.dim, .55, 300); gradeTo(.85, 400); if (!bot()) await look(e.at, 14, 280);
+  await lb; beat(e, v, 'pick'); await crown(e, v, p, pos, 1) } finally { beat(e, v, 'end') } });
+const top = key => guard(async (e, v) => { beat(e, v, 'pre'); try { const p = P[key], at = xyz(e.at ?? e.from), tall = v?.tall || 2.4; if (v) v.act = 1; K.dim(p.dim, .55, 300); gradeTo(.85, 400); if (!bot()) await look(e.at, 14, 280);
   floorEm(key, at[0], at[1], at[2], p.c, 1700, 3); sfx('gong', { at: e.at, r: .8, g: .7 }); const lb = lordBar(at[0], at[1], at[2], tall, p.c2, bot() ? 700 : 1100);
   for (let i = 0; i < 3; i++) later(i * 140, () => K.shock(at[0], at[1], at[2], i % 2 ? p.c2 : p.c, 2 + i, 520)); K.rays(at[0], at[1] + 1, at[2], p.c, 7, 700);
-  await lb; await crown(e, v, p, at, 1.3) });
+  await lb; beat(e, v, 'top'); await crown(e, v, p, at, 1.3) } finally { beat(e, v, 'end') } });
 
 /* path ults: the Theater with the path's own beat */
 const isTower = id => { const u = G.U.find(q => q.id === id); return !!u && !!KIND[u.k]?.tower };

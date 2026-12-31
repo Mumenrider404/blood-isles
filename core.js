@@ -641,7 +641,7 @@ function eWalk(u, n) { if (!G || u.o < 0) return n; if (u.eroot) return 0; let s
   return s && n > 0 ? Math.max(1, m - s) : m }
 /* a root sticks on warriors and Lords. Bramble Snare cannot root the same unit again until its owner's turn one round after the last root */
 const eImmune = v => !!v.erx && (G.round < v.erx.r || (G.round === v.erx.r && G.turn < v.erx.t));
-function eRoot(v, snare) { if (!v || !G.U.includes(v) || isB(v) || v.o < 0 || v.wing > 0 || (snare && eImmune(v))) return false; v.ert = 1; ev('stun', { u: v.id, s: 'Rooted' }); return true }
+function eRoot(v, snare) { if (!v || !G.U.includes(v) || isB(v) || v.o < 0 || v.wing > 0 || (snare && eImmune(v))) return false; v.ert = 1; ev('stun', { u: v.id, s: 'Snared' }); return true }
 /* the dome hides its owner's units: an enemy outside it cannot strike them from more than 2 tiles */
 const eVeil = (u, v) => !!G.edome?.length && !isB(v) && dist(u.pos, v.pos) > 2 && G.edome.some(d => d.o === v.o && d.o !== u.o && dist(v.pos, d.k) <= d.r && dist(u.pos, d.k) > d.r);
 /* Rootcrusher: towers in the dome cannot trip on walkers while it holds */

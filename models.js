@@ -267,6 +267,94 @@ Object.assign(BODY, {
   b_tw_y: tw2(YV, c => [[['k', [.42, .55, 8], '#1e1826', [0, 1.62, 0]], ...ring(6, a => ['k', [.025, .3, 4], YT, [Math.cos(a) * .36, 1.48, Math.sin(a) * .36], [Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2]]),
     ...ring(5, a => ['c', [.015, .02, .9, 4], '#22281a', [Math.cos(a) * .3, .75, Math.sin(a) * .3], [Math.sin(a) * .1, 0, .15 * Math.cos(a * 3)]]), ...ring(5, (a, i) => ['k', [.02, .1, 4], YT, [Math.cos(a + .3) * .33, .55 + i * .15, Math.sin(a + .3) * .33], [Math.sin(a + .3) * 1.3, 0, -Math.cos(a + .3) * 1.3]]), ...tatter(c, 0, 1.16, .33, .2, .35)], [['k', [.03, .14, 4], YV, [0, 1.95, 0]], ...ring(3, a => ['s', [.025, 0], YE, [Math.cos(a) * .3, 1.55, Math.sin(a) * .3]])]]),
 });
+/* === RACE: puppet === */
+/* the Threadbound: cracked ivory porcelain, crimson silk thread (glowing), black-violet theatre velvet, dull brass joints, black wood.
+   c is the owner's colour, worn as a sash or ribbon. Ball joints show at every limb; each doll hangs from a control bar */
+const PP = '#ede8df', PP2 = '#cfc6b8', PRD = '#d91e36', PVL = '#291528', PVL2 = '#3a1f38', PBR = '#6e5a3a', PWD = '#141115', PCK = '#5a4e46';
+/* a thin cylinder from a to b: the strings, needles and limbs */
+const strand = (a, b, col, w = .008, n = 4) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d) || 1e-3; return ['c', [w, w, L, n], col, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [0, Math.atan2(d[2] / L, -d[0] / L), Math.acos(d[1] / L)]] };
+const limb = (a, b, col, w) => strand(a, b, col, w, 7);
+/* a porcelain doll head: tilted, painted crimson lips, crack lines, hollow eyes (glowing pupils go in the lit list) */
+const dollHead = (x, y, z, r, tilt = .22) => [['s', [r, 2], PP, [x, y, z], [0, 0, tilt], [.92, 1.05, .95]], ['b', [r * .5, r * .07, r * .05], PRD, [x + Math.sin(-tilt) * r * .3, y - r * .45, z + r * .9], [0, 0, tilt]],
+  ...sym(d => [['s', [r * .22, 1], PWD, [x + d * r * .36 - Math.sin(tilt) * r * .1, y + r * .1 + d * Math.sin(tilt) * r * .3, z + r * .82], [0, 0, 0], [1, .75, .4]]]),
+  ['b', [r * .03, r * .7, r * .02], PCK, [x + r * .3, y + r * .35, z + r * .86], [0, 0, .5]], ['b', [r * .02, r * .4, r * .02], PCK, [x + r * .42, y + r * .1, z + r * .8], [0, 0, -.4]]];
+const dollEyes = (x, y, z, r, tilt = .22) => sym(d => [['s', [r * .08, 0], '#ff2a3a', [x + d * r * .36 - Math.sin(tilt) * r * .1, y + r * .1 + d * Math.sin(tilt) * r * .3, z + r * .9]]]);
+const joint = (p, r = .05) => ['s', [r, 1], PBR, p];
+/* the cross-shaped control bar that floats over a doll, with strings to the given points */
+const cbar = (y, w, pts, z = 0) => ({ solid: [['b', [w, .045, .045], PWD, [0, y, z]], ['b', [.045, .045, w * .7], PWD, [0, y, z]], ...[[-w / 2, 0], [w / 2, 0], [0, -w * .35], [0, w * .35]].map(([x, q]) => ['s', [.03, 0], PBR, [x, y, z + q]])],
+  lit: pts.map((p, i) => strand([[-w / 2, y, z], [w / 2, y, z], [0, y, z - w * .35], [0, y, z + w * .35]][i % 4], p, PRD, .007)) });
+Object.assign(BODY, {
+  plord: c => { const L = [-.62, 2.12, .1], R = [.6, 2.2, .1], bar = cbar(2.78, 1.05, [L, R, [0, 1.6, -.2], [.05, 2.05, .12]]);
+    return [[
+      ['k', [.46, 1.25, 14], PVL, [0, .62, 0]], ['k', [.5, .5, 14], PVL2, [0, .25, -.02], [0, .4, 0]], ['t', [.44, .035], PRD, [0, .05, 0], [1.57, 0, 0]], ...ring(9, a => ['b', [.05, .5, .02], PVL2, [Math.cos(a) * .36, .3, Math.sin(a) * .36], [Math.sin(a) * .2, -a, 0]]),
+      ['c', [.17, .22, .52, 10], PVL2, [0, 1.38, 0]], ['c', [.23, .23, .05, 10], c, [0, 1.16, 0]], ...[0, 1, 2].map(i => ['s', [.022, 0], PBR, [0, 1.25 + i * .12, .2]]),
+      ...ring(12, a => ['k', [.055, .16, 4], PP, [Math.cos(a) * .2, 1.66, Math.sin(a) * .2], [Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1]]), ['c', [.07, .08, .1, 8], PP2, [0, 1.72, 0]],
+      ...dollHead(.03, 1.9, .02, .16), ['c', [.105, .115, .3, 10], PWD, [.07, 2.17, 0], [0, 0, .22]], ['c', [.21, .21, .02, 14], PWD, [.03, 2.03, 0], [0, 0, .22]], ['c', [.11, .118, .045, 10], PRD, [.055, 2.07, 0], [0, 0, .22]],
+      ...sym(d => { const sh = [d * .27, 1.55, 0], el = [d * .48, 1.8, .06], hd = d < 0 ? L : R; return [joint(sh, .07), limb(sh, el, PP, .045), joint(el, .05), limb(el, hd, PP, .038), ['s', [.05, 1], PP2, hd], ...[0, 1, 2].map(i => strand(hd, [hd[0] + d * (.05 + i * .03), hd[1] + .1, hd[2] + .03 - i * .03], PP2, .012))] }),
+      ['b', [.06, 1.1, .5], PVL, [-.18, 1.0, -.26], [.12, 0, .06]], ['b', [.06, 1.1, .5], PVL, [.18, 1.0, -.26], [.12, 0, -.06]], ...tatter(c, 0, 1.45, -.27, .46, .9, .12),
+      ...bar.solid],
+      [...dollEyes(.03, 1.9, .02, .16), ...bar.lit, ['s', [.045, 1], '#ff4a5a', L], ['s', [.045, 1], '#ff4a5a', R]]] },
+  p_tank: c => { const bar = cbar(2.05, .8, [[-.5, 1.1, .1], [.5, 1.1, .1], [0, 1.5, 0], [0, 1.2, .3]]);
+    return [[
+      ...sym(d => [['c', [.12, .14, .46, 8], PWD, [d * .2, .25, 0]], joint([d * .2, .5, 0], .1), ['b', [.22, .1, .3], PWD, [d * .2, .05, .05]]]),
+      ['s', [.42, 1], '#2a2630', [0, .92, 0], [0, 0, 0], [1.1, 1, .9]], ['c', [.44, .4, .12, 10], PBR, [0, .62, 0]], ...[-.15, .05, .25].map(y => ['t', [.4 - Math.abs(y) * .2, .03], PBR, [0, .92 + y, 0], [1.57, 0, 0], [1.08, 1, .86]]),
+      ...[[-.2, 1.0], [.2, 1.0], [0, .78]].map(([x, y]) => ['s', [.04, 0], PBR, [x, y, .38]]), ['b', [.3, .26, .06], c, [0, .95, .38]],
+      ...sym(d => [joint([d * .5, 1.18, 0], .13), limb([d * .5, 1.18, 0], [d * .62, .78, .08], '#2a2630', .1), joint([d * .62, .78, .08], .09), limb([d * .62, .78, .08], [d * .6, .45, .16], '#2a2630', .09), ['b', [.24, .24, .24], PWD, [d * .6, .36, .18], [0, .3 * d, 0]], ...[0, 1, 2].map(i => ['b', [.05, .05, .1], PBR, [d * (.53 + i * .07), .44, .3]])]),
+      ['c', [.12, .14, .12, 8], PBR, [0, 1.32, 0]], ...dollHead(0, 1.52, .04, .2, -.12), ['c', [.21, .21, .08, 10], PWD, [0, 1.68, 0]], ...[-.12, 0, .12].map(x => ['k', [.03, .14, 4], PBR, [x, 1.77, 0]]),
+      ...bar.solid],
+      [...dollEyes(0, 1.52, .04, .2, -.12), ...bar.lit, ['s', [.07, 1], '#ff3a2a', [0, .92, .4]]]] },
+  p_jung: c => [[
+      ...sym(d => [limb([d * .07, 0, 0], [d * .08, .3, 0], PP, .03), joint([d * .08, .3, 0], .035), ['b', [.07, .04, .12], PWD, [d * .07, .02, .03]]]),
+      ['k', [.2, .3, 10], PVL2, [0, .42, 0], [3.14, 0, 0]], ['s', [.12, 1], PP, [0, .62, 0], [0, 0, 0], [1, 1.1, .9]], ['t', [.12, .02], c, [0, .53, 0], [1.57, 0, 0]],
+      ...dollHead(0, .86, .02, .11, .35), ...sym(d => [['k', [.06, .1, 6], PRD, [d * .07, .99, 0], [0, 0, -d * .6]]]),
+      ['c', [.02, .02, .12, 6], PBR, [0, .64, -.16], [1.57, 0, 0]], ...sym(d => [['t', [.05, .015], PBR, [d * .05, .64, -.24], [0, 1.57, 0]]]),
+      ...sym(d => [joint([d * .14, .7, 0], .035), limb([d * .14, .7, 0], [d * .22, .6, .12], PP, .025), ['t', [.035, .01], '#8a8a92', [d * .23, .6, .14], [1.57, 0, 0]], ['k', [.025, .34, 3], '#b8bcc4', [d * .24, .6, .33], [1.57, 0, 0], [1, 1, .3]], ['k', [.025, .3, 3], '#9aa0aa', [d * .2, .62, .32], [1.4, 0, d * .2], [1, 1, .3]]])],
+    [...dollEyes(0, .86, .02, .11, .35), strand([0, 1.3, 0], [0, .98, 0], PRD, .006), strand([0, 1.3, 0], [.14, .7, 0], PRD, .005), strand([0, 1.3, 0], [-.14, .7, 0], PRD, .005)]],
+  p_mid: c => { const bar = cbar(2.05, .6, [[-.3, 1.15, .15], [.3, 1.2, .15], [0, 1.55, -.1]]);
+    return [[
+      ['k', [.3, .95, 12], PVL, [0, .48, 0]], ['k', [.34, .3, 12], PVL2, [0, .16, 0]], ...ring(7, a => ['k', [.04, .22, 3], PVL2, [Math.cos(a) * .3, .06, Math.sin(a) * .3], [3.14, 0, 0]]),
+      ['c', [.13, .16, .36, 8], PVL2, [0, 1.06, 0]], ['t', [.15, .025], c, [0, .9, 0], [1.57, 0, 0]], ...ring(8, a => ['k', [.04, .1, 4], PP2, [Math.cos(a) * .14, 1.26, Math.sin(a) * .14], [Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1]]),
+      ...dollHead(0, 1.42, .02, .13, -.25), ['k', [.2, .42, 9], PVL, [-.03, 1.7, -.02], [-.25, 0, .3]], ['c', [.24, .24, .02, 12], PVL, [0, 1.5, 0], [0, 0, -.1]], ['s', [.03, 0], PRD, [-.12, 1.88, -.1]],
+      ...sym(d => [joint([d * .17, 1.2, 0], .04), limb([d * .17, 1.2, 0], [d * .3, 1.0, .12], PP, .03)]),
+      ['c', [.016, .02, 1.5, 5], PWD, [.32, .8, .14]], ['c', [.06, .06, .14, 8], PBR, [.32, 1.6, .14]], ['t', [.07, .02], PRD, [.32, 1.6, .14], [1.57, 0, 0]], ['k', [.02, .3, 4], '#c8ccd4', [.32, 1.82, .14]],
+      ...ring(5, (a, i) => ['k', [.008, .32, 3], '#c8ccd4', [-.32 + Math.cos(a) * .05, 1.0 + i * .03, .14 + Math.sin(a) * .05], [.3 * Math.cos(a), 0, .3 * Math.sin(a)]]), ['s', [.05, 1], PP2, [-.3, 1.0, .12]],
+      ...bar.solid],
+      [...dollEyes(0, 1.42, .02, .13, -.25), ...bar.lit, strand([.32, 1.6, .14], [-.3, 1.02, .14], PRD, .006), strand([.32, 1.6, .2], [.1, 1.2, .5], PRD, .005), ['s', [.03, 0], '#ff4a5a', [.32, 1.98, .14]]]] },
+  p_carry: c => { const bar = cbar(2.15, .7, [[-.4, 1.55, .05], [.42, 1.5, .1], [0, 1.6, -.1], [.04, .25, .06]]);
+    return [[
+      limb([.03, .02, .03], [.03, .5, 0], PP, .028), ['k', [.03, .06, 6], PP, [.03, .02, .03], [3.14, 0, 0]], limb([-.04, .52, 0], [-.22, .62, -.12], PP, .028), limb([-.22, .62, -.12], [-.06, .42, -.2], PP, .024), joint([-.22, .62, -.12], .03),
+      ['c', [.42, .05, .06, 18], PP2, [0, .64, 0]], ['c', [.36, .1, .07, 18], PRD, [0, .69, 0]], ['c', [.3, .1, .05, 18], c, [0, .73, 0]],
+      ['c', [.07, .1, .34, 8], PP, [0, .92, 0]], ['c', [.11, .08, .08, 8], PRD, [0, 1.05, 0]], joint([0, 1.13, 0], .04),
+      ...dollHead(0, 1.27, .02, .12, .3), ['t', [.08, .02], PRD, [.03, 1.38, -.02], [1.2, 0, .3]], ['s', [.06, 1], PWD, [.06, 1.38, -.08]],
+      ...sym(d => [joint([d * .12, 1.06, 0], .035)]), limb([-.12, 1.06, 0], [-.3, 1.3, .03], PP, .022), limb([-.3, 1.3, .03], [-.4, 1.55, .05], PP, .02),
+      limb([.12, 1.06, 0], [.3, 1.18, .08], PP, .022), limb([.3, 1.18, .08], [.42, 1.32, .1], PP, .02),
+      ...[-.5, -.25, 0, .25, .5].map(a => ['k', [.008, .34, 3], '#d0d4dc', [.42 + Math.sin(a) * .14, 1.32 + Math.cos(a) * .14, .12], [0, 0, -a]]), ['c', [.02, .02, .03, 6], PBR, [.42, 1.32, .12]],
+      ...bar.solid],
+      [...dollEyes(0, 1.27, .02, .12, .3), ...bar.lit, ...[-.5, 0, .5].map(a => ['s', [.012, 0], '#ff4a5a', [.42 + Math.sin(a) * .3, 1.32 + Math.cos(a) * .3, .12]])]] },
+  p_sup: c => [[
+      ['k', [.3, .8, 10], PVL, [0, .4, -.04]], ['s', [.24, 1], PVL2, [0, .86, -.08], [.5, 0, 0], [1, .9, 1.1]], ['k', [.2, .3, 8], PVL, [0, 1.08, .02], [.4, 0, 0]],
+      ['s', [.11, 2], PP, [0, 1.04, .14], [.35, 0, .2], [.9, 1.05, .9]], ['b', [.12, .03, .02], PCK, [.02, 1.0, .25], [0, 0, .3]], ...sym(d => [['s', [.025, 1], PWD, [d * .04 + .01, 1.07, .24], [0, 0, 0], [1, .7, .4]]]),
+      ['b', [.2, .03, .2], c, [0, .62, .14], [.2, 0, 0]], ...tatter(c, 0, .62, .25, .22, .25, .1),
+      ...sym(d => [limb([d * .2, .86, .04], [d * .34, .9, .26], PVL2, .04), ['s', [.04, 1], PP2, [d * .35, .92, .28]], ['b', [.32, .03, .03], PWD, [d * .38, 1.12, .3], [0, d * .5, 0]], ['b', [.03, .03, .2], PWD, [d * .38, 1.12, .3], [0, d * .5, 0]], strand([d * .35, .92, .28], [d * .38, 1.12, .3], PWD, .01)]),
+      ...sym(d => [joint([d * .5, .3, .4], .03), ['s', [.06, 1], PP, [d * .5, .42, .4]], ['c', [.05, .07, .16, 6], c, [d * .5, .28, .4]]])],
+    [...sym(d => [['s', [.012, 0], '#ff2a3a', [d * .04 + .01, 1.07, .25]], strand([d * .25, 1.12, .3], [d * .5, .48, .4], PRD, .005), strand([d * .52, 1.12, .3], [d * .52, .45, .4], PRD, .005), strand([d * .38, 1.12, .18], [d * .48, .32, .4], PRD, .005)])]],
+  b_stage: c => [[
+      ['b', [1.1, .2, .8], PWD, [0, .1, 0]], ['b', [1.12, .03, .82], PBR, [0, .21, 0]], ['b', [1.0, .02, .7], '#3a2a1e', [0, .22, 0]],
+      ...sym(d => [['b', [.1, 1.1, .1], PWD, [d * .5, .75, .3]], ['k', [.06, .14, 4], PBR, [d * .5, 1.37, .3]], ['b', [.24, .86, .04], PRD, [d * .36, .76, .28], [0, 0, d * .04]], ['b', [.12, .8, .04], '#a01428', [d * .28, .74, .27], [0, 0, d * .12]], ['t', [.05, .015], PBR, [d * .3, .48, .3], [1.57, 0, 0]]]),
+      ['b', [1.12, .16, .1], PWD, [0, 1.36, .3]], ['b', [.9, .12, .05], PRD, [0, 1.22, .3]], ...tatter(c, 0, 1.17, .33, .8, .14),
+      ['b', [.96, .9, .04], PVL, [0, .68, -.36]], ...ring(5, (a, i) => ['b', [.03, .9, .045], PVL2, [-.36 + i * .18, .68, -.35]]),
+      ['s', [.16, 2], PP, [0, 1.58, .3], [0, 0, 0], [1, 1.1, .4]], ...sym(d => [['s', [.035, 1], PWD, [d * .06, 1.62, .36], [0, 0, 0], [1, .7, .5]]]), ['t', [.05, .015, 3.14], PWD, [0, 1.52, .36], [0, 0, 3.14]], ['b', [.015, .14, .01], PCK, [.08, 1.66, .37], [0, 0, .5]],
+      ['b', [.5, .03, .03], PWD, [0, 1.2, 0]], ['b', [.03, .03, .3], PWD, [0, 1.2, 0]], ['s', [.06, 1], PP, [.0, .62, .05]], limb([0, .58, .05], [0, .4, .05], PVL2, .04), ...sym(d => [limb([d * .03, .4, .05], [d * .06, .24, .05], PP, .015), limb([d * .05, .56, .05], [d * .14, .66, .05], PP, .015)])],
+    [...sym(d => [['s', [.012, 0], '#ff2a3a', [d * .06, 1.62, .38]], strand([d * .25, 1.2, 0], [d * .14, .66, .05], PRD, .005)]), strand([0, 1.2, 0], [0, .66, .05], PRD, .005), ...[-.4, -.2, 0, .2, .4].map(x => ['s', [.025, 0], '#ffb060', [x, .24, .36]])]],
+});
+Object.assign(BODY, {
+  b_tw_p: tw2('#ff2a3a', c => [[['c', [.36, .4, .16, 10], PWD, [0, 1.52, 0]], ['c', [.26, .26, .04, 16], PP, [0, 1.84, .2], [1.57, 0, 0]], ['t', [.26, .025], PBR, [0, 1.84, .2], [0, 0, 0]], ['c', [.2, .26, .4, 10], PWD, [0, 1.8, 0]], ['k', [.3, .34, 8], PVL, [0, 2.17, 0]], ['s', [.04, 1], PBR, [0, 2.36, 0]],
+      ...[0, 1].map(i => ['b', [.012, .16 - i * .05, .01], PWD, [0, 1.84 + .06 - i * .02, .23], [0, 0, i * 2.2]]),
+      strand([0, 1.6, .26], [.12, 1.12, .3], PBR, .012), ['s', [.07, 1], PBR, [.12, 1.1, .3]], ['k', [.015, .3, 4], '#c8ccd4', [.13, .9, .3], [3.14, 0, 0]],
+      ...sym(d => [['s', [.09, 2], PP, [d * .3, 1.5, .1], [0, d * .5, 0], [1, 1.1, .4]], ['s', [.02, 1], PWD, [d * .3 + d * -.02, 1.53, .14]]]), ...tatter(c, 0, 1.44, .36, .26, .3)],
+    [['s', [.03, 0], '#ff2a3a', [0, 1.84, .24]], ...sym(d => [['s', [.012, 0], '#ff2a3a', [d * .29, 1.53, .15]]]), ['s', [.018, 0], '#ff4a5a', [.13, .74, .3]]]]),
+});
+/* === END RACE: puppet === */
 const raw = (b, A) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return new A(u.buffer) }, geoC = {};
 const load = k => geoC[k] ??= (() => { const d = MESH[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(raw(d.p, Int16Array), x => x / d.s), 3)); g.setAttribute('normal', new T.BufferAttribute(raw(d.n, Int8Array), 3, true)); g.setAttribute('color', new T.BufferAttribute(Float32Array.from(raw(d.c, Uint8Array), x => (x / 255) ** 2 * 2.2), 3)); g.setAttribute('aM', new T.BufferAttribute(raw(d.m, Uint8Array), 3, true)); g.setIndex(new T.BufferAttribute(raw(d.i, d.w === 2 ? Uint16Array : Uint32Array), 1)); if (HATLESS[k]) unhat(g); return g })();
 /* only the mage Lord keeps the pointed hat. For the others drop every loose piece of mesh that floats above the brow on the head's axis: the hat cone, brim and band.
@@ -294,7 +382,7 @@ const hc = document.createElement('canvas'); hc.width = hc.height = 64; { const 
 const cache = {};
 M.make = (k, o = 0, u) => {
   const g = new T.Group();
-  if (k === 'lord' && u?.rc) k = SKIN[u.rc]; k = { m_tank: 'golem', d_tank: 'baron', d_jung: 'hound', c_hound: 'hound', c_golem: 'golem' }[k] || k; const hold = false; if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfy](lord|_)/.test(k), tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
+  if (k === 'lord' && u?.rc) k = SKIN[u.rc]; k = { m_tank: 'golem', d_tank: 'baron', d_jung: 'hound', c_hound: 'hound', c_golem: 'golem' }[k] || k; const hold = false; if (!MESH[k] && !MESH['w_' + k] && !MESH['a_' + k]) { const bk = /^b_/.test(k) || /^[zfy](lord|_)/.test(k) || /^p(lord|_)/.test(k) /* RACE puppet */, tc = bk ? PCOL[o] || '#888888' : 0, [a, b] = cache[bk ? k + o : k] ??= BODY[k](tc).map((p, i) => p.length ? M.bake(p, i) : null), m = new T.Mesh(a, M.mat); m.castShadow = m.receiveShadow = true; g.add(m); if (b) g.add(new T.Mesh(b, M.lit)); return g }
   const L = MESH[k] ? [k] : [(MESH['w_' + k] ? 'w_' : 'a_') + k], ps = newPose(k), mats = [], mt = all => mats[all] ??= inject(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55 }), k === 'lev' || o < 0 ? '#888888' : PCOL[o], 0, unis(k, all, ps)); g.userData = { pose: ps, eyes: [], mats }; 
   for (const x of L) { const m = new T.Mesh(load(x), MESH[k] ? mt(/^w_/.test(x) ? 1 : 0) : M.mat); m.castShadow = m.receiveShadow = true; g.add(m); for (const [a, b, c, r, col] of MESH[x].e) { const e = new T.Mesh(EG, EM[col] ??= new T.MeshBasicMaterial({ color: new T.Color(col).convertSRGBToLinear().multiplyScalar(2.4), toneMapped: false })); e.position.set(a, b, c); e.scale.setScalar(r); const h = new T.Sprite(HM[col] ??= new T.SpriteMaterial({ map: halo, color: new T.Color(col).convertSRGBToLinear(), blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, opacity: .85 })); h.position.set(a, b, c + r); h.scale.setScalar(r * 11); g.add(e, h); g.userData.eyes.push([e, h, a, b, c, r, /^w_/.test(x) || (hold && Math.abs(a) > .25)]) } }
   if (HEAD[k]) { /* solid parts take the unit's posed material so they lean and turn with the head. glowing ones ride along as extra eyes */

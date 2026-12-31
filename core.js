@@ -181,16 +181,73 @@ Object.assign(CLS, {
       bot: (l, S1) => { const me = l.o, R1 = kfRays(l), wr = L => G.U.filter(u => u.o !== me && L.includes(u.pos)).reduce((s, u) => s + (DEF(u) || u.k === 'lord' ? 3 : 1), 0); return S1.sort((a, b) => wr(R1.find(L => L.includes(b))) - wr(R1.find(L => L.includes(a))))[0] },
       march: (l, foes) => topOn(l) && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(DEF) : undefined, /* Siege Standard: a healthy Bastion Lord with an army marches on enemy structures in late game */
     } },
-  h_duelist: { rc: 'human', soon: 1, n: 'Crown Duelist', tag: 'Carry · Assassin', role: 'Assassin' },
-  h_oath: { rc: 'human', soon: 1, n: 'Oathkeeper', tag: 'Support · Control', role: 'Support' },
+  h_duelist: { rc: 'human', n: 'Crown Duelist', tag: 'Carry · Assassin', role: 'Assassin', ult: 'exec',
+    t1: 'Your Lord deals 15% more damage and lands a critical hit 35% of the time', un: 'Execution Line', ut: 'Kingsfall takes 18% of the life each enemy has left instead of 15%. If it kills a warrior or Lord, your Lord may walk 3 more tiles',
+    cn: 'Regicide', t2: 'Your Lord hits enemy Lords below half life 50% harder. Every critical hit by your Lord heals her 2,000', good: 'Strong vs lone Lords and thin backlines', bad: 'Weak vs tanks that block the way, and towers',
+    hint: 'Kingsfall: Execution Line. Tap a red line. Lords and wounded enemies are worth the most',
+    score: me => duelPrey(me) * 1.5 + 2.5, /* bots: more likely when an enemy Lord is already hurt */
+    on: {
+      dmg: (l, u) => u === l ? DUEL_D : undefined,
+      hitMul: (l, u, v) => u === l ? duelHit(l, v) : undefined,
+      ultHit: (l, v, id) => id === 'hlord' && !isB(v) ? { add: (DUEL_PCT - .15) * Math.max(0, v.hp) * (l.x2 ? 2 : 1) * tierOf(id, 'ult') * weak(l) } : undefined, /* 18% of life left instead of 15%; structures keep the plain blow */
+      ultAfter: (l, v, from, id) => { if (id === 'hlord' && !isB(v) && !G.U.includes(v) && G.U.includes(l)) l.mv = Math.min(l.mv, Math.max(0, speed(l) - DUEL_STEP)) }, /* a kill frees 3 tiles of walk (ult() spent it all) */
+      bot: (l, S1) => { const me = l.o, R1 = kfRays(l), t = tierOf('hlord', 'ult'), val = L => G.U.filter(v => foe(l, v) && L.includes(v.pos)).reduce((s, v) => { const d = (15 * S + DUEL_PCT * Math.max(0, v.hp)) * t * (isB(v) ? UNTANKED : 1), k = d >= v.hp && !isB(v);
+          return s + Math.min(d, v.hp) * (v.k === 'lord' ? 2 : 1) + (k ? (v.k === 'lord' ? 1e6 : (KIND[v.k]?.p || 50) * 20) : 0) }, 0);
+        return S1.sort((a, b) => val(R1.find(L => L.includes(b))) - val(R1.find(L => L.includes(a))))[0] },
+      march: (l, foes) => { const w = foes.filter(f => f.k === 'lord' && G.U.includes(f) && f.hp < f.mx * .5 && dist(f.pos, l.pos) <= 9); return l.hp > l.mx * .6 && w.length ? w : undefined }, /* Regicide: hunt a wounded Lord nearby */
+    } },
+  h_oath: { rc: 'human', n: 'Oathkeeper', tag: 'Support · Control', role: 'Support', ult: 'oath',
+    t1: 'At the start of your turn, allies within 2 tiles of your Lord heal 1,600, more in mid and late game. Supply Lines bring 10 more food', un: 'Oath Line', ut: 'Kingsfall deals 30% less to enemies, but allies in the line heal 8,700 (11,400 in late game) and gain a 4,000 shield. You may aim at a line that holds only allies',
+    cn: 'Hallowed Banner', t2: 'Vow of Shelter reaches 3 tiles. Your warriors within 3 tiles of your Lord take 10% less damage from enemy warriors and Lords', good: 'Strong vs poke and long fights', bad: 'Weak vs Damnation and burst that kills before the heal',
+    hint: 'Kingsfall: Oath Line. Tap a line with enemies to strike it, or with allies to heal and shield them',
+    score: me => army(me).length >= 6 ? 1.5 : 0,
+    on: {
+      begin: (l, L) => { G.P[l.o].f += OATH_FOOD; if (!G.U.includes(l)) return; const r = topOn(l) ? 3 : 2; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= r && u.hp < u.mx) { const h = Math.min(Math.round(OATH_VOW * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) } },
+      takeMul: (l, v) => topOn(l) && v !== l && G.U.includes(l) && SRC && SRC.k && !isB(SRC) && dist(v.pos, l.pos) <= 3 ? OATH_BAN : undefined, /* Hallowed Banner: warriors near the Lord, blows from units only */
+      spots: l => kfRays(l).filter(L => G.U.some(v => (foe(l, v) || (v.o === l.o && v !== l && !isB(v))) && L.includes(v.pos))).flat(),
+      ultCast: (l, k, hits, id) => { if (id !== 'hlord') return; oathLine(l, k, hits); return true },
+      bot: (l, S1, foes) => { const R1 = kfRays(l), t = tierOf('hlord', 'ult'), val = L => army(l.o).filter(a => a !== l && L.includes(a.pos)).reduce((s, a) => s + Math.min(15 * S * t, a.mx - a.hp) + (a.hp < a.mx * .6 ? 10 * S : 0), 0) + foes.filter(v => L.includes(v.pos)).reduce((s, v) => s + Math.min(v.hp, OATH_CUT * (15 * S + .15 * v.hp) * t * (isB(v) ? UNTANKED : 1)) * (v.k === 'lord' ? 1.5 : 1), 0);
+        const b = S1.map(k => [val(R1.find(L => L.includes(k))), k]).sort((a, c) => c[0] - a[0])[0]; return b && b[0] >= 8 * S ? b[1] : null },
+    } },
 });
 /* Siege Standard (Bastion Marshal capstone): the Lord hits structures x1.5, its warriors within 2 tiles x1.25 */
 const standard = u => { if (u.o < 0) return 1; const l = lordOf(u.o); if (clsOf(l)?.ult !== 'ram' || !topOn(l) || !G.U.includes(l)) return 1; return u === l ? 1.5 : !isB(u) && dist(u.pos, l.pos) <= 2 ? 1.25 : 1 };
+/* Crown Duelist: Lord damage x1.15; Riposte lifts the Lord's crit chance from 20% to 35% (a non-crit becomes a crit with chance 0.15 / 0.8).
+   attack() rolls the crit before hitMul runs and pushes the 'atk' event first, so the hook reads and upgrades that event (VFX shows it).
+   Regicide (capstone): x1.5 on an enemy Lord below half life; every Lord crit heals 2,000 through healCls (Gemini review: flat) */
+const DUEL_D = 1.15, DUEL_CRIT = .35, DUEL_PCT = .18, DUEL_STEP = 3, DUEL_HEAL = 5 * S;
+const duelEv = u => { const e = EV[EV.length - 1]; return e && e.t === 'atk' && e.u === u.id ? e : null };
+function duelHit(l, v) { const e = duelEv(l); let m = 1, c = !!e?.crit;
+  if (e && !c && Math.random() < (DUEL_CRIT - KIND.lord.cr) / (1 - KIND.lord.cr)) { e.crit = 1; c = true; m *= CRIT }
+  if (topOn(l)) { if (v.k === 'lord' && v.hp < v.mx * .5) m *= 1.5; if (c) healCls(l, DUEL_HEAL) }
+  return m }
+const duelPrey = me => G.U.filter(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6).length;
+/* Oathkeeper: Vow of Shelter heals 1,600 x the receiver's life tier; Oath Line strikes foes at 70% of Kingsfall and heals and shields allies in the line.
+   The shield goes on warriors only: a shield on the Lord would soak the Curse */
+const OATH_VOW = 4 * S, OATH_CUT = .7, OATH_SH = 10 * S, OATH_FOOD = 10, OATH_BAN = .9; /* Supply Lines +10 more food; Banner: Gemini's +200 armor has no warrior hook, so 10% less damage from units */
+function oathLine(l, k, hits) { const me = l.o, line = kfRays(l).find(L => L.includes(k)) || [], t = tierOf('hlord', 'ult');
+  for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; hurt(v, OATH_CUT * (15 * S + .15 * Math.max(0, v.hp)) * (l.x2 ? 2 : 1) * t * weak(l), me, 1) }
+  if (G.over !== null) return; let n = 0;
+  for (const a of army(me)) if (a !== l && line.includes(a.pos)) { n++; const h = Math.min(Math.round(15 * S * t), a.mx - a.hp); if (h > 0) { a.hp += h; ev('heal', { u: a.id, d: h }) } a.sh = Math.max(a.sh || 0, OATH_SH); ev('ward', { u: a.id }) }
+  if (n) say(`${name(l)} swore the oath over ${n} allies`) }
 /* === /ASC: human === */
 
 /* === ASC: demon === */
 Object.assign(CLS, {
-  d_tyrant: { rc: 'demon', soon: 1, n: 'Pit Tyrant', tag: 'Siege · Tank', role: 'Siege' },
+  d_tyrant: { rc: 'demon', n: 'Pit Tyrant', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, ult: 'sunder',
+    t1: 'Lord life +15%. Blood Pact heals your Lord twice as much. Her blows on structures heal her 1,200 (1,520 in late game)', un: 'Sunder', ut: 'Damnation may also strike an enemy tower within 3 tiles, never a Nexus: it loses 35% of the life it has left, with no cut for an untanked blow. Last Stand still shields it',
+    cn: 'Brimstone Presence', t2: 'Enemy towers and Nexuses within 3 tiles of your Lord hit your units 25% softer', good: 'Strong vs towers and turtles', bad: 'Weak vs kiting and flying assassins',
+    hint: 'Damnation: Sunder. Tap a red enemy or an enemy tower within 3 tiles',
+    score: me => -1.5,
+    on: {
+      kill: (l, v) => { if (l !== v && G.U.includes(l)) healCls(l, Math.round(3 * S * tierU(l, 'hp'))) }, /* the second Blood Pact share, under the path heal cap */
+      hitMul: (l, u, v) => { if (u === l && isB(v)) healCls(l, Math.round(TYR_LEECH * weapons(l)[0].d)) }, /* Infernal Hide: a Lord blow on a structure heals 20% of her base blow (880 / 1,200 / 1,520) */
+      takeMul: (l, v) => topOn(l) && G.U.includes(l) && SRC && DEF(SRC) && dist(SRC.pos, l.pos) <= 3 ? .75 : undefined, /* Brimstone Presence */
+      spots: l => [...G.U.filter(v => v.o !== l.o && !isLev(v) && !isB(v) && dist(l.pos, v.pos) <= 3), ...G.U.filter(b => sunderable(l, b))].map(v => v.pos),
+      ultCast: (l, k, hits, id) => { const b = at(k); if (id !== 'dlord' || !sunderable(l, b)) return; sunder(l, b); return true },
+      bot: (l, S1) => { const w = x => !x ? -1 : isB(x) ? (x.hp > 6 * S ? 2500 + x.hp / 10 : 500) : x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp; return S1.sort((a, b) => w(at(b)) - w(at(a)))[0] },
+      march: (l, foes) => G.round >= ASC_PICK && army(l.o).length >= 4 && l.hp > l.mx * .6 ? foes.filter(f => KIND[f.k]?.tower || (f.k === 'b_core' && topOn(l))) : undefined, /* push towers in mid game, the Nexus too once Brimstone wakes */
+    } },
   d_reaper: { rc: 'demon', n: 'Soul Reaper', tag: 'Carry · Assassin', role: 'Assassin', rng: 4, bounty: 100, lordPct: .3, ult: 'reap',
     t1: 'Damnation reaches 4 tiles. Every kill by your Lord pays 100 more gold', un: 'Reap Chain', ut: 'A warrior killed by Damnation passes the curse to the nearest enemy warrior within 2 tiles: below half life it dies, otherwise it takes 8,000. A Lord loses 30% of the life it has left',
     cn: 'Soul Harvest', t2: 'Every warrior Damnation kills is a Soul, up to 5. Each gives your Lord 5% more damage and 2,000 more life', good: 'Strong vs big armies and summons', bad: 'Weak vs towers and spread out warriors',
@@ -201,8 +258,26 @@ Object.assign(CLS, {
       ultAfter: (l, v, from, id) => { if (id === 'dlord' && v.k !== 'lord' && !G.U.includes(v)) reap(l, from) },
       bot: (l, S1, foes) => { const chain = x => x.k !== 'lord' && foes.some(f => f !== x && !isB(f) && f.k !== 'lord' && dist(f.pos, x.pos) <= 2) ? 3000 : 0, w = x => x.k === 'lord' ? (x.hp > 6 * S ? 9e9 : 0) : KIND[x.k].p * 10 + x.hp + chain(x); return S1.sort((a, b) => w(at(b)) - w(at(a)))[0] },
     } },
-  d_covenant: { rc: 'demon', soon: 1, n: 'Covenant Warlock', tag: 'Support · Control', role: 'Support' },
+  d_covenant: { rc: 'demon', n: 'Covenant Warlock', tag: 'Support · Control', role: 'Support', ult: 'cov',
+    t1: "At the start of your turn, allies within 2 tiles of your Lord gain a 2,000 shield, more in mid and late game. Your Lord's blows poison warriors: 800 a turn for 3 turns", un: 'Blood Covenant', ut: 'Damnation strikes as usual, then your Lord heals 3,000 and allies within 3 tiles of her gain a 4,640 shield (6,080 in late game)',
+    cn: 'Mobile Throne', t2: 'Enemies within 2 tiles of your Lord deal 20% less damage to your side. Does not stack with Throne of Night', good: 'Strong vs melee rushes and assassins', bad: 'Weak vs long range poke and towers',
+    hint: 'Damnation: Blood Covenant. Tap a red enemy within 3 tiles. Allies near your Lord are shielded',
+    score: me => (built(me, 'd_sup').length ? 1 : 0) + (army(me).length >= 5 ? 1.5 : 0),
+    on: {
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= 2) { u.sh = Math.max(u.sh || 0, Math.round(COV_SH * tierU(u, 'hp'))); ev('ward', { u: u.id }) } },
+      hitMul: (l, u, v) => { if (u === l && !isB(v) && !isLev(v) && v.k !== 'lord') { v.psn = { n: 3, by: l.o }; ev('venom', { u: v.id }) } },
+      ultCast: (l, k, hits, id) => { if (id === 'dlord') covenant(l) }, /* falls through to the normal Damnation */
+      takeMul: (l, v, by) => topOn(l) && G.U.includes(l) && SRC && SRC.k && !isB(SRC) && SRC.o === by && dist(SRC.pos, l.pos) <= 2 && weak(SRC) === 1 ? .8 : undefined, /* Mobile Throne; Throne of Night (x0.7 on the blow) wins instead */
+    } },
 });
+/* Pit Tyrant: Sunder takes 35% of a tower's life left. The blow skips the untanked cut (NOCUT); Last Stand's 40% cut and shield still apply. Never a Nexus */
+const SUNDER = .35, TYR_LEECH = .2;
+const sunderable = (l, b) => !!b && !!KIND[b.k]?.tower && b.o >= 0 && b.o !== l.o && dist(l.pos, b.pos) <= 3;
+function sunder(l, b) { say(`${name(l)} sundered ${name(b)}`); NOCUT = 1; try { hurt(b, Math.ceil(b.hp * SUNDER), l.o, 0, 0, 'Sundered') } finally { NOCUT = 0 } }
+/* Covenant Warlock: Hell's Bulwark shields 2,000 x life tier, Blood Covenant shields 3,200 x ult tier. Shields go on warriors only (a Lord's shield would soak the Curse) */
+const COV_SH = 5 * S, COV_HEAL = 7.5 * S;
+function covenant(l) { const me = l.o, sh = Math.round(8 * S * tierOf('dlord', 'ult')); healCls(l, COV_HEAL);
+  for (const a of army(me)) if (a !== l && dist(a.pos, l.pos) <= 3) { a.sh = Math.max(a.sh || 0, sh); ev('ward', { u: a.id }) } say(`${name(l)} sealed a blood covenant`) }
 /* Reap Chain: the warrior Damnation killed passes the curse to the nearest enemy warrior within 2 tiles of where it stood */
 function reap(u, from) { soul(u); const t = G.U.filter(x => x.o >= 0 && x.o !== u.o && !isB(x) && x.k !== 'lord' && !(x.wing > 0) && dist(x.pos, from) <= 2).sort((a, b) => dist(a.pos, from) - dist(b.pos, from) || a.hp - b.hp)[0]; if (!t) return;
   ev('atk', { u: u.id, v: t.id, far: true, fx: 'scream', from, to: t.pos, crit: 0 }); say(`The curse leaps to ${name(t)}`);
@@ -245,8 +320,34 @@ Object.assign(CLS, {
 
 /* === ASC: fairy === */
 Object.assign(CLS, {
-  y_briar: { rc: 'fairy', soon: 1, n: 'Briar Warden', tag: 'Siege · Tank', role: 'Siege' },
-  y_moon: { rc: 'fairy', soon: 1, n: 'Moonblade', tag: 'Carry · Assassin', role: 'Assassin' },
+  y_briar: { rc: 'fairy', n: 'Briar Warden', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, ult: 'root',
+    t1: 'Lord life +15%. Your Lord regrows 2,520 life at the start of your turn (3,240 in late game)', un: 'Briar Fortress', ut: 'Instead of flying, your Lord takes root for 3 turns: she cannot walk, takes 50% less damage, from towers and the Nexus too, and still tanks towers. Enemies beside her take 2,900 at the start of your turn (3,800 in late game)',
+    cn: 'Thornwall', t2: 'While your Lord is rooted, allies within 2 tiles heal 1,500 each turn and enemy towers within 3 tiles hit your units 30% softer', good: 'Strong vs towers and melee divers', bad: 'Weak vs Damnation, kiting and Sky Raid',
+    hint: 'Fae Flight: Briar Fortress. Tap your Lord to take root',
+    score: me => -1.5,
+    on: {
+      begin: (l, L) => briarTurn(l, L),
+      takeMul: (l, v) => { const tw = SRC && DEF(SRC), wall = topOn(l) && l.root > 0 && G.U.includes(l) && tw && KIND[SRC.k].tower && dist(SRC.pos, l.pos) <= 3 ? .7 : 1;
+        if (v === l && l.root > 0) return Math.min(wall, BRIAR_DR); return wall < 1 ? wall : undefined }, /* root halves every blow but the Curse (towers too, still true damage); Thornwall never stacks on top */
+      ultCast: (l, k, hits, id) => { if (id !== 'ylord') return; l.root = BRIAR_T; l.rootAt = l.pos; ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Rooted' }); say(`${name(l)} took root`); return true },
+      bot: (l, S1, foes) => { if (l.root > 0) return null; const nearDef = foes.some(b => DEF(b) && dist(b.pos, l.pos) <= KIND[b.k].r), mates = army(l.o).filter(a => a !== l && dist(a.pos, l.pos) <= 3).length,
+          close = foes.filter(f => !isB(f) && !isLev(f) && dist(f.pos, l.pos) <= 2).length; return (nearDef && mates >= 2) || close >= 2 || (close && l.hp < l.mx * .6) ? l.pos : null },
+      march: (l, foes) => G.round >= ASC_PICK && army(l.o).length >= 4 && l.hp > l.mx * .65 ? foes.filter(f => KIND[f.k]?.tower || (f.k === 'b_core' && topOn(l))) : undefined,
+    } },
+  y_moon: { rc: 'fairy', n: 'Moonblade', tag: 'Carry · Assassin', role: 'Assassin', ult: 'moon',
+    t1: 'Your Lord dodges 25% of blows from warriors and Lords. Not towers, the Nexus or the Curse', un: 'Moonstrike', ut: 'Fae Flight lasts 2 turns, and while airborne your Lord strikes 40% harder and ignores armor',
+    cn: 'Eclipse', t2: 'The first blow your Lord strikes after Moonstrike ends is a critical hit', good: 'Strong vs lone Lords and slow tanks', bad: 'Weak vs towers, stuns and crowds',
+    hint: 'Fae Flight: Moonstrike. Tap your Lord to take wing and strike harder',
+    score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6) ? 2 : 0,
+    on: {
+      takeMul: (l, v) => { if (v !== l || (SRC && isB(SRC)) || Math.random() >= MOON_DODGE) return; ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Dodged' }); return 0 }, /* the hit falls to the 100 floor */
+      hitMul: (l, u, v) => u === l ? moonHit(l, v) : undefined,
+      begin: l => { if (l.ecl === 1 && !(l.wing > 0)) l.ecl = topOn(l) ? 2 : 0 }, /* Eclipse arms the turn she lands */
+      ultCast: (l, k, hits, id) => { if (id !== 'ylord') return; l.wing = MOON_T; l.ecl = 1; ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Moonstrike' }); return true },
+      bot: (l, S1, foes) => { if (l.wing > 0) return null; const prey = foes.filter(f => !isB(f) && !isLev(f) && dist(f.pos, l.pos) <= Math.max(6, G.roll) + 1);
+        return prey.some(f => f.k === 'lord' || KIND[f.k].role === 'Carry' || f.hp < f.mx * .5) || (l.hp < l.mx * .5 && foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4)) ? l.pos : null },
+      march: (l, foes) => { if (!(l.wing > 0) || l.hp < l.mx * .35) return; const t = foes.filter(f => !isB(f) && !isLev(f) && dist(f.pos, l.pos) <= 8); return t.length ? t : undefined }, /* airborne: go for the kill */
+    } },
   y_queen: { rc: 'fairy', n: 'Glade Queen', tag: 'Support', role: 'Support', dodge: .35, ult: 'sanct',
     t1: 'Warriors within 2 tiles of your Lord dodge 35% of hits. Allies beside your Lord heal 1,200 each turn', un: 'Sanctuary', ut: 'Cast on any ally within 3 tiles, your Lord too: untouchable for 2 turns, a Lord for 3. Allies within 2 tiles of it heal 3,000. An untouchable warrior cannot tank towers',
     cn: 'Fairy Ring', t2: 'Sanctuary also makes the allies beside its target untouchable for 1 turn', good: 'Strong vs assassins and Damnation', bad: 'Weak vs siege: towers fall no matter who lives',
@@ -265,6 +366,22 @@ function sanctuary(u, t) { const me = u.o, H = 7.5 * S * tierOf('ylord', 'ult'),
   win(t, t === u ? 3 : 2); if (topOn(u)) for (const a of army(me)) if (a !== t && dist(a.pos, t.pos) === 1) win(a, 1);
   for (const a of army(me)) if (dist(a.pos, t.pos) <= 2 && a.hp < a.mx) { if (a === u) healCls(a, H); else { const h = Math.min(H, a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) } }
   say(`${name(t)} is under Sanctuary`) }
+/* Briar Warden: Heartwood regrows 2,000 x life tier through healCls. Briar Fortress roots the Lord 3 turns (u.root ticks down as her turn opens,
+   like Fae Flight): no walk, thorns 2,000 x ult tier on adjacent enemies, Thornwall heals allies within 2 for 1,500.
+   A root ends early if she is moved (Blood Gate, Phoenix Feather) */
+const BRIAR_T = 3, BRIAR_DR = .5, BRIAR_HEAL = 1500;
+function briarTurn(l, L) { if (!G.U.includes(l)) return; const me = l.o; healCls(l, Math.round(5 * S * tierU(l, 'hp')));
+  if (!(l.root > 0)) return; if (l.pos !== l.rootAt) { l.root = 0; return }
+  SRC = l; for (const f of G.U.filter(f => f.o !== me && !isB(f) && !isLev(f) && dist(f.pos, l.pos) === 1)) if (G.over === null && G.U.includes(f)) hurt(f, 5 * S * tierOf('ylord', 'ult'), me, 1, 0, 'Thorns'); SRC = null;
+  if (topOn(l)) for (const a of L) if (a !== l && G.U.includes(a) && dist(a.pos, l.pos) <= 2 && a.hp < a.mx) { const h = Math.min(BRIAR_HEAL, a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) }
+  if (--l.root > 0) l.mv = 99; else { say(`${name(l)} pulls free of her roots`); ev('stun', { u: l.id, s: 'Uprooted' }) } }
+/* Moonblade: Moonstep dodges 25% of unit blows (takeMul 0, so the blow falls to the LOW floor). Moonstrike: 2 turns of Fae Flight, Lord hits x1.4 and ignore armor.
+   Eclipse (capstone): the first Lord blow after the flight ends is a crit (upgrades the 'atk' event like Riposte) */
+const MOON_DODGE = .25, MOON_T = 2, MOON_D = 1.4; /* dodge 25%, not Gemini's 20%: the +1 walk is left out (speed() has no hook), so the dodge carries the passive */
+function moonHit(l, v) { const e = EV[EV.length - 1], me = e && e.t === 'atk' && e.u === l.id ? e : null; let m = 1;
+  if (l.wing > 0) m = MOON_D + armor(v) / (weapons(l)[0].d * weak(l) * (me?.crit ? CRIT : 1)); /* +40% and the target's armor added back (exact at the middle of the 0.85-1.15 spread) */
+  else if (l.ecl === 2) { l.ecl = 0; if (me && !me.crit) { me.crit = 1; m *= CRIT } }
+  return m }
 /* === /ASC: fairy === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });

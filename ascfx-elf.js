@@ -23,13 +23,13 @@ let SH = null; const sh = () => SH ??= (() => {
   /* the dome glass: brighter near the rim, faint bands */
   const glass = canvas(64, 256, (q, w, h) => { for (let y = 0; y < h; y++) { const t = y / h, a = .1 + .55 * Math.pow(1 - t, 4) + .08 * (Math.sin(t * 40) * .5 + .5) * (1 - t); q.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; q.fillRect(0, y, w, 1) } });
   const DOMEG = new T.SphereGeometry(1, 40, 14, 0, TAU, 0, P2), RIM = new T.TorusGeometry(1, .025, 6, 64), ARW = new T.CylinderGeometry(.012, .012, .9, 4).translate(0, .45, 0), HEAD = new T.ConeGeometry(.04, .16, 4).translate(0, .98, 0);
-  const THORN = new T.ConeGeometry(.05, .42, 4).translate(0, .21, 0);
+  const THORN = new T.ConeGeometry(.05, .42, 4).translate(0, .21, 0), SUN = new T.CircleGeometry(1, 40);
   return { corona: keep(new T.MeshBasicMaterial({ map: corona, color: lin('#dfe8ff').multiplyScalar(1.6), transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide })),
-    disc: keep(new T.MeshBasicMaterial({ color: '#020205', transparent: true, opacity: .95, depthWrite: false, fog: false, side: T.DoubleSide })), glass, DOMEG, RIM, ARW, HEAD, THORN,
+    disc: keep(new T.MeshBasicMaterial({ color: '#020205', transparent: true, opacity: .95, depthWrite: false, fog: false, side: T.DoubleSide })), glass, DOMEG, RIM, ARW, HEAD, THORN, SUN,
     arrowM: keep(add('#dfe8ff', .95)), thornM: keep(new T.MeshStandardMaterial({ color: lin('#6a0c1c'), emissive: lin('#c0213c'), emissiveIntensity: .7, roughness: .5 })) } })();
 
 /* the black sun over the Lord: rises, holds, fades */
-const blackSun = (x, y, z, s, ms) => { const g = new T.Group(), d = new T.Mesh(K.DISC, sh().disc), c = new T.Mesh(K.DISC, sh().corona); d.rotation.x = c.rotation.x = P2; d.scale.setScalar(.62); c.scale.setScalar(1.25); c.position.z = -.01; g.add(c, d);
+const blackSun = (x, y, z, s, ms) => { const g = new T.Group(), d = new T.Mesh(sh().SUN, sh().disc), c = new T.Mesh(K.DISC, sh().corona); c.rotation.x = P2; d.scale.setScalar(.62); c.scale.setScalar(1.25); c.position.z = -.01; g.add(c, d);
   return run(g, ms, t => { const k = out3(Math.min(1, t * 3)), o = Math.min(1, (1 - t) * 3); g.position.set(x, y + 1.5 * k, z); g.quaternion.copy(K.cam.quaternion); g.scale.setScalar(s * (.3 + .7 * k)); c.rotation.z = t * 1.2; c.material.opacity = o; d.material.opacity = .95 * o }) };
 /* moon-silver arrows falling into a circle */
 const arrowRain = (x, y, z, r, n, ms) => { if (R) n = Math.min(n, 12); const m = new T.InstancedMesh(sh().ARW, sh().arrowM, n), hd = new T.InstancedMesh(sh().HEAD, sh().arrowM, n), P = Array.from({ length: n }, () => { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r; return [x + Math.cos(a) * d, z + Math.sin(a) * d, Math.random() * .6, (Math.random() - .5) * .5] });
@@ -47,7 +47,7 @@ V3.ultX.elord = async (e, v, o = {}) => {
   v.act = 1; const [x, y, z] = xyz(e.from), to = e.to ?? e.from, [p, py, q] = xyz(to), r = tileR(e.r || 2), c = o.c || C.glow;
   K.dim('#02030c', .7, 500); gradeTo(.8, 600); if (!bot()) await look(to, Math.max(17, r * 4.2), 320);
   M.pose(v.g, { r: 2.6, l: .4, lean: -.18 }); sfx('ultrise', { g: 1.1, r: .8 }); sfx('arcane', { at: e.from, r: .55, g: 1.4 }); lightAt('#9fb4ff', x, y + 4, z); lightTo(9, 400);
-  sigil(x, y, z, C.vio, 1600, 2.6); const sun = blackSun(x, y + (v.tall || 2.4), z, 1.6, bot() ? 1300 : 2100); await hold(520);
+  sigil(x, y, z, C.vio, 1600, 2.6); const sun = blackSun(x, y + (v.tall || 2.4), z, 2.2, bot() ? 1300 : 2100); await hold(520);
   /* beat 2: the arrows */
   K.flash('#c9d6ea', .35, 300); flashKick(1.3); sfx('bow', { at: to, g: 1.4, r: .7 }); later(120, () => sfx('bow', { at: to, g: 1.2, r: .9 })); later(260, () => sfx('bow', { at: to, g: 1.1, r: 1.1 }));
   sigil(p, py, q, c, 1700, r * 1.05); const rain = arrowRain(p, py, q, r, Math.round(26 * (e.r || 2)), bot() ? 700 : 1000); M.pose(v.g, { r: -.4, l: .2, lean: .3 });
@@ -61,8 +61,11 @@ const DOMES = new Map(), ROOTS = new Map();
 const domeKey = d => d.o + ':' + d.k + ':' + d.r;
 const mkDome = d => { const [x, y, z] = xyz(d.k), r = tileR(d.r), path = G.P[d.o]?.cls, col = path === 'e_support' ? '#8fe0c8' : path === 'e_siege' ? '#c8b07a' : '#8a7cff';
   const g = new T.Group(), m = new T.Mesh(sh().DOMEG, keep(add(col, .32, sh().glass, T.DoubleSide))), rim = new T.Mesh(sh().RIM, keep(add('#dfe8ff', .7))), fl = new T.Mesh(K.DISC, keep(add(col, .22, halo())));
-  rim.rotation.x = P2; fl.renderOrder = 2; m.renderOrder = 4; g.add(m, rim, fl); g.position.set(x, y + .02, z); g.userData = { r, m, rim, fl, t0: performance.now(), out: 0 }; K.scene.add(g); return g };
-const freeDome = g => { g.parent?.remove(g); for (const o of [g.userData.m, g.userData.rim, g.userData.fl]) o.material.dispose() };
+  /* the night under the dome: a dark shade on the floor so the zone reads at a glance */
+  const nt = new T.Mesh(sh().SUN, keep(new T.MeshBasicMaterial({ color: '#03041a', transparent: true, opacity: 0, depthWrite: false, fog: false })));
+  nt.rotation.x = -P2; nt.position.y = .05; nt.renderOrder = 1; rim.material.color.copy(lin(col)).lerp(lin('#ffffff'), .5).multiplyScalar(1.4);
+  rim.rotation.x = P2; fl.renderOrder = 2; m.renderOrder = 4; g.add(nt, m, rim, fl); g.position.set(x, y + .02, z); g.userData = { r, m, rim, fl, nt, t0: performance.now(), out: 0 }; K.scene.add(g); return g };
+const freeDome = g => { g.parent?.remove(g); for (const o of [g.userData.m, g.userData.rim, g.userData.fl, g.userData.nt]) o.material.dispose() };
 const mkRoot = () => { const m = new T.InstancedMesh(sh().THORN, sh().thornM, 6); m.frustumCulled = false; K.scene.add(m); return m };
 const prevTick = V3.fxTick, prevReset = V3.fxReset;
 V3.fxTick = (dt, t) => { prevTick?.(dt, t);
@@ -71,7 +74,7 @@ V3.fxTick = (dt, t) => { prevTick?.(dt, t);
   for (const d of G.edome || []) { const key = domeKey(d); if (!DOMES.has(key)) DOMES.set(key, mkDome(d)) }
   for (const [key, g] of DOMES) { const u = g.userData, on = live.has(key); if (!on) u.out += dt * 1.5; const a = Math.min(1, (performance.now() - u.t0) / 700), o = Math.max(0, 1 - u.out);
     if (o <= 0) { freeDome(g); DOMES.delete(key); continue }
-    const r = u.r * (.6 + .4 * out3(a)), br = 1 + Math.sin(t * 1.6) * .015; u.m.scale.set(r * br, r * .55 * br, r * br); u.rim.scale.setScalar(r); u.fl.scale.setScalar(r * 1.05);
+    const r = u.r * (.6 + .4 * out3(a)), br = 1 + Math.sin(t * 1.6) * .015; u.m.scale.set(r * br, r * .55 * br, r * br); u.rim.scale.setScalar(r); u.fl.scale.setScalar(r * 1.05); u.nt.scale.setScalar(r * .98); u.nt.material.opacity = .38 * o * a;
     u.m.material.opacity = .3 * o * a; u.rim.material.opacity = (.45 + .2 * Math.sin(t * 2.2)) * o * a; u.fl.material.opacity = .2 * o * a; u.m.rotation.y = t * .08 }
   for (const v of V3.VU.values()) { const on = G.U.includes(v.u) && (v.u.ert || v.u.eroot); let m = ROOTS.get(v.id); if (!on) { if (m) { K.scene.remove(m); m.dispose?.(); ROOTS.delete(v.id) } continue }
     if (!m) ROOTS.set(v.id, m = mkRoot()); const p = v.root.position; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; dm.position.set(p.x + Math.cos(a) * .38, p.y, p.z + Math.sin(a) * .38); dm.rotation.set(Math.sin(a) * -.6, 0, Math.cos(a) * .6); dm.scale.set(1, .9 + .1 * Math.sin(t * 3 + i), 1); dm.updateMatrix(); m.setMatrixAt(i, dm.matrix) } m.instanceMatrix.needsUpdate = true }

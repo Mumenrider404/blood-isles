@@ -315,8 +315,10 @@ Object.assign(BODY, {
   b_grove: c => [[['c', [.6, .66, .1, 10], '#1a161c', [0, .05, 0]], ...ring(7, a => ['c', [.04, .09, .7, 5], ELW, [Math.cos(a) * .42, .16, Math.sin(a) * .42], [Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25]]),
     ...Array.from({ length: 6 }, (_, i) => ['c', [.17 - i * .02, .2 - i * .02, .32, 7], ELW, [Math.sin(i * .9) * .05, .2 + i * .3, Math.cos(i * .9) * .05], [Math.sin(i) * .12, i * .6, Math.cos(i) * .12]]),
     ...ring(5, (a, i) => ['c', [.025, .06, .9, 5], ELW, [Math.cos(a) * .3, 1.95 + (i % 2) * .15, Math.sin(a) * .3], [Math.sin(a) * .9, 0, -Math.cos(a) * .9]]), ...ring(5, (a, i) => ['c', [.012, .025, .5, 4], ELW, [Math.cos(a + .4) * .62, 2.35, Math.sin(a + .4) * .62], [Math.sin(a + .4) * 1.4, 0, -Math.cos(a + .4) * 1.4]]),
-    ...ring(6, a => ['k', [.018, .12, 4], ELR, [Math.cos(a) * .2, .8 + Math.sin(a * 3) * .3, Math.sin(a) * .2], [Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3]]), ...tatter(c, .2, 1.4, .18, .22, .5, .1), ['c', [.62, .62, .03, 10], c, [0, .1, 0]]],
-    [...elfMoon(0, 2.25, 0, .34), ...ring(6, a => ['s', [.025, 0], ELG, [Math.cos(a) * .5, .12, Math.sin(a) * .5]]), ['s', [.06, 1], ELM, [0, 1.1, .17]]]],
+    ...ring(6, a => ['k', [.018, .12, 4], ELR, [Math.cos(a) * .2, .8 + Math.sin(a * 3) * .3, Math.sin(a) * .2], [Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3]]), ...tatter(c, .2, 1.4, .18, .22, .5, .1), ['c', [.62, .62, .03, 10], c, [0, .1, 0]],
+    /* the canopy: dusk-violet leaf clusters so the tree reads from the board camera */
+    ...ring(6, (a, i) => ['s', [.34 + (i % 2) * .06, 0], i % 2 ? ELV : '#2a1f40', [Math.cos(a) * .62, 2.15 + (i % 3) * .1, Math.sin(a) * .62], [a, a * 2, 0], [1, .55, 1]]), ['s', [.42, 0], ELV, [0, 2.55, 0], [0, .4, 0], [1, .5, 1]]],
+    [...elfMoon(0, 2.95, 0, .34), ...ring(6, a => ['s', [.05, 0], ELG, [Math.cos(a + .5) * .78, 1.85, Math.sin(a + .5) * .78]]), ...ring(6, a => ['s', [.025, 0], ELG, [Math.cos(a) * .5, .12, Math.sin(a) * .5]]), ['s', [.06, 1], ELM, [0, 1.1, .17]]]],
 });
 Object.assign(BODY, {
   b_tw_e: tw2('#8fa8ff', c => [[...ring(3, a => ['c', [.04, .05, 1.0, 5], ELW, [Math.cos(a) * .34, .8, Math.sin(a) * .34], [Math.sin(a) * .25, 0, -Math.cos(a) * .25]]),

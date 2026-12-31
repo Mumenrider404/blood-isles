@@ -41,7 +41,7 @@ e3ready(ZL); e3n = HC.hp; EV = []; for (let i = 0; i < 30 && botStep() && !EV.so
 /* ================= Apex Predator ================= */
 let [AL, AH, AC, AHC] = e3game('dino', 'human', 'z_apex');
 e3keep([AL, AH]); AH.pos = e3land().find(k => dist(k, AL.pos) >= 10); let aw = add('h_tank', 1, e3near(AL.pos, 1)); e3ready(AL); e3fix(.5); let e3a = aw.hp; attack(AL, aw); e3unfix();
-e3eq('Apex Lord hits a warrior x1.15 (mid 5,600 x 1.15 - 400)', e3a - aw.hp, Math.round(5600 * 1.15) - 400);
+e3eq('Apex Lord hits a warrior x1.2 (mid 5,600 x 1.2 - 400)', e3a - aw.hp, Math.round(5600 * 1.2) - 400);
 const atw = add('b_tw_h', 1, e3near(AL.pos, 1)); e3ready(AL); e3fix(.5); e3a = atw.hp; attack(AL, atw); e3unfix(); e3eq('Apex bonus not on structures', e3a - atw.hp, 5600); G.U = G.U.filter(u => u !== atw);
 AL.hp = AL.mx - 10000; aw.hp = 1; e3ready(AL); e3fix(.5); e3h = AL.hp; attack(AL, aw); e3unfix(); e3eq('Apex kill heals 2,800 mid', AL.hp - e3h, 2800);
 [AL, AH, AC, AHC] = e3game('dino', 'human', 'z_apex'); e3keep([AL, AH]); AH.pos = e3land().find(k => dist(k, AL.pos) >= 12);
@@ -68,7 +68,8 @@ EV = []; for (let i = 0; i < 30 && botStep() && !EV.some(e => e.t === 'ult'); i+
 /* ================= Nest Matriarch ================= */
 let [NL, NH, NC, NHC] = e3game('dino', 'human', 'z_nest'); e3keep([NL, NH]); NH.pos = e3land().find(k => dist(k, NL.pos) >= 10);
 const n1 = add('z_tank', 0, e3near(NL.pos, 2)), n4 = add('z_tank', 0, e3near(NL.pos, 4));
-e3a = n1.hp; hurt(n1, 4000, 1); e3eq("Mother's Ward: 4,000 x 0.85 - 1,000 armor (Ankylo 800 + Thick Hide 200)", e3a - n1.hp, 2400); e3a = n4.hp; hurt(n4, 4000, 1); e3eq('beyond 2 tiles: 4,000 - 1,000', e3a - n4.hp, 3000);
+SRC = NH; e3a = n1.hp; hurt(n1, 4000, 1); e3eq("Mother's Ward: 4,000 x 0.8 - 1,000 armor (Ankylo 800 + Thick Hide 200)", e3a - n1.hp, 2200); e3a = n4.hp; hurt(n4, 4000, 1); e3eq('beyond 3 tiles: 4,000 - 1,000', e3a - n4.hp, 3000); SRC = null;
+e3a = n1.hp; hurt(n1, 4000, 1); e3eq('turn-start ticks (no SRC) not cut by the ward', e3a - n1.hp, 3000); const ntw = add('b_tw_h', 1, e3near(n1.pos, 2)); e3a = n1.hp + NL.hp + n4.hp; towers(1); e3eq('tower true damage near the Matriarch is not cut: 1,800 x 1.5', e3a - n1.hp - NL.hp - n4.hp, 2700); G.U = G.U.filter(u => u !== ntw); n1.hp = n1.mx;
 n1.hp = n1.mx - 9000; n4.hp = n4.mx - 9000; e3a = n1.hp; const e3a4 = n4.hp; auras(0); e3eq('ward heal mid on a Tank: 1,600 x 1.5', n1.hp - e3a, 2400); e3eq('no heal beyond 2', n4.hp - e3a4, 0);
 e3ready(NL); e3tr('Brood Roar spot: her own tile only', ultSpots(NL).length === 1 && ultSpots(NL)[0] === NL.pos);
 const nb1 = add('h_tank', 1, e3near(NL.pos, 1)), nb2 = add('h_carry', 1, e3near(NL.pos, 2)); n1.hp = n1.mx - 12000; NL.hp = 1000; e3a = n1.hp; e3h = NL.hp; const nbHp = nb1.hp; ult(NL, NL.pos);
@@ -87,17 +88,18 @@ const nn = add('z_tank', 0, e3near(NL.pos, 1)); nn.hp = 2000; e3ready(NL); EV = 
 let [FL, FH, FC, FHC] = e3game('fish', 'human', 'f_tide');
 e3eq('Tidebreaker life mid 61,600', FL.mx, 61600); e3eq('late 79,200', lordMx(FL, 2), 79200); e3eq('early ref 44,000', lordMx(FL, 0), 44000);
 e3keep([FL, FH, FHC]); FH.pos = e3land().find(k => dist(k, FHC.pos) >= 6 && dist(k, FL.pos) >= 6); e3a = FL.hp; hurt(FL, 10000, 1); e3eq('no rain: 10,000 - 800', e3a - FL.hp, 9200);
-G.rain = { o: 1, t: 2 }; e3a = FL.hp; hurt(FL, 10000, 1); e3eq('Coral Shell under any rain: 8,500 - 800', e3a - FL.hp, 7700); FL.pos = e3by(FHC, 2); e3a = FL.hp; towers(1); e3eq('Nexus true shot in rain x0.85', e3a - FL.hp, Math.round(4500 * .85)); G.rain = null;
+G.rain = { o: 1, t: 2 }; SRC = FH; e3a = FL.hp; hurt(FL, 10000, 1); e3eq('no Coral Shell under an enemy rain', e3a - FL.hp, 9200); G.rain.o = 0; e3a = FL.hp; hurt(FL, 10000, 1); e3eq('Coral Shell under your rain: 8,500 - 800', e3a - FL.hp, 7700); SRC = null; FL.pos = e3by(FHC, 2); e3a = FL.hp; towers(1); e3eq('Nexus true shot in rain not cut', e3a - FL.hp, 4500); G.rain = null;
 [FL, FH, FC, FHC] = e3game('fish', 'human', 'f_tide'); e3keep([FL, FH, FC, FHC]); FL.pos = e3land().find(k => dist(k, FHC.pos) >= 10); FH.pos = e3land().find(k => dist(k, FHC.pos) >= 6 && dist(k, FL.pos) >= 4);
 const ST = add('b_tw_h', 1, e3by(FHC, 2)); e3ready(FL); EV = []; ult(FL, FH.pos); e3eq('Storm Surge: tower soaked 1', ST.surge.n, 1); e3eq('Nexus soaked 1', FHC.surge.n, 1); e3eq('units still soaked by the normal rain', FH.soak.n, 1); e3tr('ult event path', EV.some(e => e.t === 'ult' && e.path === 'f_tide'));
 e3tr('soak never on structures through u.soak', !ST.soak && !FHC.soak);
-let e3s = ST.hp; e3n = FHC.hp; clsHook(0, 'round'); e3eq('surge tick mid on tower: 800 x 1.45 untanked, no cut', e3s - ST.hp, 1160); e3eq('surge tick on Nexus: half', e3n - FHC.hp, 580);
-const tnk = add('f_tank', 0, e3by(FHC, 1)); e3n = FHC.hp; clsHook(0, 'round'); e3eq('tanked Nexus takes the normal full tick', e3n - FHC.hp, 1160); G.U = G.U.filter(u => u !== tnk);
-FHC.forted = 1; FHC.fort = { t: 3, sh: 0 }; e3n = FHC.hp; clsHook(0, 'round'); e3eq('Last Stand Nexus: 1,160 x 0.6 x 0.5', e3n - FHC.hp, Math.round(1160 * .6 * .5)); delete FHC.fort;
+let e3s = ST.hp; e3n = FHC.hp; clsHook(0, 'round'); e3eq('surge tick mid on tower: 600 x 1.45 untanked, no cut', e3s - ST.hp, 870); e3eq('surge tick on Nexus: half', e3n - FHC.hp, 435);
+const tnk = add('f_tank', 0, e3by(FHC, 1)); e3n = FHC.hp; clsHook(0, 'round'); e3eq('tanked Nexus takes the normal full tick', e3n - FHC.hp, 870); G.U = G.U.filter(u => u !== tnk);
+FHC.forted = 1; FHC.fort = { t: 3, sh: 0 }; e3n = FHC.hp; clsHook(0, 'round'); e3eq('Last Stand Nexus: 870 x 0.6 x 0.5', e3n - FHC.hp, Math.round(870 * .6 * .5)); delete FHC.fort;
 e3ready(FL); ult(FL, FH.pos); e3eq('second cast: 2 layers', ST.surge.n, 2); e3ready(FL); e3s = ST.hp; e3n = FHC.hp; ult(FL, FH.pos);
 e3eq('third cast floods the tower: 4,000 x 1.45', e3s - ST.hp, 5800); e3eq('Nexus flood half: 2,900', e3n - FHC.hp, 2900); e3tr('flooded tower dry, no layers', !ST.surge && dry(ST)); e3ready(FL); ult(FL, FH.pos); e3tr('dry tower takes no layer that round', !ST.surge);
 G.rain = null; FHC.surge = { n: 2, by: 0 }; clsHook(0, 'round'); e3tr('rain over: structure layers wash off', !FHC.surge);
-G.round = 16; phaseTurn(); G.rain = { o: 0, t: 2 }; ST.surge = { n: 1, by: 0 }; ST.dry = null; e3s = ST.hp; clsHook(0, 'round'); e3eq('late tick + Drowned Walls: 800 x 1.9 x 1.2', e3s - ST.hp, 1824);
+G.round = 16; phaseTurn(); G.rain = { o: 0, t: 2 }; ST.surge = { n: 1, by: 0 }; ST.dry = null; e3s = ST.hp; clsHook(0, 'round'); e3eq('late tick + Drowned Walls: 600 x 1.9 x 1.2', e3s - ST.hp, 1368); FHC.surge = { n: 1, by: 0 }; e3n = FHC.hp; clsHook(0, 'round'); e3eq('Drowned Walls never lifts an untanked Nexus above half: 1,140 x 0.5', e3n - FHC.hp, 570);
+G.rain = null; clsHook(0, 'begin'); e3tr('layers wash off at the start of the turn the rain stops', !ST.surge && !FHC.surge); G.rain = { o: 0, t: 2 }; ST.surge = { n: 1, by: 0 };
 const sw = add('f_carry', 0, e3by(ST, 1)); e3ready(FL); sw.at = 0; sw.mv = 0; G.turn = 0; e3fix(.5); e3s = ST.hp; attack(sw, ST); e3unfix(); e3eq('warrior +20% on soaked tower', e3s - ST.hp, Math.round(KIND.f_carry.d * tierOf('f_carry', 'd', 2) * 1.2));
 [FL, FH, FC, FHC] = e3game('fish', 'human'); e3keep([FL, FH, FHC]); FH.pos = e3land().find(k => dist(k, FL.pos) >= 4); e3ready(FL); ult(FL, FH.pos); e3tr('no path: no structure soak', !FHC.surge && !FHC.soak);
 [FL, FH, FC, FHC] = e3game('fish', 'human', 'f_tide', 16); G.round = CURSE + 1; G.U = G.U.filter(u => u !== FC); G.rain = { o: 0, t: 3 }; e3a = FL.hp; seaPhase(); e3eq('Curse on Tidebreaker in rain: 10% of 79,200', e3a - FL.hp, 7920);
@@ -107,9 +109,9 @@ let [BL, BH, BC, BHC] = e3game('fish', 'human', 'f_abyss'); e3keep([BL, BH]); BH
 const bw = add('h_tank', 1, e3near(BL.pos, 1)); bw.soak = { n: 2, by: 0 }; e3ready(BL); e3fix(.5); e3a = bw.hp; attack(BL, bw); e3unfix(); e3eq('Scent of Blood: 2 layers x1.3 (5,600 x 1.3 - 400)', e3a - bw.hp, 6880);
 delete bw.soak; const bx = add('h_tank', 1, e3near(BL.pos, 3)); e3ready(BL); EV = []; ult(BL, bw.pos); e3eq('marked target: 2 layers', bw.soak.n, 2); e3eq('others: 1 layer', bx.soak.n, 1); e3eq('enemy Lord: 1 layer', BH.soak.n, 1);
 e3ready(BL); e3a = bw.hp; ult(BL, bw.pos); e3tr('marked target at 2 floods', !bw.soak && dry(bw)); e3eq('flood 4,000 x 1.45 - 400 armor', e3a - bw.hp, 5400);
-e3ready(BL); ult(BL, bw.pos); e3tr('dry target gains nothing', !bw.soak);
+e3ready(BL); e3tr('a dry enemy is not a Marked Tide target', !ultSpots(BL).includes(bw.pos));
 G.round = 16; phaseTurn(); G.rain = null; G.U.forEach(u => { delete u.soak; delete u.dry }); BH.pos = e3land().find(k => dist(k, BL.pos) >= 10);
-bw.hp = Math.floor(bw.mx * .4); bw.soak = { n: 1, by: 0 }; e3ready(BL); e3fix(.5); e3a = bw.hp; attack(BL, bw); e3unfix(); e3eq('Feeding Frenzy late: 7,200 x 1.15 x 2', e3a - bw.hp, Math.round(7200 * 1.15 * 2) - 400);
+bw.hp = Math.floor(bw.mx * .4); bw.soak = { n: 1, by: 0 }; e3ready(BL); e3fix(.5); e3a = bw.hp; attack(BL, bw); e3unfix(); e3eq('Feeding Frenzy late: 7,200 x 1.15 x 1.5 - 400', e3a - bw.hp, Math.round(7200 * 1.15 * 1.5) - 400);
 const bz = add('h_tank', 1, e3near(BL.pos, 1)); e3ready(BL); e3fix(.5); e3a = bz.hp; attack(BL, bz); e3unfix(); e3eq('no frenzy on a healthy target: 7,200 - 400', e3a - bz.hp, 6800);
 G.U.forEach(u => { delete u.soak; delete u.dry }); bz.soak = { n: 1, by: 0 }; BL.hp = BL.mx - 20000; e3h = BL.hp; e3ready(BL); ult(BL, bz.pos); e3tr('flood at top', !G.U.includes(bz) || !bz.soak); e3eq('flood heals the Lord 4,000', BL.hp - e3h, 4000);
 [BL, BH, BC, BHC] = e3game('fish', 'human', 'f_abyss'); G.P[0].bot = 1; e3keep([BL, BH, BC, BHC]); BH.pos = e3land().find(k => dist(k, BHC.pos) >= 5 && dist(k, BL.pos) >= 5); BH.soak = { n: 1, by: 0 }; add('h_tank', 1, e3land().find(k => dist(k, BHC.pos) >= 5 && dist(k, BL.pos) >= 5));
@@ -117,11 +119,11 @@ e3ready(BL); e3a = BH.hp; EV = []; for (let i = 0; i < 30 && botStep() && !EV.so
 
 /* ================= Tide Oracle ================= */
 let [OL, OH, OC, OHC] = e3game('fish', 'human', 'f_oracle'); e3keep([OL, OH]); OH.pos = e3land().find(k => dist(k, OL.pos) >= 10);
-e3ready(OL); ult(OL, OH.pos); e3eq('Monsoon: rain 5 turns', G.rain.t, 5); e3eq('Monsoon soaks as usual', OH.soak.n, 1);
-const ow = add('f_tank', 0, e3near(OL.pos, 3)); ow.hp = ow.mx - 9000; OL.hp = OL.mx - 9000; e3a = ow.hp; e3h = OL.hp; auras(0); e3eq('Healing Rain mid on a Tank: 800 x 1.5', ow.hp - e3a, 1200); e3eq('Healing Rain on the Lord: 800 x 1.4', OL.hp - e3h, 1120);
+e3ready(OL); ult(OL, OH.pos); e3eq('Monsoon: rain 4 turns', G.rain.t, 4); e3eq('Monsoon soaks as usual', OH.soak.n, 1);
+const ow = add('f_tank', 0, e3near(OL.pos, 3)), ofar = add('f_tank', 0, e3near(OL.pos, 5)); ofar.hp = ofar.mx - 9000; ow.hp = ow.mx - 9000; OL.hp = OL.mx - 9000; e3a = ow.hp; e3h = OL.hp; auras(0); e3eq('Healing Rain mid on a Tank: 800 x 1.5', ow.hp - e3a, 1200); e3eq('Healing Rain on the Lord: 800 x 1.4', OL.hp - e3h, 1120); e3eq('no Healing Rain beyond 3 tiles', ofar.mx - 9000, ofar.hp);
 G.rain.o = 1; e3a = ow.hp; auras(0); e3eq('no heal under another rain', ow.hp - e3a, 0); G.rain = null;
 [OL, OH, OC, OHC] = e3game('fish', 'human', 'f_oracle'); e3keep([OL, OH, OC, OHC]); OH.pos = e3land().find(k => dist(k, OL.pos) >= 6 && dist(k, OC.pos) >= 6 && dist(k, OHC.pos) >= 6); OL.pos = e3land().find(k => dist(k, OHC.pos) >= 6 && dist(k, OH.pos) >= 6);
-e3ready(OL); ult(OL, OH.pos); let rn = 0; for (let i = 0; i < 12 && G.rain; i++) { G.roll = 0; endTurn(); if (G.turn === 0 && G.rain) rn++ } e3eq('rain lasts through 4 more own turns, stops on the 5th', rn, 4);
+e3ready(OL); ult(OL, OH.pos); let rn = 0; for (let i = 0; i < 12 && G.rain; i++) { G.roll = 0; endTurn(); if (G.turn === 0 && G.rain) rn++ } e3eq('rain lasts through 3 more own turns, stops on the 4th', rn, 3);
 [OL, OH, OC, OHC] = e3game('fish', 'human', 'f_oracle', 16); e3keep([OL, OH]); OH.pos = e3land().find(k => dist(k, OL.pos) >= 10); OH.soak = { n: 2, by: 0 }; G.rain = { o: 0, t: 3 };
 e3ready(OL); e3a = OH.hp; ult(OL, OH.pos); e3eq('Undertow flood late on a Lord: 4,000 x 1.9 x 1.5 - 800', e3a - OH.hp, 11400 - 800); e3eq('Undertow stuns', OH.st, 1);
 [OL, OH, OC, OHC] = e3game('fish', 'fairy', 'f_oracle', 16); e3keep([OL, OH]); OH.pos = e3land().find(k => dist(k, OL.pos) >= 10); OH.soak = { n: 2, by: 0 }; OH.wing = 2; e3ready(OL); e3fix(.99); ult(OL, OH.pos); e3unfix(); e3tr('winged Lord is not stunned', !OH.st);

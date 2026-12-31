@@ -197,6 +197,8 @@ Object.assign(BODY, {
     ...span(3, x => ['c', [.02, .03, .14, 6], '#d8ccb0', [x + .12, .15, .2]]), ...span(3, x => ['s', [.07, 1], '#8a2a4a', [x + .12, .24, .2], [0, 0, 0], [1, .5, 1]]), ['b', [1.8, .04, .02], c, [0, .1, .27]]],
     [...span(5, (x, i) => ['s', [.025, 0], i % 2 ? '#ff9be8' : '#c04cff', [x, .7 + (i % 3) * .12, .2]])]],
 });
+/* Patch 4.0 merge: the newer races borrow a wall look (team colour comes from c) */
+Object.assign(BODY, { b_wall_wyrm: BODY.b_wall_demon, b_wall_mech: BODY.b_wall_human, b_wall_elf: BODY.b_wall_fairy, b_wall_reaper: BODY.b_wall_demon, b_wall_puppet: BODY.b_wall_mage, b_wall_ghost: BODY.b_wall_dino });
 
 /* demon Lord: a horned devil. tall ridged horns, a snarling face with burning eyes and pointed ears, a hugely muscled red body cracked with fire, goat legs on hooves, a black loincloth, a trident in the right hand and a long tail coiled at its feet. c is the owner's colour, as a sash and a stone in the belt */
 const DR = '#5a1009', DR2 = '#74180d', DR3 = '#2c0605', DH = '#221a1c', DH2 = '#45373a', DCL = '#141012', DLC = '#18120f', DFI = '#ff6a10', DK = '#191416', DK2 = '#2a2226', DHN = '#d8b48a';

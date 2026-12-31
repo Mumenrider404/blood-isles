@@ -320,8 +320,34 @@ Object.assign(CLS, {
 
 /* === ASC: fairy === */
 Object.assign(CLS, {
-  y_briar: { rc: 'fairy', soon: 1, n: 'Briar Warden', tag: 'Siege · Tank', role: 'Siege' },
-  y_moon: { rc: 'fairy', soon: 1, n: 'Moonblade', tag: 'Carry · Assassin', role: 'Assassin' },
+  y_briar: { rc: 'fairy', n: 'Briar Warden', tag: 'Siege · Tank', role: 'Siege', hp: 1.15, ult: 'root',
+    t1: 'Lord life +15%. Your Lord regrows 2,520 life at the start of your turn (3,240 in late game)', un: 'Briar Fortress', ut: 'Instead of flying, your Lord takes root for 3 turns: she cannot walk, takes 50% less damage, from towers and the Nexus too, and still tanks towers. Enemies beside her take 2,900 at the start of your turn (3,800 in late game)',
+    cn: 'Thornwall', t2: 'While your Lord is rooted, allies within 2 tiles heal 1,500 each turn and enemy towers within 3 tiles hit your units 30% softer', good: 'Strong vs towers and melee divers', bad: 'Weak vs Damnation, kiting and Sky Raid',
+    hint: 'Fae Flight: Briar Fortress. Tap your Lord to take root',
+    score: me => -1.5,
+    on: {
+      begin: (l, L) => briarTurn(l, L),
+      takeMul: (l, v) => { const tw = SRC && DEF(SRC), wall = topOn(l) && l.root > 0 && G.U.includes(l) && tw && KIND[SRC.k].tower && dist(SRC.pos, l.pos) <= 3 ? .7 : 1;
+        if (v === l && l.root > 0) return Math.min(wall, BRIAR_DR); return wall < 1 ? wall : undefined }, /* root halves every blow but the Curse (towers too, still true damage); Thornwall never stacks on top */
+      ultCast: (l, k, hits, id) => { if (id !== 'ylord') return; l.root = BRIAR_T; l.rootAt = l.pos; ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Rooted' }); say(`${name(l)} took root`); return true },
+      bot: (l, S1, foes) => { if (l.root > 0) return null; const nearDef = foes.some(b => DEF(b) && dist(b.pos, l.pos) <= KIND[b.k].r), mates = army(l.o).filter(a => a !== l && dist(a.pos, l.pos) <= 3).length,
+          close = foes.filter(f => !isB(f) && !isLev(f) && dist(f.pos, l.pos) <= 2).length; return (nearDef && mates >= 2) || close >= 2 || (close && l.hp < l.mx * .6) ? l.pos : null },
+      march: (l, foes) => G.round >= ASC_PICK && army(l.o).length >= 4 && l.hp > l.mx * .65 ? foes.filter(f => KIND[f.k]?.tower || (f.k === 'b_core' && topOn(l))) : undefined,
+    } },
+  y_moon: { rc: 'fairy', n: 'Moonblade', tag: 'Carry · Assassin', role: 'Assassin', ult: 'moon',
+    t1: 'Your Lord dodges 25% of blows from warriors and Lords. Not towers, the Nexus or the Curse', un: 'Moonstrike', ut: 'Fae Flight lasts 2 turns, and while airborne your Lord strikes 40% harder and ignores armor',
+    cn: 'Eclipse', t2: 'The first blow your Lord strikes after Moonstrike ends is a critical hit', good: 'Strong vs lone Lords and slow tanks', bad: 'Weak vs towers, stuns and crowds',
+    hint: 'Fae Flight: Moonstrike. Tap your Lord to take wing and strike harder',
+    score: me => G.U.some(u => u.k === 'lord' && u.o !== me && u.hp < u.mx * .6) ? 2 : 0,
+    on: {
+      takeMul: (l, v) => { if (v !== l || (SRC && isB(SRC)) || Math.random() >= MOON_DODGE) return; ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Dodged' }); return 0 }, /* the hit falls to the 100 floor */
+      hitMul: (l, u, v) => u === l ? moonHit(l, v) : undefined,
+      begin: l => { if (l.ecl === 1 && !(l.wing > 0)) l.ecl = topOn(l) ? 2 : 0 }, /* Eclipse arms the turn she lands */
+      ultCast: (l, k, hits, id) => { if (id !== 'ylord') return; l.wing = MOON_T; l.ecl = 1; ev('ward', { u: l.id }); ev('stun', { u: l.id, s: 'Moonstrike' }); return true },
+      bot: (l, S1, foes) => { if (l.wing > 0) return null; const prey = foes.filter(f => !isB(f) && !isLev(f) && dist(f.pos, l.pos) <= Math.max(6, G.roll) + 1);
+        return prey.some(f => f.k === 'lord' || KIND[f.k].role === 'Carry' || f.hp < f.mx * .5) || (l.hp < l.mx * .5 && foes.some(f => !isB(f) && dist(f.pos, l.pos) <= 4)) ? l.pos : null },
+      march: (l, foes) => { if (!(l.wing > 0) || l.hp < l.mx * .35) return; const t = foes.filter(f => !isB(f) && !isLev(f) && dist(f.pos, l.pos) <= 8); return t.length ? t : undefined }, /* airborne: go for the kill */
+    } },
   y_queen: { rc: 'fairy', n: 'Glade Queen', tag: 'Support', role: 'Support', dodge: .35, ult: 'sanct',
     t1: 'Warriors within 2 tiles of your Lord dodge 35% of hits. Allies beside your Lord heal 1,200 each turn', un: 'Sanctuary', ut: 'Cast on any ally within 3 tiles, your Lord too: untouchable for 2 turns, a Lord for 3. Allies within 2 tiles of it heal 3,000. An untouchable warrior cannot tank towers',
     cn: 'Fairy Ring', t2: 'Sanctuary also makes the allies beside its target untouchable for 1 turn', good: 'Strong vs assassins and Damnation', bad: 'Weak vs siege: towers fall no matter who lives',
@@ -340,6 +366,22 @@ function sanctuary(u, t) { const me = u.o, H = 7.5 * S * tierOf('ylord', 'ult'),
   win(t, t === u ? 3 : 2); if (topOn(u)) for (const a of army(me)) if (a !== t && dist(a.pos, t.pos) === 1) win(a, 1);
   for (const a of army(me)) if (dist(a.pos, t.pos) <= 2 && a.hp < a.mx) { if (a === u) healCls(a, H); else { const h = Math.min(H, a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) } }
   say(`${name(t)} is under Sanctuary`) }
+/* Briar Warden: Heartwood regrows 2,000 x life tier through healCls. Briar Fortress roots the Lord 3 turns (u.root ticks down as her turn opens,
+   like Fae Flight): no walk, thorns 2,000 x ult tier on adjacent enemies, Thornwall heals allies within 2 for 1,500.
+   A root ends early if she is moved (Blood Gate, Phoenix Feather) */
+const BRIAR_T = 3, BRIAR_DR = .5, BRIAR_HEAL = 1500;
+function briarTurn(l, L) { if (!G.U.includes(l)) return; const me = l.o; healCls(l, Math.round(5 * S * tierU(l, 'hp')));
+  if (!(l.root > 0)) return; if (l.pos !== l.rootAt) { l.root = 0; return }
+  SRC = l; for (const f of G.U.filter(f => f.o !== me && !isB(f) && !isLev(f) && dist(f.pos, l.pos) === 1)) if (G.over === null && G.U.includes(f)) hurt(f, 5 * S * tierOf('ylord', 'ult'), me, 1, 0, 'Thorns'); SRC = null;
+  if (topOn(l)) for (const a of L) if (a !== l && G.U.includes(a) && dist(a.pos, l.pos) <= 2 && a.hp < a.mx) { const h = Math.min(BRIAR_HEAL, a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) }
+  if (--l.root > 0) l.mv = 99; else { say(`${name(l)} pulls free of her roots`); ev('stun', { u: l.id, s: 'Uprooted' }) } }
+/* Moonblade: Moonstep dodges 25% of unit blows (takeMul 0, so the blow falls to the LOW floor). Moonstrike: 2 turns of Fae Flight, Lord hits x1.4 and ignore armor.
+   Eclipse (capstone): the first Lord blow after the flight ends is a crit (upgrades the 'atk' event like Riposte) */
+const MOON_DODGE = .25, MOON_T = 2, MOON_D = 1.4; /* dodge 25%, not Gemini's 20%: the +1 walk is left out (speed() has no hook), so the dodge carries the passive */
+function moonHit(l, v) { const e = EV[EV.length - 1], me = e && e.t === 'atk' && e.u === l.id ? e : null; let m = 1;
+  if (l.wing > 0) m = MOON_D + armor(v) / (weapons(l)[0].d * weak(l) * (me?.crit ? CRIT : 1)); /* +40% and the target's armor added back (exact at the middle of the 0.85-1.15 spread) */
+  else if (l.ecl === 2) { l.ecl = 0; if (me && !me.crit) { me.crit = 1; m *= CRIT } }
+  return m }
 /* === /ASC: fairy === */
 let G = null, EV = [], SRC = null; /* SRC: the unit or structure whose blow hurt() is resolving, for the tank rule */
 const ev = (t, o) => EV.push({ t, ...o });

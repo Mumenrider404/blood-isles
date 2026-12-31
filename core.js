@@ -163,7 +163,7 @@ const ULT = {
   dlord: { n: 'Damnation', t: 'One enemy within 3 tiles. A warrior dies at once, and is a stack: 1 stack, the Lord grows, reaches further and drinks half of each kill; 3, wings, twice the walk and reach; 5, Horned Skulls rise and nearby demons hit twice as hard. A Lord loses a quarter of its life' },
   mlord: { n: 'Star Gate', t: 'Your Lord and allies within 3 tiles step through a gate anywhere. Then the stars fall: every enemy within 2 tiles of the gate takes 6,800 (more in mid and late game) and is stunned' },
   alord: { n: 'Brood Fall', t: 'Egg pods rain on every enemy warrior on the map, never a Lord. Each takes 1,200 (1,800 in mid game, 2,250 in late game) and carries a face hugger for 3 turns. A carrier that dies bursts open into a Hatchling on your side, while you have fewer than 8 warriors on the field' },
-  zlord: { n: 'Primeval Age', t: 'The isle turns back to the age of dinosaurs for 3 turns: every one of your units strikes twice as hard and takes half the damage. The third cast brings the meteors: they fall at random on half of every unit on the map, enemies lose half the life they have left, your own only a quarter' },
+  zlord: { n: 'Primeval Age', t: 'The isle turns back to the age of dinosaurs for 3 turns: every one of your units strikes 30% harder and takes 30% less damage. The third cast brings the meteors: they fall at random on half of every unit on the map, enemies lose half the life they have left, your own only a quarter' },
   flord: { n: 'Primordial Rain', t: 'Rain falls on the whole map for 3 turns. Every enemy warrior and Lord is soaked: 800 a turn per layer. Cast it again to stack and restart the rain. At 3 layers it floods for 4,000, and that unit cannot be soaked again for 1 round' },
   ylord: { n: 'Fae Flight', t: 'Your Lord takes wing for 3 turns. She flies over blood and dodges 90% of hits (80% in mid game, 70% in late game). No stuns, and towers cannot aim at her' },
   wlord: { n: 'Cataclysm Breath', t: 'Your Lord soars to any tile within 5 and breathes fire on it and the 6 tiles around it: 6,400 to every enemy there (more in mid and late game). She lands on the nearest free tile. The ground stays molten for 2 rounds: enemies that start their turn on it burn for 1,600 and have no armor while they stand in it' }, /* RACE: wyrm */
@@ -1660,7 +1660,7 @@ const near = (u, key) => G.U.some(s => s !== u && s.o === u.o && !isLev(s) && KI
 /* hell: while a Horned Skull stands, its demons within 10 tiles strike twice as hard and take half the damage */
 const hellAt = u => !!G.hell && u.o === G.hell.o && !isB(u) && G.U.some(s => s.k === 'b_skull' && s.o === u.o && dist(s.pos, u.pos) <= 10);
 const primeAt = u => !!G.prime && u.o === G.prime.o && !isB(u);
-const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1) * (hellAt(u) ? 2 : 1) * (primeAt(u) ? 2 : 1);
+const power = u => (u.x2 ? 2 : 1) * (near(u, 'might') ? 1.3 : 1) * (hellAt(u) ? 2 : 1) * (primeAt(u) ? PRIME_POW : 1);
 function weapons(u) {
   if (isB(u) || !KIND[u.k].d) return []; return [{ d: KIND[u.k].d * power(u) * (isLev(u) || isCreep(u) ? 1 : tierU(u, 'd')) * (clsHook(u.o, 'dmg', u) ?? 1) * wyDmg(u) + pFlat(u), r: (KIND[u.k].r + (near(u, 'sight') ? 1 : 0) + (u.dst >= 1 ? 1 : 0)) * (u.dst >= 3 ? 2 : 1) + kReach(u) + eReach(u) + (u.k === 'lord' ? clsOf(u)?.lordR || 0 : 0) + pReach(u) + (u.k === 'lord' ? (RACE[u.rc]?.lr || 0) + (clsOf(u)?.lr || 0) : 0), fx: KIND[u.k].fx || kFx(u) || pFx(u) }]; /* RACE: mech, kReach / kFx */ /* eReach: the elf Lord's glaive (RACE: elf) */ /* lordR: a path's extra Lord reach (Pale Executioner) */ /* pFlat, pReach, pFx: RACE puppet */ /* lr: a race's or path's extra Lord reach */
 }
@@ -1682,7 +1682,7 @@ function hurt(v, d, by, par, crit, lbl, tru) {
   d = crit === 'doom' ? TOP_HIT : Math.min(TOP_HIT - 1, Math.max(LOW, Math.round(d) - (tru ? 0 : armor(v))));
   if (!tru && v.sh && crit !== 'doom') { const a = Math.min(v.sh, d); v.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
   if (!tru && v.fort?.sh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.fort.sh, d); v.fort.sh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 }
-  if (!tru && crit !== 'doom' && crit !== 'fall' && lbl !== 'Curse') { if (hellAt(v)) d = Math.max(LOW, Math.round(d / 2)); if (primeAt(v)) d = Math.max(LOW, Math.round(d / 2)) } /* Hell and the Primeval Age halve blows; true damage, meteors and the Curse stay whole */
+  if (!tru && crit !== 'doom' && crit !== 'fall' && lbl !== 'Curse') { if (hellAt(v)) d = Math.max(LOW, Math.round(d / 2)); if (primeAt(v)) d = Math.max(LOW, Math.round(d * (1 - PRIME_CUT))) } /* Hell and the Primeval Age halve blows; true damage, meteors and the Curse stay whole */
   if (!tru && v.ksh && crit !== 'doom' && lbl !== 'Curse') { const a = Math.min(v.ksh, d); v.ksh -= a; d -= a; ev('ward', { u: v.id, d: a }); if (!d) return 0 } /* RACE: mech, brace shield: never the Curse */
   if (by >= 0 && by !== v.o && G.P[by]) G.P[by].dmg = (G.P[by].dmg || 0) + Math.min(d, Math.max(0, v.hp)); /* damage dealt, for the Stats graphs */
   v.hp -= d; ev('hurt', { u: v.id, d, par, crit, lbl }); if (v.hp > 0 && by >= 0 && G.P[by]?.rc === 'reaper') rMark(v, by); /* RACE: reaper: Withered, and the reap */
@@ -1848,7 +1848,8 @@ function crossRuin(u, k, me) { const tiles = crossTiles(u), hs = crossHits(u);
   ev('stun', { u: u.id, s: 'Cross of Ruin' }); return true }
 /* Damnation stacks (Patch 4.0): each warrior Damnation kills is a stack. 1: the Lord grows, reaches 1 further and drinks half of each kill; 3: wings, twice the walk and reach; 5: Hell rises */
 function damned(u, v) { u.dst = (u.dst || 0) + 1; ev('stun', { u: u.id, s: `Damned ×${u.dst}` }); feast(u, v); if (u.dst === 5) hellRise(u) }
-/* Primeval Age (Patch 4.0): 3 turns of x2 damage and half damage taken for the caster's units; every third cast drops meteors on half of all units */
+const PRIME_POW = 1.3, PRIME_CUT = .3; /* owner's call: Primeval Age x1.3 damage and 30% less damage taken (was x2 and half) */
+/* Primeval Age (Patch 4.0): 3 turns of x1.3 damage and 30% less damage taken for the caster's units; every third cast drops meteors on half of all units */
 function primeval(u, me) { G.prime = { o: me, t: 3 }; u.pst = (u.pst || 0) + 1; ev('fx', { k: 'prime', u: u.id, on: 1 }); ev('stun', { u: u.id, s: `Primeval Age ×${u.pst}` });
   ev('big', { s: 'The age of dinosaurs', d: `For 3 turns ${G.P[me].n}'s units strike twice as hard and take half the damage` }); say(`${G.P[me].n} called back the age of dinosaurs`);
   if (u.pst >= 3) { u.pst = 0; const all = G.U.filter(v => !isB(v) && !isLev(v)), hit = all.filter(() => Math.random() < .5); ev('fx', { k: 'meteor', pts: hit.map(v => v.pos), miss: G.t.map((x, k) => k).filter(k => G.t[k] === LAND && !at(k) && Math.random() < .04) });

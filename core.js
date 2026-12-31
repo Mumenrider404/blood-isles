@@ -299,10 +299,49 @@ function brood(u) { const me = u.o, H = 15 * S * tierOf('zlord', 'ult'); zRoar(u
 
 /* === ASC: fish === */
 Object.assign(CLS, {
-  f_tide: { rc: 'fish', soon: 1, n: 'Tidebreaker', tag: 'Siege', role: 'Siege' },
-  f_abyss: { rc: 'fish', soon: 1, n: 'Abyssal Hunter', tag: 'Carry · Assassin', role: 'Assassin' },
-  f_oracle: { rc: 'fish', soon: 1, n: 'Tide Oracle', tag: 'Support · Control', role: 'Support' },
+  f_tide: { rc: 'fish', n: 'Tidebreaker', tag: 'Siege', role: 'Siege', hp: 1.1, ult: 'surge',
+    t1: 'Lord life +10%. While any Primordial Rain falls your Lord takes 15% less damage', un: 'Storm Surge', ut: 'The rain also soaks every enemy tower and Nexus one layer: 800 a round per layer (more in mid and late game), full even with no tank. A Nexus takes half. At 3 layers a structure floods for 4,000 and stays dry for 1 round',
+    cn: 'Drowned Walls', t2: 'Your side deals 20% more damage to soaked structures', good: 'Strong vs towers and turtles', bad: 'Weak vs Lord burst: the rain kills slowly',
+    hint: 'Primordial Rain: Storm Surge. Tap any red enemy. Enemy towers and the Nexus are soaked too',
+    on: {
+      takeMul: (l, v) => v === l && G.rain ? .85 : undefined, /* Coral Shell */
+      ultCast: (l, k, hits, id) => { if (id === 'flord') surge(l) }, /* then the normal rain runs */
+      round: l => { const me = l.o, on = !!G.rain && G.rain.o === me; for (const b of G.U.filter(b => b.surge?.by === me)) { if (!on) { delete b.surge; continue } if (G.over === null && G.U.includes(b)) tideHit(b, 2 * S * b.surge.n * tierOf('flord', 'ult'), me) } }, /* structures soak once a round while the rain lasts */
+      dealMul: (l, v) => topOn(l) && v.surge ? 1.2 : undefined, /* Drowned Walls */
+    } },
+  f_abyss: { rc: 'fish', n: 'Abyssal Hunter', tag: 'Carry · Assassin', role: 'Assassin', ult: 'mark',
+    t1: 'Your Lord hits 15% harder for each layer of rain soaking the target', un: 'Marked Tide', ut: 'Tap an enemy: it is soaked 2 layers at once. Every other enemy is soaked 1 layer as usual',
+    cn: 'Feeding Frenzy', t2: 'Your Lord hits warriors and Lords below half life twice as hard. When your rain floods an enemy your Lord heals 4,000', good: 'Strong vs tanks and armored Lords', bad: 'Weak vs flyers, dodges and shields',
+    hint: 'Primordial Rain: Marked Tide. Tap the enemy to soak 2 layers',
+    score: me => G.P.some((p, i) => i !== me && p.alive && CLS[p.cls]?.role === 'Siege') ? 1.5 : 0,
+    on: {
+      hitMul: (l, u, v) => u === l && !isB(v) ? (1 + .15 * (v.soak?.n || 0)) * (topOn(l) && v.hp < v.mx / 2 ? 2 : 1) : undefined, /* Scent of Blood, Feeding Frenzy */
+      ultCast: (l, k, hits, id) => { if (id === 'flord') markTide(l, at(k), hits) }, /* one extra layer on the target, then the normal rain */
+      bot: (l, S1, foes) => { const T = S1.map(at).filter(v => v && !dry(v)), w = v => (v.k === 'lord' ? 1e5 : (KIND[v.k].p || 100) * 10) + (v.soak?.n || 0) * 2e5 - dist(v.pos, l.pos) * 100; return T.sort((a, b) => w(b) - w(a))[0]?.pos ?? S1[0] },
+    } },
+  f_oracle: { rc: 'fish', n: 'Tide Oracle', tag: 'Support · Control', role: 'Support', ult: 'monsoon',
+    t1: 'While your rain falls, every unit of yours heals 800 at the start of your turn (more in mid and late game)', un: 'Monsoon', ut: 'Your rain lasts 5 turns instead of 3',
+    cn: 'Undertow', t2: 'A flood from your rain also stuns its victim for a turn and hits 50% harder', good: 'Strong vs long fights and fast raiders', bad: 'Weak vs burst and siege: the rain kills slowly',
+    hint: 'Primordial Rain: Monsoon. Tap any red enemy. The rain lasts 5 turns',
+    on: {
+      begin: (l, L) => { if (!G.rain || G.rain.o !== l.o) return; for (const u of L) if (u.hp < u.mx) { const h = Math.round(2 * S * tierU(u, 'hp')); if (u === l) healCls(l, h); else { const d = Math.min(h, u.mx - u.hp); u.hp += d; ev('heal', { u: u.id, d }) } } }, /* Healing Rain */
+      ultCast: (l, k, hits, id) => { if (id !== 'flord') return; monsoon(l, hits); return true },
+    } },
 });
+/* Storm Surge and Drowned Walls hits on a structure: no untanked cut, a Nexus keeps NEX_NOCUT */
+const tideHit = (b, d, me) => { NOCUT = 1; try { return hurt(b, d, me, 1) } finally { NOCUT = 0 } };
+/* Storm Surge (Tidebreaker ult): every enemy tower and Nexus gains a layer (b.surge, apart from u.soak so begin() never ticks it); 3 layers flood */
+function surge(u) { const me = u.o, t = tierOf('flord', 'ult');
+  for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== me)) { if (G.over !== null || !G.U.includes(b) || dry(b)) continue; const n = Math.min(3, (b.surge?.n || 0) + 1); b.surge = { n, by: me }; ev('venom', { u: b.id, s: `Soaked ×${n}` });
+    if (n >= 3) { delete b.surge; b.dry = { r: G.round + 1, t: G.turn }; ev('boom', { k: b.pos, from: b.pos, par: 1, flood: 1 }); ev('stun', { u: b.id, s: 'Flooded' }); tideHit(b, 10 * S * t, me) } } }
+/* Marked Tide (Abyssal Hunter ult): the target gets one layer before the rain adds its own. Feeding Frenzy heals on a flood */
+function markTide(u, t, hits) { if (t && hits.includes(t)) { t.soak = { n: Math.min(3, (t.soak?.n || 0) + 1), by: u.o }; ev('venom', { u: t.id, s: `Soaked ×${t.soak.n}` }) }
+  if (topOn(u) && hits.some(v => (v.soak?.n || 0) + 1 >= 3)) healCls(u, 10 * S) }
+/* Monsoon (Tide Oracle ult): the normal rain, 5 turns long. Undertow at round 16: a flood also stuns and hits 50% harder */
+function monsoon(u, hits) { const me = u.o, t = tierOf('flord', 'ult'), top = topOn(u); G.rain = { o: me, t: 5 }; ev('rain', { on: 1 });
+  for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
+    if (n >= 3) { delete v.soak; v.dry = { r: G.round + 1, t: G.turn }; G.rain.flood = 1; ev('boom', { k: v.pos, from: v.pos, par: 1, flood: 1 }); ev('stun', { u: v.id, s: 'Flooded' }); hurt(v, 10 * S * t * (top ? 1.5 : 1), me, 1);
+      if (top && G.U.includes(v) && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } } }
 /* === /ASC: fish === */
 
 /* === ASC: fairy === */

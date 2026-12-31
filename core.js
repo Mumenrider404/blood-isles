@@ -304,18 +304,123 @@ Object.assign(CLS, {
 
 /* === ASC: dino === */
 Object.assign(CLS, {
-  z_titan: { rc: 'dino', soon: 1, n: 'Titan', tag: 'Siege · Tank', role: 'Siege' },
-  z_apex: { rc: 'dino', soon: 1, n: 'Apex Predator', tag: 'Carry · Assassin', role: 'Assassin' },
-  z_nest: { rc: 'dino', soon: 1, n: 'Nest Matriarch', tag: 'Support', role: 'Support' },
+  z_titan: { rc: 'dino', n: 'Titan', tag: 'Siege · Tank', role: 'Siege', hp: 1.1, arm: 1.5 * S, ult: 'quake',
+    t1: 'Lord life +10%, armor +600', un: 'Quake', ut: 'Devour also shakes every enemy structure within 2 tiles of your Lord for 6,600 (9,600 in mid game, 12,600 in late game), full even with no tank. A Nexus takes half. Your Lord heals half the damage dealt to structures',
+    cn: 'Unmovable', t2: 'Stuns no longer hold your Lord. Towers and the Nexus hit your Lord 25% softer', good: 'Strong vs towers, turtles and stuns', bad: 'Weak vs kiting and damage that ignores armor (rain, Damnation)',
+    hint: 'Devour: Quake. Tap a red enemy or structure within 2 tiles',
+    score: me => army(me).length >= 4 ? 1 : 0,
+    on: {
+      spots: l => { const L = G.U.filter(v => v.o >= 0 && v.o !== l.o && dist(l.pos, v.pos) <= 2).map(v => v.pos); return L.length ? L : undefined }, /* Devour's targets plus enemy structures within 2 */
+      ultCast: (l, k, hits, id) => { if (id === 'zlord') quake(l) }, /* then the normal Devour runs */
+      begin: l => { if (topOn(l) && G.U.includes(l) && l.mv >= 99 && l.at >= 99) { l.mv = 0; l.at = 0; ev('stun', { u: l.id, s: 'Unmovable' }); say(`${name(l)} shrugs off the stun`) } }, /* Unmovable: begin() left a stunned Lord at 99 */
+      takeMul: (l, v) => v === l && topOn(l) && DEF(SRC) ? .75 : undefined,
+      bot: (l, S1, foes) => foes.some(v => (DEF(v) || v.k === 'lord') && dist(l.pos, v.pos) <= 2) || foes.filter(v => !isB(v) && dist(l.pos, v.pos) <= 2).length >= 2 ? S1[0] : null, /* hold Quake for a structure, a Lord or 2 warriors */
+      march: (l, foes) => { const D = foes.filter(DEF); return topOn(l) && D.length && army(l.o).length >= 4 && l.hp > l.mx * .7 ? D : undefined }, /* late game: a healthy Titan with an army walks on enemy towers and the Nexus */
+    } },
+  z_apex: { rc: 'dino', n: 'Apex Predator', tag: 'Carry · Assassin', role: 'Assassin', ult: 'pounce',
+    t1: 'Your Lord hits warriors and Lords 20% harder. Every kill by your Lord heals her 2,000 (2,800 in mid game, 3,600 in late game)', un: 'Pounce', ut: 'Your Lord leaps to an empty tile within 4, then roars: eats the 2 toughest enemy warriors within 2 tiles, hits enemy Lords within 2 for 6,600 (more in mid and late game) and stuns every enemy within 3. Towers see her land',
+    cn: 'Blood Frenzy', t2: 'Devour also hits enemy Lords for 21% of the life they have lost. Every warrior eaten gives your Lord 10% more damage until the end of your next turn', good: 'Strong vs clumped armies and wounded Lords', bad: 'Weak vs towers, spread out warriors and stuns',
+    hint: 'Devour: Pounce. Tap an empty tile within 4 to leap there, or your Lord to roar in place',
+    score: me => Math.min(3, G.U.filter(v => v.o >= 0 && v.o !== me && !isB(v) && v.k !== 'lord' && G.U.some(w => w !== v && w.o === v.o && !isB(w) && dist(w.pos, v.pos) <= 2)).length / 3),
+    on: {
+      hitMul: (l, u, v) => u === l && !isB(v) ? 1.2 : undefined,
+      dmg: (l, u) => u === l && l.fr && G.round <= l.fr.r + 1 ? 1 + .1 * l.fr.n : undefined,
+      kill: l => { if (SRC === l && G.U.includes(l)) healCls(l, Math.round(5 * S * TIER.all.hp[phaseOf(G.round)])) },
+      spots: l => G.t.map((x, k) => k).filter(k => G.t[k] === LAND && (k === l.pos || !at(k)) && dist(k, l.pos) <= 4),
+      ultCast: (l, k) => { pounce(l, k); return true },
+      bot: (l, S1, foes) => { const me = l.o, hp = l.hp, defs = foes.filter(b => DEF(b) && aim(b, l)), val = k => {
+          const dg = defs.filter(b => dist(k, b.pos) <= KIND[b.k].r).reduce((s, b) => s + KIND[b.k].d * tierOf(b.k, 'tw') * (b.fort ? FORT_POW : 1) * (dist(l.pos, b.pos) > KIND[b.k].r ? 2 : 1), 0); if (dg > hp * .3) return -1;
+          const P = G.U.filter(v => v.o >= 0 && v.o !== me && !isLev(v) && !isB(v) && v.k !== 'lord' && !(v.wing > 0) && dist(k, v.pos) <= 2).sort((a, b) => b.hp - a.hp).slice(0, 2);
+          let s = P.reduce((t, v) => t + (KIND[v.k].p || 100) + v.hp / 40, 0) - dg / 20;
+          for (const v of foes) if (v.k === 'lord' && dist(k, v.pos) <= 2) s += v.hp < v.mx * .4 ? 1500 : 600; else if (!isB(v) && dist(k, v.pos) <= 3) s += 40;
+          if (G.U.some(v => isLev(v) && awake() && dist(v.pos, k) <= 2 + BOSS_WALK)) s -= 400; return s };
+        const b = S1.map(k => [val(k), k]).sort((a, c) => c[0] - a[0] || dist(a[1], l.pos) - dist(c[1], l.pos))[0]; return b && b[0] >= 250 ? b[1] : null },
+    } },
+  z_nest: { rc: 'dino', n: 'Nest Matriarch', tag: 'Support', role: 'Support', ult: 'brood',
+    t1: 'Your warriors within 3 tiles of your Lord take 20% less damage from blows (not from towers or the Nexus) and heal 1,600 at the start of your turn (more in mid and late game)', un: 'Brood Roar', ut: 'Tap your Lord. She eats only the toughest enemy warrior within 2 tiles, heals every ally within 3 tiles for 6,600 (9,600 in mid game, 12,600 in late game), hits enemy Lords within 2 and stuns every enemy within 3',
+    cn: 'Hatching Season', t2: 'At the start of your turn a Raptor hatchling joins beside your Lord while you have fewer than 2. Hatchlings never tank towers and are worth only 50 gold', good: 'Strong vs long fights and poke', bad: 'Weak vs Lord burst and armor-piercing damage',
+    hint: 'Devour: Brood Roar. Tap your Lord to roar and heal allies within 3 tiles',
+    on: {
+      takeMul: (l, v) => v !== l && !isB(v) && SRC && !DEF(SRC) && G.U.includes(l) && dist(v.pos, l.pos) <= 3 ? .8 : undefined, /* Mother's Ward: not on tower or Nexus true damage, nor turn-start ticks */
+      begin: (l, L) => { if (!G.U.includes(l)) return; for (const u of L) if (u !== l && dist(u.pos, l.pos) <= 3 && u.hp < u.mx) { const h = Math.min(Math.round(4 * S * tierU(u, 'hp')), u.mx - u.hp); u.hp += h; ev('heal', { u: u.id, d: h }) }
+        if (topOn(l) && mine(l.o).filter(u => u.hatch).length < 2) { const k = nearFree(l); if (k !== undefined) { const u = add('z_jung', l.o, k); u.wild = 1; u.hatch = 1; u.mv = 99; u.at = 99; ev('spawn', { u: u.id }); ev('stun', { u: u.id, s: 'Hatchling' }); say(`A Raptor hatched for ${G.P[l.o].n}`) } } }, /* Hatching Season */
+      spots: l => [l.pos],
+      ultCast: l => { brood(l); return true },
+      bot: (l, S1, foes) => { const me = l.o, H = 15 * S * tierOf('zlord', 'ult'), heal = army(me).filter(a => dist(a.pos, l.pos) <= 3).reduce((s, a) => s + Math.min(a === l ? CLS_HEAL - (l.hr?.r === G.round ? l.hr.n : 0) : H, a.mx - a.hp), 0);
+        const eat = G.U.some(v => v.o >= 0 && v.o !== me && !isLev(v) && !isB(v) && v.k !== 'lord' && !(v.wing > 0) && dist(v.pos, l.pos) <= 2), lords = foes.some(v => v.k === 'lord' && dist(v.pos, l.pos) <= 2), stun = foes.filter(v => !isB(v) && dist(v.pos, l.pos) <= 3).length;
+        return heal >= 8 * S || eat || lords || stun >= 2 ? l.pos : null },
+    } },
 });
+/* Devour from where the Lord stands: eats up to n enemy warriors within 2 (toughest first), hits enemy Lords within 2 (plus extra(v)), stuns every enemy within 3. Returns how many were eaten */
+function zRoar(u, n, extra) { const me = u.o, P = prey(u).filter(v => v.o >= 0).sort((a, b) => b.hp - a.hp).slice(0, n); let gain = 0, ate = 0;
+  for (const v of P) { if (G.over !== null || !G.U.includes(v)) continue; gain += Math.max(0, v.hp); hurt(v, TOP_HIT, me, 0, 'doom', 'Devoured'); if (!G.U.includes(v)) ate++ }
+  for (const v of roarAt(u)) { if (G.over !== null || !G.U.includes(v)) continue; const p0 = v.pos; if (v.k === 'lord' && dist(u.pos, v.pos) <= 2) hurt(v, (15 * S * (u.x2 ? 2 : 1) * tierOf('zlord', 'ult') + (extra ? extra(v) : 0)) * weak(u), me, 1); if (G.U.includes(v) && v.pos === p0 && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } }
+  const h = Math.min(gain, u.mx - u.hp); if (h > 0 && G.U.includes(u)) { u.hp += h; ev('heal', { u: u.id, d: h }) } return ate }
+/* the last ult event, so a path that moves its Lord can correct what the VFX sees */
+const zUltEv = () => { for (let i = EV.length - 1; i >= 0; i--) if (EV[i].t === 'ult') return EV[i] };
+/* Quake (Titan ult): enemy structures within 2 take the Devour Lord hit, uncut (a Nexus half); the Lord heals half of it (CLS_HEAL cap) */
+function quake(u) { const me = u.o, d = 15 * S * (u.x2 ? 2 : 1) * tierOf('zlord', 'ult') * weak(u); let dealt = 0;
+  for (const b of G.U.filter(b => isB(b) && b.o >= 0 && b.o !== me && dist(b.pos, u.pos) <= 2)) { if (G.over !== null || !G.U.includes(b)) continue; ev('boom', { k: b.pos, from: u.pos, par: 1, quake: 1 }); NOCUT = 1; try { dealt += hurt(b, d * (b.k === 'b_core' ? NEX_NOCUT : 1), me, 1) } finally { NOCUT = 0 } }
+  if (dealt > 0) healCls(u, Math.round(dealt / 2)) }
+/* Pounce (Apex Predator ult): leap up to 4 tiles (towers see the landing), then a Devour that eats at most 2. Blood Frenzy at round 16 */
+function pounce(u, k) { const from = u.pos, e = zUltEv(), top = topOn(u);
+  if (k !== from) { ev('move', { u: u.id, path: [from, k], leap: 1 }); u.pos = k; tripwire(u, [from, k]); if (!G.U.includes(u) || u.pos !== k || G.over !== null) return }
+  if (e) { e.leap = from; e.from = k; e.hits = prey(u).filter(v => v.o >= 0).sort((a, b) => b.hp - a.hp).slice(0, 2).map(v => [v.id, v.pos]); e.fall = roarAt(u).map(v => [v.id, v.pos]) }
+  const n = zRoar(u, 2, top ? v => .1 * tierOf('zlord', 'ult') * Math.max(0, v.mx - v.hp) : null);
+  if (top && n) { u.fr = { n: Math.min(3, (u.fr && G.round <= u.fr.r + 1 ? u.fr.n : 0) + n), r: G.round }; ev('stun', { u: u.id, s: `Frenzy +${u.fr.n * 10}%` }) } }
+/* Brood Roar (Nest Matriarch ult): eats one, heals allies within 3 (the Lord through CLS_HEAL), roars as Devour */
+function brood(u) { const me = u.o, H = 15 * S * tierOf('zlord', 'ult'), e = zUltEv(); if (e) e.hits = prey(u).filter(v => v.o >= 0).sort((a, b) => b.hp - a.hp).slice(0, 1).map(v => [v.id, v.pos]); zRoar(u, 1);
+  for (const a of army(me)) if (G.U.includes(u) && dist(a.pos, u.pos) <= 3 && a.hp < a.mx) { if (a === u) healCls(a, H); else { const h = Math.min(H, a.mx - a.hp); a.hp += h; ev('heal', { u: a.id, d: h }) } } }
 /* === /ASC: dino === */
 
 /* === ASC: fish === */
 Object.assign(CLS, {
-  f_tide: { rc: 'fish', soon: 1, n: 'Tidebreaker', tag: 'Siege', role: 'Siege' },
-  f_abyss: { rc: 'fish', soon: 1, n: 'Abyssal Hunter', tag: 'Carry · Assassin', role: 'Assassin' },
-  f_oracle: { rc: 'fish', soon: 1, n: 'Tide Oracle', tag: 'Support · Control', role: 'Support' },
+  f_tide: { rc: 'fish', n: 'Tidebreaker', tag: 'Siege', role: 'Siege', hp: 1.1, ult: 'surge',
+    t1: 'Lord life +10%. While your rain falls your Lord takes 15% less damage from blows (not from towers or the Nexus)', un: 'Storm Surge', ut: 'The rain also soaks every enemy tower and Nexus one layer: 600 a round per layer (more in mid and late game), full even with no tank. An untanked Nexus takes half. At 3 layers a structure floods for 4,000 and stays dry for 1 round',
+    cn: 'Drowned Walls', t2: 'Your side deals 20% more damage to soaked structures', good: 'Strong vs towers and turtles', bad: 'Weak vs Lord burst: the rain kills slowly',
+    hint: 'Primordial Rain: Storm Surge. Tap any red enemy. Enemy towers and the Nexus are soaked too',
+    on: {
+      takeMul: (l, v) => v === l && G.rain?.o === l.o && SRC && !DEF(SRC) ? .85 : undefined, /* Coral Shell: your own rain; not on tower or Nexus true damage */
+      begin: l => { if (G.rain?.o !== l.o) for (const b of G.U) if (b.surge?.by === l.o) delete b.surge }, /* layers wash off the moment the rain stops */
+      ultCast: (l, k, hits, id) => { if (id === 'flord') surge(l) }, /* then the normal rain runs */
+      round: l => { const me = l.o, on = !!G.rain && G.rain.o === me; for (const b of G.U.filter(b => b.surge?.by === me)) { if (!on) { delete b.surge; continue } if (G.over === null && G.U.includes(b)) tideHit(b, 1.5 * S * b.surge.n * tierOf('flord', 'ult'), me) } }, /* structures soak once a round while the rain lasts */
+      dealMul: (l, v) => topOn(l) && surged(v, l.o) && !(NOCUT && v.k === 'b_core') ? 1.2 : undefined, /* Drowned Walls; an uncut blow on a Nexus stays at NEX_NOCUT */
+    } },
+  f_abyss: { rc: 'fish', n: 'Abyssal Hunter', tag: 'Carry · Assassin', role: 'Assassin', ult: 'mark',
+    t1: 'Your Lord hits 15% harder for each layer of rain soaking the target', un: 'Marked Tide', ut: 'Tap an enemy: it is soaked 2 layers at once. Every other enemy is soaked 1 layer as usual',
+    cn: 'Feeding Frenzy', t2: 'Your Lord hits warriors and Lords below half life 50% harder. When your rain floods an enemy your Lord heals 4,000', good: 'Strong vs tanks and armored Lords', bad: 'Weak vs flyers, dodges and shields',
+    hint: 'Primordial Rain: Marked Tide. Tap the enemy to soak 2 layers',
+    score: me => G.P.some((p, i) => i !== me && p.alive && CLS[p.cls]?.role === 'Siege') ? 1.5 : 0,
+    on: {
+      hitMul: (l, u, v) => u === l && !isB(v) ? (1 + .15 * (v.soak?.n || 0)) * (topOn(l) && v.o >= 0 && v.hp < v.mx / 2 ? 1.5 : 1) : undefined, /* Scent of Blood, Feeding Frenzy */
+      ultCast: (l, k, hits, id) => { if (id === 'flord') markTide(l, at(k), hits) }, /* one extra layer on the target, then the normal rain */
+      spots: l => soakable(l).filter(v => !dry(v)).map(v => v.pos), /* a dry enemy cannot take the mark */
+      bot: (l, S1) => { const T = S1.map(at).filter(v => v && !dry(v)), w = v => (v.k === 'lord' ? 1e5 : (KIND[v.k].p || 100) * 10) + (v.soak?.n === 1 ? 2e5 : !v.soak ? 5e4 : -1e5) - dist(v.pos, l.pos) * 100; return T.length ? T.sort((a, b) => w(b) - w(a))[0].pos : null }, /* the mark floods a 1-layer target; a 2-layer one floods anyway */
+    } },
+  f_oracle: { rc: 'fish', n: 'Tide Oracle', tag: 'Support · Control', role: 'Support', ult: 'monsoon',
+    t1: 'While your rain falls, every unit of yours within 3 tiles of your Lord heals 800 at the start of your turn (more in mid and late game)', un: 'Monsoon', ut: 'Your rain lasts 4 turns instead of 3',
+    cn: 'Undertow', t2: 'A flood from your rain also stuns its victim for a turn and hits 50% harder', good: 'Strong vs long fights and fast raiders', bad: 'Weak vs burst and siege: the rain kills slowly',
+    hint: 'Primordial Rain: Monsoon. Tap any red enemy. The rain lasts 4 turns',
+    on: {
+      begin: (l, L) => { if (!G.rain || G.rain.o !== l.o || !G.U.includes(l)) return; for (const u of L) if (u.hp < u.mx && dist(u.pos, l.pos) <= 3) { const h = Math.round(2 * S * tierU(u, 'hp')); if (u === l) healCls(l, h); else { const d = Math.min(h, u.mx - u.hp); u.hp += d; ev('heal', { u: u.id, d }) } } }, /* Healing Rain */
+      ultCast: (l, k, hits, id) => { if (id !== 'flord') return; monsoon(l, hits); return true },
+    } },
 });
+/* Storm Surge and Drowned Walls hits on a structure: no untanked cut, a Nexus keeps NEX_NOCUT */
+const surged = (b, me) => G.rain?.o === me && b.surge?.by === me;
+const tideHit = (b, d, me) => { NOCUT = 1; try { return hurt(b, d, me, 1) } finally { NOCUT = 0 } };
+/* Storm Surge (Tidebreaker ult): every enemy tower and Nexus gains a layer (b.surge, apart from u.soak so begin() never ticks it); 3 layers flood */
+function surge(u) { const me = u.o, t = tierOf('flord', 'ult');
+  for (const b of G.U.filter(b => DEF(b) && b.o >= 0 && b.o !== me)) { if (G.over !== null || !G.U.includes(b) || dry(b)) continue; const n = Math.min(3, (surged(b, me) ? b.surge.n : 0) + 1); b.surge = { n, by: me }; ev('venom', { u: b.id, s: `Soaked ×${n}` });
+    if (n >= 3) { b.dry = { r: G.round + 1, t: G.turn }; ev('boom', { k: b.pos, from: b.pos, par: 1, flood: 1 }); ev('stun', { u: b.id, s: 'Flooded' }); try { tideHit(b, 10 * S * t, me) } finally { delete b.surge } } } }
+/* Marked Tide (Abyssal Hunter ult): the target gets one layer before the rain adds its own. Feeding Frenzy heals on a flood */
+function markTide(u, t, hits) { if (t && hits.includes(t)) t.soak = { n: Math.min(3, (t.soak?.n || 0) + 1), by: u.o };
+  if (topOn(u) && hits.some(v => (v.soak?.n || 0) + 1 >= 3)) healCls(u, 10 * S) }
+/* Monsoon (Tide Oracle ult): the normal rain, 5 turns long. Undertow at round 16: a flood also stuns and hits 50% harder */
+function monsoon(u, hits) { const me = u.o, t = tierOf('flord', 'ult'), top = topOn(u); G.rain = { o: me, t: 4 }; ev('rain', { on: 1 });
+  for (const v of hits) { if (G.over !== null || !G.U.includes(v)) continue; const n = Math.min(3, (v.soak?.n || 0) + 1); v.soak = { n, by: me }; ev('venom', { u: v.id, s: `Soaked ×${n}` });
+    if (n >= 3) { delete v.soak; v.dry = { r: G.round + 1, t: G.turn }; G.rain.flood = 1; ev('boom', { k: v.pos, from: v.pos, par: 1, flood: 1 }); ev('stun', { u: v.id, s: 'Flooded' }); const p0 = v.pos; hurt(v, 10 * S * t * (top ? 1.5 : 1), me, 1);
+      if (top && G.U.includes(v) && v.pos === p0 && !(v.wing > 0)) { v.st = 1; v.at = 99; ev('stun', { u: v.id, s: 'Stunned' }) } } } }
 /* === /ASC: fish === */
 
 /* === ASC: fairy === */

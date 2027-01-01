@@ -143,15 +143,20 @@ const AZ = new T.Group(); let azKey = '', azG = null;
 const drawReach = () => { const L = G && !K.view().demo && G.over === null ? G.U.filter(b => isDef(b) && b.o >= 0 && KIND[b.k].r) : [], key = L.map(b => b.id + '@' + b.pos).join(); if (key === azKey && G === azG) return; azKey = key; azG = G;
   for (const g of [...AZ.children]) { AZ.remove(g); for (const m of g.children) { if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } }
   for (const b of L) { const g = new T.Group(); g.userData.id = b.id; outline([b], 'zone', g); AZ.add(g) } litZones() };
+/* home guard (core.js HOME_R): each living Nexus's 5-tile zone, a soft ribbon in its owner's colour */
+const HZ = new T.Group(); let hzKey = '';
+const homeM = o => { const c = '#' + new T.Color(PCOL[o]).getHexString(); OUTM['home' + o] ??= add(c, .6); FILLM['home' + o] ??= add(c, .035); return 'home' + o };
+const drawHome = () => { const L = G && !K.view().demo && G.over === null ? G.U.filter(b => b.k === 'b_core' && b.o >= 0 && G.P[b.o]?.alive) : [], key = L.map(b => b.o + '@' + b.pos).join() + (G ? G.t.length : ''); if (key === hzKey) return; hzKey = key;
+  for (const m of [...HZ.children]) { HZ.remove(m); if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } for (const b of L) outline([{ pos: b.pos, r: HOME_R }], homeM(b.o), HZ) };
 /* Sky Raid marks: every player sees where the bombs will fall */
 const RZ = new T.Group(); let rzKey = '';
 const drawRaids = () => { const L = G && !K.view().demo && G.over === null ? (G.raids || []) : [], key = L.map(r => r.k).join(); if (key === rzKey) return; rzKey = key;
   for (const m of [...RZ.children]) { RZ.remove(m); if (m.tmpG) m.geometry.dispose(); if (m.tmpI) m.dispose?.() } for (const r of L) outline([{ pos: r.k, r: RAID_R }], 'raid', RZ) };
-V3.onSync = () => { if (FG.parent !== K.scene) K.scene.add(FG, TG, RG2, RZ, AZ); drawRaids(); drawReach(); if (!beat && bt >= 1 && G && String(wantLook()) !== shown) V3.worldBlend(wantLook(), 2000); /* a phase that turned without its beat */ const key = G && !K.view().demo ? G.U.filter(u => u.k === 'b_core' && G.P[u.o]?.alive).map(u => u.o + ':' + u.pos).join() + G.t.length : ''; if (key !== fKey) { fKey = key; buildFount() } drawTele(); drawThreat() };
+V3.onSync = () => { if (FG.parent !== K.scene) K.scene.add(FG, TG, RG2, RZ, AZ, HZ); drawRaids(); drawReach(); drawHome(); if (!beat && bt >= 1 && G && String(wantLook()) !== shown) V3.worldBlend(wantLook(), 2000); /* a phase that turned without its beat */ const key = G && !K.view().demo ? G.U.filter(u => u.k === 'b_core' && G.P[u.o]?.alive).map(u => u.o + ':' + u.pos).join() + G.t.length : ''; if (key !== fKey) { fKey = key; buildFount() } drawTele(); drawThreat() };
 V3.worldReset = () => { selK = hovK = null; viewer = null; fKey = ''; rzKey = '-'; snap(wantLook()); V3.onSync() };
 
 const tickWorld = dt => {
-  const t = performance.now() / 1000, on = !!G && !K.view().demo; FG.visible = TG.visible = RG2.visible = RZ.visible = AZ.visible = on; wfx.hidden = !on || document.getElementById('hud')?.hidden;
+  const t = performance.now() / 1000, on = !!G && !K.view().demo; FG.visible = TG.visible = RG2.visible = RZ.visible = AZ.visible = HZ.visible = on; wfx.hidden = !on || document.getElementById('hud')?.hidden;
   if (!on) return; tickFount(t);
   const pulse = .7 + .3 * Math.sin(t * 3.2); OUTM.red.opacity = .85 * pulse; OUTM.gold.opacity = .7 * pulse; OUTM.raid.opacity = .6 + .4 * Math.sin(t * 6);
   for (const r of tele) { const v = V3.VU.get(r.id); if (!v) { r.m.visible = false; r.ic.style.visibility = 'hidden'; continue } const p = v.root.position; r.m.visible = true; pv.copy(p); pv.y += v.tall + .62; pv.project(K.cam); r.ic.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) rotate(${R ? 0 : (t * 60 + r.ph * 40) % 360}deg)`; r.ic.style.visibility = pv.z < 1 ? '' : 'hidden'; r.m.position.set(p.x, K.yOf(v.u.pos) + .12, p.z); r.m.rotation.y = R ? 0 : t * 1.4 + r.ph; r.m.scale.setScalar(1.2 + (R ? 0 : Math.sin(t * 4 + r.ph) * .08)) }

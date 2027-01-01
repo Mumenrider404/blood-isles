@@ -77,7 +77,32 @@ const barrage = async (e, v, { c = FIRE, shell = FIRE2, impact } = {}) => {
   /* beat 4: the ground boils (the lingering slag pools take over from here) */
   for (const k of A) { const [a, h, b] = xyz(k); embers(a, h, b, FIRE, R ? 4 : 18, .7, 1200, 1.6) }
   await hold(420); finish(600); K.release(); B.back(); if (v) v.act = 0 };
-V3.ultX.klord = (e, v) => guard(barrage)(e, v);
+/* ---------- WAR FRAME (Patch 4.1, owner's call) ---------- */
+const BL = '#8fe8ff', BL2 = '#e8fbff', UP = new T.Vector3(0, 1, 0);
+/* a straight beam of light from a to b, r thick, fading out over ms */
+const beam = (a, b, c, r, ms) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), L = d.length(), m = new T.Mesh(CYL, add(c, .95));
+  m.position.copy(A); m.quaternion.setFromUnitVectors(UP, d.normalize()); m.renderOrder = 4;
+  return run(m, ms, t => { const k = t < .15 ? t / .15 : 1 - (t - .15) / .85; m.scale.set(r * (.4 + .6 * k), L, r * (.4 + .6 * k)); m.material.opacity = .95 * k }) };
+/* Frame Laser: the frame kneels, the rifle charges in a blue sun, one beam to the sky, then a beam to every enemy on the isle in one sweep */
+const laser = async (e, v) => { const [x, y, z] = await open(e, v, BL, { d: 30, g: .8 }), tall = v?.tall || 4, B = body(v), gun = [x, y + tall * .5, z];
+  sfx('ultrise', { g: 1.4, r: 1.8 }); await K.tw(300, t => B.set(1 + .06 * K.sEase(t), 1 - .1 * K.sEase(t)));
+  run(spr(halo(), BL, 1), bot() ? 500 : 1100, (t, m) => { m.position.set(...gun); m.scale.setScalar(.5 + 3.5 * out3(t)); m.material.opacity = 1 - t * .4 });
+  K.shock(x, y, z, BL, 3, 700); embers(x, y + 1, z, BL, R ? 4 : 24, 1.2, 900, 2.2); await hold(700); B.back();
+  K.flash(BL2, .5, 240); beam(gun, [x, y + 40, z], BL, .35, 900); sfx('boom', { at: e.from, g: .8, r: 1.6 });
+  const H = (e.hits || []).map(h => h[1]).filter(k => k !== undefined).sort((a, b) => { const [ax, , az] = xyz(a), [bx, , bz] = xyz(b); return Math.atan2(az - z, ax - x) - Math.atan2(bz - z, bx - x) });
+  if (!bot()) look([x, z], 46, 500); await hold(360);
+  for (let i = 0; i < H.length; i++) { const [a, h, b] = xyz(H[i]); later(i * (bot() ? 30 : 70), () => { beam([x, y + 40, z], [a, h + .2, b], BL, .22, 650); K.pillar(a, h, b, BL, 5, 500); K.shock(a, h, b, BL2, 1.4, 420); if (!R) K.burst(a, h + .4, b, BL, 10, 1.2) }) }
+  await hold(H.length * (bot() ? 30 : 70) + 300); K.flash(BL, .35, 380); flashKick(1.6); K.quake(.9, 700); sfx('ulthit', { at: e.from, g: 1.2 });
+  await hold(450); finish(600); K.release(); if (v) v.act = 0 };
+/* the transformation: a blue column swallows the Lord, armour plates spin in, a flash, and the frame stands (the new body comes on the next sync) */
+const frame = async e => { const v = V3.VU.get(e.u); if (!v) return; const p = v.root.position, [x, y, z] = [p.x, p.y, p.z]; v.act = 1;
+  K.dim(SOOT, .6, 360); gradeTo(.8, 500); if (!bot()) await look(e.at, 14, 400); lightAt(BL, x, y + 3, z); lightTo(9, 400);
+  sfx('ultrise', { g: 1.3, r: 1.2 }); column(x, y, z, BL, 1.2, 14, bot() ? 700 : 1800); cogs(x, y, z, 8, 1.6, bot() ? 700 : 1800, '#e9e6dc'); steam(x, y + .4, z, 8, 1.2, 2.4);
+  await K.tw(bot() ? 300 : 900, t => v.g.scale.setScalar(1 + .6 * K.sEase(t)));
+  K.flash(BL2, .8, 420); K.quake(1, 800); K.shock(x, y, z, BL, 3.4, 800); K.rays(x, y, z, BL, 12, 900); sfx('boom', { at: e.at, g: 1, r: .8 });
+  V3.float?.(e.at, 'War Frame', 'gr'); await hold(900); finish(600); K.release(); v.act = 0 };
+V3.ultX.klord = (e, v) => e.laser ? guard(laser)(e, v) : guard(barrage)(e, v);
+{ const play0 = V3.play; V3.play = async (e, next) => { if (e.t === 'fx' && e.k === 'kgun') { try { await frame(e) } catch (err) { console.error(err); abortK() } return } return play0(e, next) } }
 
 /* ---------- Rail-Slug: coils charge on the Lord, one white-hot slug tears down the line ---------- */
 const BEAM = new T.CylinderGeometry(1, 1, 1, 12, 1, true).rotateX(P2).translate(0, 0, .5);
